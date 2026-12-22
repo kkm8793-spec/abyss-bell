@@ -8,8 +8,11 @@ import { flashLight, halo, landing, live, pickFoe, puff, shoot, smash, snd, stri
 import { knight } from './player-knight.js';
 import { mage } from './player-mage.js';
 import { rogue, stepTarget } from './player-rogue.js';
+import { gunner } from './player-gunner.js';
+import { witch } from './player-witch.js';
+import { lancer } from './player-lancer.js';
 
-const KIT = { knight, mage, rogue }, BUFFER = .28, POTION = { now: .35, over: .2, time: 2.5, cd: .8 };
+const KIT = { knight, mage, rogue, gunner, witch, lancer }, BUFFER = .28, POTION = { now: .35, over: .2, time: 2.5, cd: .8 };
 const DS = {}, P2 = { x: 0, z: 0 };   // 매 프레임 재사용
 
 export function createHero(cls, save = {}) {

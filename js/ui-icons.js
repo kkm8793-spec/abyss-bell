@@ -1,4 +1,8 @@
 // 직접 그린 목판화풍 아이콘. 64칸 좌표. 뼈색(currentColor) 덩어리 + 직업·원소색(--ac) + 칼집 같은 어두운 선(--ink).
+import { CLASSES } from './data.js';
+import { icons as gunnerIcons } from './ui-icons-gunner.js';
+import { icons as witchIcons } from './ui-icons-witch.js';
+import { icons as lancerIcons } from './ui-icons-lancer.js';
 const I = 'var(--ink,#120e0a)', A = 'var(--ac,#c9a35c)';
 const sw = (x, y, r, s, f = 'currentColor') => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M0-29L5-21L4 8H-4L-5-21Z" fill="${f}"/><path d="M0-22V6" stroke="${I}" stroke-width="1.6"/><path d="M-12 7Q-6 9 0 8Q6 9 12 7L11 12Q5 11 0 12.4Q-5 11-11 12Z" fill="${f}"/><path d="M-2.1 12H2.1V22H-2.1Z" fill="${f}"/><path d="M-2.4 15H2.4M-2.4 18.5H2.4" stroke="${I}" stroke-width="1.2"/><circle cy="24.6" r="3.3" fill="${f}"/></g>`;
 const kn = (x, y, r, s, f = 'currentColor') => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M0-20Q4.4-13 3 4H-3Q-4.4-13 0-20Z" fill="${f}"/><path d="M0-14V3" stroke="${I}" stroke-width="1.3"/><path d="M-6.5 3.4Q0 6 6.5 3.4L5.6 7.4Q0 8.4-5.6 7.4Z" fill="${f}"/><path d="M-1.8 7.6H1.8V15H-1.8Z" fill="${f}"/><circle cy="16.8" r="2.4" fill="${f}"/></g>`;
@@ -68,4 +72,5 @@ export const AREA_ICON = { camp: 'tent', grave: 'graves', abbey: 'arch', crypt: 
 export const svg = (name, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 /** 무기 칸은 직업마다 그림이 다르다 */
 export const slotIcon = (slot, cls) => slot === 'weapon' ? `weapon_${cls || 'knight'}` : slot;
-export const attackIcon = cls => ({ knight: 'sword', mage: 'bolt', rogue: 'daggers' })[cls] || 'sword';
+export const attackIcon = cls => CLASSES[cls]?.skills[0].icon || 'sword';
+Object.assign(ICONS, gunnerIcons, witchIcons, lancerIcons);

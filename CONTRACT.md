@@ -185,3 +185,16 @@ audio.music('camp'|'dark'|'battle'|'boss'|'title'|null, fade=1.5) ; audio.loop(n
 audio.set({music:0..1, sfx:0..1}); audio.muffle(bool)  // 간파 슬로모션·사망 때 로우패스
 ```
 효과음 이름(전부): swing swing2 heavy hit hit2 hitHeavy hitBone crit slam dash whirl(loop) leap sword boltFire boltIce boltLight fire(loop) meteorFall boom zap thunder nova shatter freeze blackhole supernova knife shadow stab smoke dodge blink perfect hurt lowhp(loop) die foeDie foeDie2 growl howl skelRise bow arrowHit castDark orbHit bloat burst wail bruteRoar chain bell bellBig bossRoar bossDie dig urn chest coin item legend equip potion levelup click open close portal gate seal shrine step questDone hammer
+
+# 추가 직업 3종 (gunner 마탄사수, witch 뼈무녀, lancer 월식창)
+수치·스킬·특성은 `js/data.js`에 확정. 모두 여성. 직업마다 **조각+모션 담당**과 **스킬 담당**이 동시에 작업하니 아래 약속을 정확히 지킨다.
+- 조각+모션 담당 파일: `sculpt/<kind>.cpp`, `js/model-<kind>.js`(`export const <kind> = { height, reach, glow, glowK, D, cloth, clips, build, ... }`, 형식은 js/model-hero.js의 직업과 같다. 순환 import 금지: model-geo/parts/rig만 import). `build()`는 조각 파일을 못 읽었을 때의 예비이므로 단순해도 된다.
+- 스킬 담당 파일: `js/player-<kind>.js`(`export const <kind> = {...}`, 형식은 js/player-rogue.js 끝), `js/ui-icons-<kind>.js`(`export const icons = { 이름: '<path .../>' }`, viewBox 64, 기존 ui-icons.js의 그림체. 스킬 icon 5개 + `weapon_<kind>`).
+- 공통: rig.tip = 무기 끝(gunner는 총구, witch는 낫/홀 끝, lancer는 창날 끝), rig.base = 날 시작. 모두 오른손 무기뼈(wR). 두 손 잡기는 g2 채널.
+클립(진행률 = 타격/발사 순간):
+- gunner: `atk1`.3 `atk2`.3 연발(짧은 반동, 번갈아) `pierce`.45 어깨에 견착해 무겁게 한 발, 큰 반동 `plant`.45 몸을 낮춰 덫을 던져 놓기 `blast`.3 허리 높이에서 쏘며 뒤로 뛰기(하체 공중) `spinfire`(loop, 제자리에서 돌며 난사, 1바퀴=1주기) `ult`.5 석궁을 하늘로 들어 장전 `dodge` 옆/앞 구르기 `hurt`
+- witch: `atk1`.35 `atk2`.35 `atk3`.42 `raise`.5 두 팔로 끌어올리기 `spear`.4 앞으로 내던지기 `grasp`.4 목표를 향해 움켜쥐기 `ult`.5 낫/홀로 땅을 찢기 `channel`(loop) 떠오르며 두 팔 벌림 `dodge` 미끄러지듯 흩어지기 `hurt`
+- lancer: `atk1`.38 `atk2`.38 `atk3`.38 `atk4`.45(회전 마무리) `thrust1`.35 `thrust2`.35 `thrust3`.4 `parry`(hold 자세, .12부터 자세 완성) `counter`.25 크게 휘둘러 베기 `vault`.7 뛰어올라 내리꽂기(몸 y는 update의 y) `ult`.5 창을 하늘로 `spin`(loop) `dodge` 옆돌기/회전 스텝 `hurt`
+- 받아치기: 스킬 담당이 `h.parry`(남은 초)를 두면 combat.hurtHero가 피해 대신 `h.onParry(o)`를 부른다(o.x,o.z 공격 위치). 매 프레임 감소는 kit.tick에서.
+- 시체: combat.js의 `corpses`, `corpsesIn(x,z,r)`(쓴 것은 used=true). 적의 눈을 끄는 유인물은 `G.lure = {x, z, until}`.
+- 상태 `addStatus(f,'hunted',4)`: 받는 피해 +20%.

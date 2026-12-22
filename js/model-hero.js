@@ -2,6 +2,9 @@
 import { ball, blade, box, curve, extrude, horn, loft, mix, mul, noise, ring, shell, ss, tube } from './model-geo.js';
 import { B, S2, U, armTube, armW, band, boot, claw, drape, eyes, fist, hood, jag, lame, legTube, legW, strap, torsoW } from './model-parts.js';
 import { C, V, Q, eul, pose } from './model-rig.js';
+import { gunner } from './model-gunner.js';
+import { witch } from './model-witch.js';
+import { lancer } from './model-lancer.js';
 const P = (o, b) => pose(o, b).p;
 
 // ═════════════════════ 혈기사 ═════════════════════
@@ -196,3 +199,4 @@ const rogue = {
   },
 };
 export const HEROES = { knight, mage, rogue };
+for (const [k, v] of Object.entries({ gunner, witch, lancer })) if (v) HEROES[k] = v;

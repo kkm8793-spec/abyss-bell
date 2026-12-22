@@ -1,9 +1,10 @@
-"""조각 → 게임 모델. python3 sculpt/build.py <kind> [텍스처크기] [삼각형배율]
+"""조각 → 게임 모델. python3 sculpt/build.py <kind> [텍스처크기] [삼각형배율] [final]
+final: 2배 크기로 굽고 줄여서 선명하고 깨끗하게(3~4배 느림). 작업 중에는 빼고, 마지막에만 붙인다.
 결과: mdl/<kind>.bin, _a.webp(색) _n.webp(노멀xy+발광) _m.webp(그늘,거칠기,금속)"""
 import json, os, struct, subprocess, sys, time, pathlib
 import numpy as np, cv2, xatlas, fast_simplification as fs
 from scipy.spatial import cKDTree
-R = pathlib.Path(__file__).resolve().parent.parent; os.chdir(R); kind = sys.argv[1]; S = int(sys.argv[2]) if len(sys.argv) > 2 else 1024; K = float(sys.argv[3]) if len(sys.argv) > 3 else 1
+R = pathlib.Path(__file__).resolve().parent.parent; os.chdir(R); kind = sys.argv[1]; FINAL = 'final' in sys.argv; sys.argv = [a for a in sys.argv if a != 'final']; SS = 2 if FINAL else 1; os.environ['SC_AO'] = '24' if FINAL else '12'; S = int(sys.argv[2]) if len(sys.argv) > 2 else 1024; K = float(sys.argv[3]) if len(sys.argv) > 3 else 1
 O = R / 'sculpt/out' / kind; t0 = time.time(); say = lambda *a: print(f'[{time.time() - t0:5.1f}s]', *a, flush=True)
 subprocess.check_call(['node', 'sculpt/bind.mjs', kind]); exe = str(O / 'tool'); subprocess.check_call(['g++', '-O3', '-march=native', '-ffast-math', '-fopenmp', '-std=c++17', '-w', f'-I{O}', '-Isculpt', f'sculpt/{kind}.cpp', '-o', exe]); say('컴파일')
 bind = json.load(open(O / 'bind.json')); B = bind['bones']; BM = np.array(bind['B'], np.float64).reshape(-1, 4, 4).transpose(0, 2, 1); plist = [l.split() for l in subprocess.check_output([exe, 'list'], text=True).splitlines()]
@@ -32,19 +33,25 @@ def cloth(P, c):
     n, m, cl = c['cols'], c['rows'], c['closed']; r = np.array(c['rest']).reshape(m, n, 3); r2 = np.concatenate([r, r[:, :1]], 1) if cl else r; nc = r2.shape[1]; q = 24; U = np.linspace(0, nc - 1, (nc - 1) * q + 1); V = np.linspace(0, m - 1, (m - 1) * q + 1); uu, vv = np.meshgrid(U, V); c0 = np.minimum(uu.astype(int), nc - 2); r0 = np.minimum(vv.astype(int), m - 2); s = (uu - c0)[..., None]; t = (vv - r0)[..., None]
     G = (r2[r0, c0] * (1 - s) + r2[r0, c0 + 1] * s) * (1 - t) + (r2[r0 + 1, c0] * (1 - s) + r2[r0 + 1, c0 + 1] * s) * t; k = cKDTree(G.reshape(-1, 3)).query(P)[1]; u, v = uu.ravel()[k], vv.ravel()[k]; c0 = np.minimum(u.astype(int), nc - 2); r0 = np.minimum(v.astype(int), m - 2); s = u - c0; t = v - r0; c1 = (c0 + 1) % n; b0 = c['bone0']
     return np.stack([b0 + r0 * n + c0, b0 + r0 * n + c1, b0 + (r0 + 1) * n + c0, b0 + (r0 + 1) * n + c1], 1), np.stack([(1 - s) * (1 - t), s * (1 - t), (1 - s) * t, s * t], 1)
-atlas = xatlas.Atlas(); low = []; tot = 0
+atlas = xatlas.Atlas(); low = []; tot = 0; raws = []
 for i, (name, bm, tr, tx, mask) in enumerate(plist):
     raw = open(O / f'p{i}.bin', 'rb').read(); nv, nt = struct.unpack('ii', raw[:8]); V = np.frombuffer(raw, np.float32, nv * 3, 8).reshape(-1, 3); F = np.frombuffer(raw, np.int32, nt * 3, 8 + nv * 12).reshape(-1, 3)
     if nt < 8: say('빈 부품!', name); continue
     used = np.unique(F); mp = np.full(nv, -1); mp[used] = np.arange(len(used)); V = V[used]; F = mp[F]; want = int(int(tr) * K)
     if len(F) > want: V, F = fs.simplify(V.astype(np.float32), F.astype(np.int32), target_count=want, agg=4)
-    V = np.asarray(V, np.float64); F = np.asarray(F, np.int64); fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); ok = np.linalg.norm(fn, axis=1) > 1e-12; F = F[ok]; fn = fn[ok]; N = np.zeros_like(V); [np.add.at(N, F[:, k], fn) for k in range(3)]; N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-12; bm = int(bm)
+    raws.append((i, bm, tx, mask, np.asarray(V, np.float32), np.asarray(F, np.int64)))
+ids = np.concatenate([np.full(len(r[4]), r[0], np.int32) for r in raws]); allv = np.concatenate([r[4] for r in raws]); open(O / 'snap.bin', 'wb').write(struct.pack('i', len(ids)) + ids.tobytes() + allv.astype(np.float32).tobytes()); subprocess.check_call([exe, 'snap', str(O)]); sn = np.frombuffer(open(O / 'snapped.bin', 'rb').read(), np.float32).reshape(2, -1, 3); at = 0
+for i, bm, tx, mask, V, F in raws:
+    V0 = V.astype(np.float64); V = sn[0][at:at + len(V0)].astype(np.float64); G = sn[1][at:at + len(V0)].astype(np.float64); at += len(V0)
+    # 투영하다 뒤집힌 삼각형의 꼭짓점은 원래 자리로
+    fa = np.cross(V0[F[:, 1]] - V0[F[:, 0]], V0[F[:, 2]] - V0[F[:, 0]]); fb = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); badv = np.unique(F[(fa * fb).sum(1) <= .2 * np.linalg.norm(fa, axis=1) * np.linalg.norm(fb, axis=1)]); V[badv] = V0[badv]
+    V = np.asarray(V, np.float64); F = np.asarray(F, np.int64); fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); ok = np.linalg.norm(fn, axis=1) > 1e-12; F = F[ok]; fn = fn[ok]; N = np.zeros_like(V); [np.add.at(N, F[:, k], fn) for k in range(3)]; N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-12; k = np.clip((N * G).sum(1) * 2.5 - 1, 0, 1)[:, None] * .75; N = N * (1 - k) + G * k; N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-12; bm = int(bm)
     if bm == -1: b, w = auto(V, int(mask))
     elif bm >= 2000: b = np.zeros((len(V), 4), int); b[:, 0] = np.where(V[:, 0] >= 0, bm - 2000, bm - 2000 + mir); w = np.zeros((len(V), 4)); w[:, 0] = 1
     elif bm >= 1000: b, w = cloth(V, bind['cloth'][bm - 1000])
     else: b = np.zeros((len(V), 4), int); b[:, 0] = bm; w = np.zeros((len(V), 4)); w[:, 0] = 1
     k = float(tx); atlas.add_mesh((V * k).astype(np.float32), F.astype(np.uint32), N.astype(np.float32)); low.append((i, V, F, N, b, w)); tot += len(F)
-say('줄이기 → 삼각형', tot); co = xatlas.ChartOptions(); co.max_cost = 6; co.normal_deviation_weight = .8; co.max_iterations = 2; po = xatlas.PackOptions(); po.resolution = S; po.padding = 3 if S > 600 else 2; po.bilinear = True; po.create_image = False
+say('줄이기 → 삼각형', tot); co = xatlas.ChartOptions(); co.max_cost = 6; co.normal_deviation_weight = .8; co.max_iterations = 2; po = xatlas.PackOptions(); po.resolution = S; po.padding = 4 if S > 600 else 3; po.bilinear = True; po.create_image = False
 lo, hi = 50., 4000.
 atlas.generate(co, po); tpu = atlas.texels_per_unit
 for _ in range(7): # 한 장에 들어갈 때까지 밀도를 낮춘다
@@ -55,14 +62,17 @@ P_, N_, UV, SI, SW, IX, PT = [], [], [], [], [], [], []; base = 0
 for j, (i, V, F, N, b, w) in enumerate(low):
     vm, ix, uv = atlas[j]; P_.append(V[vm]); N_.append(N[vm]); UV.append(uv * [atlas.width / W, atlas.height / W]); SI.append(b[vm]); SW.append(w[vm]); IX.append(ix.astype(np.int64) + base); PT.append(np.full(len(ix), i)); base += len(vm)
 P_, N_, UV, SI, SW, IX, PT = map(np.concatenate, (P_, N_, UV, SI, SW, IX, PT)); assert len(P_) < 65536, len(P_)
-rec = np.zeros(len(IX), np.dtype([('p', '<i4'), ('v', '<f4', (3, 8))])); rec['p'] = PT; rec['v'][:, :, :3] = P_[IX]; rec['v'][:, :, 3:6] = N_[IX]; rec['v'][:, :, 6:] = UV[IX]; open(O / 'low.bin', 'wb').write(struct.pack('ii', len(IX), S) + rec.tobytes())
+rec = np.zeros(len(IX), np.dtype([('p', '<i4'), ('v', '<f4', (3, 8))])); rec['p'] = PT; rec['v'][:, :, :3] = P_[IX]; rec['v'][:, :, 3:6] = N_[IX]; rec['v'][:, :, 6:] = UV[IX]; open(O / 'low.bin', 'wb').write(struct.pack('ii', len(IX), S * SS) + rec.tobytes())
 subprocess.check_call([exe, 'bake', str(O)]); say('굽기')
-def img(n, order): return np.frombuffer(open(O / f'{n}.raw', 'rb').read(), np.uint8).reshape(S, S, 4)
+def img(n, order): return np.frombuffer(open(O / f'{n}.raw', 'rb').read(), np.uint8).reshape(S * SS, S * SS, 4)
 A = img('a', 0); fill = (A[..., 3] > 0).astype(np.uint8)
-def spread(im): # 가장자리 번짐 채우기
-    im = im[..., :3].copy(); m = fill.copy(); _, lab = cv2.distanceTransformWithLabels(1 - m, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); ys, xs = np.nonzero(m); lut = np.zeros((lab.max() + 1, 3), np.uint8); lut[lab[ys, xs]] = im[ys, xs]; return lut[lab]
+def shrink(im, lin=False): # 덮인 텍셀만 평균(색은 선형으로)
+    if SS == 1: return im[..., :3], fill
+    w = fill.reshape(S, SS, S, SS).astype(np.float32); v = im[..., :3].reshape(S, SS, S, SS, 3).astype(np.float32) / 255; v = v ** 2.2 if lin else v; q = w.sum((1, 3)); r = (v * w[..., None]).sum((1, 3)) / np.maximum(q, 1)[..., None]; r = r ** (1 / 2.2) if lin else r; return np.round(r * 255).astype(np.uint8), (q > 0).astype(np.uint8)
+def spread(im, lin=False): # 가장자리 번짐 채우기
+    im, m = shrink(im, lin); im = im.copy(); _, lab = cv2.distanceTransformWithLabels(1 - m, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); ys, xs = np.nonzero(m); lut = np.zeros((lab.max() + 1, 3), np.uint8); lut[lab[ys, xs]] = im[ys, xs]; return lut[lab]
 pathlib.Path('mdl').mkdir(exist_ok=True)
-for n, q in (('a', 88), ('n', 92), ('m', 86)): cv2.imwrite(f'mdl/{kind}_{n}.webp', spread(img(n, 0))[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, q])
+for n, q in (('a', 88), ('n', 92), ('m', 86)): cv2.imwrite(f'mdl/{kind}_{n}.webp', spread(img(n, 0), n == 'a')[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, q])
 mn = P_.min(0); sz = np.maximum(P_.max(0) - mn, 1e-6); q = np.zeros((len(P_), 4), np.uint16); q[:, :3] = np.round((P_ - mn) / sz * 65535); n8 = np.zeros((len(P_), 4), np.int8); n8[:, :3] = np.round(np.clip(N_, -1, 1) * 127); w8 = np.floor(SW * 255 + .5).astype(int); w8[np.arange(len(w8)), SW.argmax(1)] += 255 - w8.sum(1)
 open(f'mdl/{kind}.bin', 'wb').write(b'SCP1' + struct.pack('<II6f', len(P_), IX.size, *mn, *sz) + q.tobytes() + n8.tobytes() + np.round(np.clip(UV, 0, 1) * 65535).astype(np.uint16).tobytes() + SI.astype(np.uint8).tobytes() + w8.clip(0, 255).astype(np.uint8).tobytes() + IX.ravel().astype(np.uint16).tobytes())
 say('완료: 정점', len(P_), '삼각형', len(IX), {f: os.path.getsize(f'mdl/{kind}{f}') // 1024 for f in ('.bin', '_a.webp', '_n.webp', '_m.webp')}, 'KB')

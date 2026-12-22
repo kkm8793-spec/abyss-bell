@@ -117,7 +117,7 @@ static void meshPart(int id, const char *dir) {
 }
 /** 낮은 폴리곤 메시에 세부를 굽는다. 입력 low.bin: nt, size, 삼각형마다 부품번호 + 정점3×(pos,nor,uv) */
 static void bake(const char *dir) {
-  std::string d(dir); FILE *f = fopen((d + "/low.bin").c_str(), "rb"); int nt, S; rd(f, &nt, 4); rd(f, &S, 4); struct Tri { int part; float v[3][8]; }; std::vector<Tri> T(nt); rd(f, T.data(), nt * sizeof(Tri)); fclose(f); std::vector<uint8_t> A(S * S * 4), N(S * S * 4), M(S * S * 4); int dirs = 14; std::vector<V3> H; for (int i = 0; i < dirs; i++) { float u = (i + .5f) / dirs, a = i * 2.39996f, r = sqrtf(u); H.push_back({r * cosf(a), r * sinf(a), sqrtf(1 - u)}); }
+  std::string d(dir); FILE *f = fopen((d + "/low.bin").c_str(), "rb"); int nt, S; rd(f, &nt, 4); rd(f, &S, 4); struct Tri { int part; float v[3][8]; }; std::vector<Tri> T(nt); rd(f, T.data(), nt * sizeof(Tri)); fclose(f); std::vector<uint8_t> A(S * S * 4), N(S * S * 4), M(S * S * 4); int dirs = getenv("SC_AO") ? atoi(getenv("SC_AO")) : 14; std::vector<V3> H; for (int i = 0; i < dirs; i++) { float u = (i + .5f) / dirs, a = i * 2.39996f, r = sqrtf(u); H.push_back({r * cosf(a), r * sinf(a), sqrtf(1 - u)}); }
 #pragma omp parallel for schedule(dynamic, 16)
   for (int ti = 0; ti < nt; ti++) {
     const Tri &t = T[ti]; const Part &P = parts[t.part]; V3 p[3], n[3]; float u[3], v[3]; for (int k = 0; k < 3; k++) { p[k] = {t.v[k][0], t.v[k][1], t.v[k][2]}; n[k] = {t.v[k][3], t.v[k][4], t.v[k][5]}; u[k] = t.v[k][6] * S; v[k] = t.v[k][7] * S; }
@@ -134,4 +134,8 @@ static void bake(const char *dir) {
       V3 col = s.c * (mix(.72f, 1.12f, c.up) * mix(.5f, 1.f, c.ao)); auto sr = [](float z) { z = sat(z); z = z <= .0031308f ? z * 12.92f : 1.055f * powf(z, 1 / 2.4f) - .055f; return (uint8_t)(z * 255 + .5f); }; auto b8 = [](float z) { return (uint8_t)(sat(z) * 255 + .5f); }; A[o] = sr(col.x); A[o + 1] = sr(col.y); A[o + 2] = sr(col.z); A[o + 3] = 255; N[o] = b8(nx * .5f + .5f); N[o + 1] = b8(ny * .5f + .5f); N[o + 2] = b8(s.e); N[o + 3] = 255; M[o] = b8(c.ao); M[o + 1] = b8(s.r); M[o + 2] = b8(s.m); M[o + 3] = 255; } }
   for (auto pr : {std::make_pair("/a.raw", &A), std::make_pair("/n.raw", &N), std::make_pair("/m.raw", &M)}) { f = fopen((d + pr.first).c_str(), "wb"); wr(f, pr.second->data(), pr.second->size()); fclose(f); }
 }
-int main(int c, char **v) { sculpt(); std::string m = v[1]; if (m == "list") { for (auto &p : parts) printf("%s %d %d %g %u\n", p.name.c_str(), p.bind, p.tris, p.tex, p.mask); } else if (m == "mesh") { for (size_t i = 0; i < parts.size(); i++) if (c < 4 || strstr(parts[i].name.c_str(), v[3])) meshPart(i, v[2]); } else bake(v[2]); return 0; }
+static void snap(const char *dir) { std::string d(dir); FILE *f = fopen((d + "/snap.bin").c_str(), "rb"); int n; rd(f, &n, 4); std::vector<int> id(n); std::vector<V3> p(n), nn(n); rd(f, id.data(), n * 4); rd(f, p.data(), n * 12); fclose(f);
+#pragma omp parallel for schedule(dynamic, 128)
+  for (int i = 0; i < n; i++) { const Part &P = parts[id[i]]; float h = P.res; for (int k = 0; k < 4; k++) { float ds = P.f(p[i]); V3 g = grad(P.f, p[i], h * .35f); if (len(g) < 1e-9f) break; p[i] = p[i] - norm(g) * cl(ds, -h * .7f, h * .7f); if (std::fabs(ds) < 1e-4f) break; } nn[i] = norm(grad(P.f, p[i], h * .55f)); }
+  f = fopen((d + "/snapped.bin").c_str(), "wb"); wr(f, p.data(), n * 12); wr(f, nn.data(), n * 12); fclose(f); }
+int main(int c, char **v) { sculpt(); std::string m = v[1]; if (m == "list") { for (auto &p : parts) printf("%s %d %d %g %u\n", p.name.c_str(), p.bind, p.tris, p.tex, p.mask); } else if (m == "mesh") { for (size_t i = 0; i < parts.size(); i++) if (c < 4 || strstr(parts[i].name.c_str(), v[3])) meshPart(i, v[2]); } else if (m == "snap") snap(v[2]); else bake(v[2]); return 0; }

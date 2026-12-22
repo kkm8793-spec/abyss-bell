@@ -35,6 +35,7 @@ export function hurtFoe(f, o) {
     n *= rand(.92, 1.08); crit = o.crit || chance(s.crit); if (crit) n *= s.critMul;
     if (h.buff.insight > 0) n *= 1.5; if (h.buff.resonance > 0) n *= 1 + .12 * h.buff.resonance; if (hasLegend(h, 'oath') && h.hp < h.stats.maxHp * .4) n *= 1.4; if (f.st.freeze && o.element === 'light') n *= 1.5;
   }
+  if (f.st.hunted) n *= 1.2;
   if (f.guard) n *= f.guard(o) ?? 1; n = Math.max(1, Math.round(n));
   if (f.shield > 0) { const a = Math.min(f.shield, n); f.shield -= a; if (f.shield <= 0) { G.fx?.burst('shield', f.x, f.h * .6, f.z, { color: '#9dffb0' }); G.audio?.play('shatter'); } if (a >= n) { G.ui?.number(f.x, f.h + .3, f.z, n, 'info'); f.onHurt?.(0, o); return n; } n -= a; }
   f.hp -= n; f.lastHit = G.time; G.ui?.number(f.x + rand(-.3, .3), f.h + .2, f.z + rand(-.3, .3), n, o.dot ? 'dot' : crit ? 'crit' : 'hit', ELEM[o.element || 'phys']);
@@ -52,8 +53,11 @@ function killed(f, o) {
   const h = G.hero; h.kills = (h.kills || 0) + 1;
   if (hasLegend(h, 'ember') && !o.chainKill) { const x = f.x, z = f.z; G.after(.12, () => { G.fx.burst('explosion', x, .8, z, { color: '#ff7a22', scale: .8 }); G.audio.play('boom', { x, z, vol: .5 }); for (const e of foesIn(x, z, 2.6)) hurtFoe(e, { mul: 1.2, element: 'fire', noProc: true, chainKill: false, dir: norm(e.x - x, e.z - z), knock: 4 }); }); }
   if (f.st.freeze && talentRank(h, 'novaShatter') && !o.shatter) { const x = f.x, z = f.z; G.after(.08, () => { G.fx.burst('iceShatter', x, 1, z); G.audio.play('shatter', { x, z }); for (const e of foesIn(x, z, 2.8)) hurtFoe(e, { mul: 1.3, element: 'ice', noProc: true }); }); }
-  G.emit('kill', f);
+  corpses.push({ x: f.x, z: f.z, t: G.time, r: f.r, type: f.type }); if (corpses.length > 24) corpses.shift(); G.emit('kill', f);
 }
+/** 최근 쓰러진 적의 자리(뼈무녀용). 9초 안의 것만, used면 이미 쓴 시체 */
+export const corpses = [];
+export const corpsesIn = (x, z, r) => corpses.filter(c => !c.used && G.time - c.t < 9 && Math.hypot(c.x - x, c.z - z) < r + c.r);
 export const norm = (x, z) => { const d = Math.hypot(x, z) || 1; return { x: x / d, z: z / d }; };
 export function healHero(n, quiet) { const h = G.hero; if (h.dead) return; h.healAcc = (h.healAcc || 0) + n; const k = Math.floor(h.healAcc); if (k < 1) return; h.healAcc -= k; const b = h.hp; h.hp = Math.min(h.stats.maxHp, h.hp + k); if (!quiet && h.hp > b) G.ui?.number(h.x, 2.2, h.z, '+' + Math.round(h.hp - b), 'heal'); }
 // ── 적 → 영웅 ──
@@ -61,6 +65,7 @@ export function healHero(n, quiet) { const h = G.hero; if (h.dead) return; h.hea
 export function hurtHero(o) {
   const h = G.hero; if (!h || h.dead || G.mode !== 'play') return 'none';
   if (!o.sure && h.inv > 0) { if (h.dodgeAge !== undefined && h.dodgeAge < h.perfectWin && !h.perfectUsed) { h.perfectUsed = true; perfect(h); return 'perfect'; } return 'dodge'; }
+  if (!o.sure && h.parry > 0) { h.onParry?.(o); return 'perfect'; }
   const lv = o.level ?? 1, red = h.stats.armor / (h.stats.armor + 45 + 13 * lv); let n = o.dmg * rand(.92, 1.08) * (1 - red) * (1 - (h.dr || 0)); n = Math.max(1, Math.round(n));
   if (h.shield > 0) { const a = Math.min(h.shield, n); h.shield -= a; n -= a; }
   if (n > 0) { h.hp -= n; G.ui?.number(h.x, 2.1, h.z, n, 'hurt'); } h.lastHurt = G.time; h.hurtBy = o.name; if (o.slow) h.slowT = Math.max(h.slowT || 0, o.slow);

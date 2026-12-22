@@ -1,6 +1,8 @@
 // 게임 데이터(수치와 글). 로직은 여기에 두지 않는다.
 export const TITLE = '심연의 종';
 export const MAX_LEVEL = 12;
+/** 직업 순서(선택 화면) */
+export const CLASS_ORDER = ['knight', 'mage', 'rogue', 'gunner', 'witch', 'lancer'];
 /** aim: self 자기중심 / dir 방향 / point 지점 / foe 적 지정. hold: 누르는 동안 유지 */
 export const CLASSES = {
   knight: {
@@ -69,6 +71,72 @@ export const CLASSES = {
       { id: 'smokeLong', name: '짙은 안개', skill: 3, desc: '연막이 2배 오래가고 재사용 대기시간이 3초 줄어든다.' },
     ],
   },
+  gunner: {
+    name: '마탄사수', tag: '연발 석궁 · 저격 · 덫', color: '#ffb43a', res: '화약', resColor: '#d98a1e', resMax: 100, resStart: 100, resRegen: 13,
+    hp: 108, armor: 6, speed: 5.5, desc: '멀리 있는 적일수록 아프게 때린다. 덫을 깔고 물러서며 전장을 설계하는 사냥꾼.', diff: 1,
+    skills: [
+      { id: 'shot', name: '연발 사격', icon: 'crossbow', aim: 'dir', range: 11.5, cd: 0, cost: 0, mul: .72, desc: '누르고 있으면 점점 빨라진다. 6m보다 먼 적에게는 피해 25% 증가. 회피 직후 첫 발은 3갈래로 나간다.' },
+      { id: 'pierce', name: '관통탄', icon: 'pierce', aim: 'dir', range: 14, cd: 5, cost: 24, mul: 3.6, desc: '모든 적을 꿰뚫는 무거운 한 발. 반동으로 뒤로 밀려난다. 멀리 맞힐수록 강하다.' },
+      { id: 'trap', name: '폭렬 덫', icon: 'trap', aim: 'point', range: 8, radius: 2.9, cd: 8, cost: 18, mul: 2.8, desc: '덫을 던져 놓는다. 적이 밟으면 폭발하며 1초간 기절시킨다. 2개까지 모아 둘 수 있다.' },
+      { id: 'blast', name: '산탄 도약', icon: 'blast', aim: 'dir', range: 5.2, cd: 7, cost: 20, mul: 3.4, desc: '앞을 산탄으로 날려 버리고 뒤로 크게 물러난다. 뛰는 동안 무적.' },
+      { id: 'seventh', name: '일곱 번째 마탄', icon: 'seventh', aim: 'self', range: 12, cd: 38, cost: 0, mul: 1.15, ult: true, desc: '스스로 적을 쫓는 마탄 일곱 발. 적 사이를 튕겨 다니다 가장 강한 적에게 한꺼번에 꽂힌다.' },
+    ],
+    talents: [
+      { id: 'pierceFire', name: '소이탄', skill: 1, desc: '관통탄이 지나간 길이 3초간 불탄다.' },
+      { id: 'pierceMark', name: '사냥 표식', skill: 1, desc: '관통탄에 맞은 적은 4초간 받는 피해가 20% 늘어난다.' },
+      { id: 'pierce2', name: '쌍발 장전', skill: 1, desc: '관통탄을 2회까지 연속으로 쓸 수 있다.' },
+      { id: 'trapPull', name: '갈고리 덫', skill: 2, desc: '덫이 터지기 직전 주변 적을 끌어당긴다.' },
+      { id: 'trapFrost', name: '서리 화약', skill: 2, desc: '덫이 적을 1.5초간 얼린다.' },
+      { id: 'trap3', name: '덫 가방', skill: 2, desc: '덫을 3개까지 모아 두고, 재사용 대기시간이 25% 줄어든다.' },
+      { id: 'blastTrap', name: '떠나며 남긴 것', skill: 3, desc: '산탄 도약으로 떠난 자리에 덫을 하나 남긴다.' },
+      { id: 'blastReload', name: '재장전', skill: 3, desc: '산탄 도약 후 3초간 연발 사격이 최고 속도가 된다.' },
+      { id: 'blastWide', name: '쇠못 산탄', skill: 3, desc: '산탄 범위가 40% 넓어지고 적을 밀어낸다.' },
+    ],
+  },
+  witch: {
+    name: '뼈무녀', tag: '망자 소환 · 시체 폭발', color: '#c77dff', res: '영혼', resColor: '#9a52e0', resMax: 100, resStart: 50, resRegen: 3,
+    hp: 104, armor: 5, speed: 5.2, desc: '쓰러진 적이 많을수록 강해진다. 해골을 앞세우고 시체를 터뜨리는 망자의 무녀.', diff: 2,
+    skills: [
+      { id: 'soul', name: '원혼 화살', icon: 'soul', aim: 'dir', range: 10.5, cd: 0, cost: 0, mul: .74, desc: '적을 쫓는 원혼을 날린다. 맞히면 영혼을 얻고, 세 번째는 큰 원혼이 관통한다.' },
+      { id: 'raise', name: '망자 소환', icon: 'raise', aim: 'self', range: 6, cd: 7, cost: 28, mul: .55, desc: '해골 전사 2명을 일으킨다(최대 4명, 22초). 근처에 시체가 있으면 그 자리에서 더 강하게 일어난다.' },
+      { id: 'spear', name: '뼈창', icon: 'spear', aim: 'dir', range: 12, cd: 4, cost: 20, mul: 2.5, desc: '적을 꿰뚫는 거대한 뼈창. 끝에서 부서지며 파편이 튄다.' },
+      { id: 'corpse', name: '시체 폭발', icon: 'corpse', aim: 'point', range: 10.5, radius: 3.4, cd: 2.2, cost: 16, mul: 2.4, desc: '조준한 곳의 시체를 최대 4구까지 터뜨린다. 시체가 없으면 해골 전사 하나를 터뜨린다.' },
+      { id: 'giant', name: '백골 거인', icon: 'giant', aim: 'point', range: 8, radius: 4.2, cd: 45, cost: 0, mul: 3.4, ult: true, desc: '땅을 찢고 백골 거인을 부른다. 14초 동안 앞장서서 적을 내려찍는다.' },
+    ],
+    talents: [
+      { id: 'raise3', name: '늘어나는 무리', skill: 1, desc: '한 번에 3명을 일으키고 최대 6명까지 거느린다.' },
+      { id: 'raiseBurst', name: '마지막 충성', skill: 1, desc: '해골 전사가 사라질 때 폭발해 피해를 준다.' },
+      { id: 'raiseMage', name: '해골 술사', skill: 1, desc: '일어난 해골 중 하나는 멀리서 뼈 화살을 쏜다.' },
+      { id: 'spearThree', name: '세 갈래 뼈창', skill: 2, desc: '뼈창이 세 갈래로 나간다. 양옆 창은 피해가 절반.' },
+      { id: 'spearWall', name: '뼈의 벽', skill: 2, desc: '뼈창에 맞은 적이 1초간 뼈에 묶여 움직이지 못한다.' },
+      { id: 'spearSoul', name: '영혼 갈취', skill: 2, desc: '뼈창으로 맞힌 적마다 영혼 7을 얻는다.' },
+      { id: 'corpseChain', name: '연쇄 폭발', skill: 3, desc: '시체 폭발로 죽은 적도 곧바로 터진다.' },
+      { id: 'corpseHeal', name: '피의 성찬', skill: 3, desc: '터진 시체마다 체력 4%를 회복한다.' },
+      { id: 'corpseCurse', name: '썩은 숨결', skill: 3, desc: '터진 자리에 독기가 남아 4초간 피해를 준다.' },
+    ],
+  },
+  lancer: {
+    name: '월식창', tag: '언월도 · 연계 · 받아치기', color: '#dfe8ff', res: '월광', resColor: '#8fa6e8', resMax: 100, resStart: 60, resRegen: 7,
+    hp: 124, armor: 8, speed: 5.7, desc: '긴 창끝의 거리를 지배한다. 받아치고, 찌르고, 달처럼 떨어지는 무희.', diff: 3,
+    skills: [
+      { id: 'glaive', name: '언월무', icon: 'glaive', aim: 'dir', range: 3.4, cd: 0, cost: 0, mul: .82, desc: '4연속 넓은 베기. 창끝(먼 거리)으로 맞히면 피해 30% 증가.' },
+      { id: 'thrust', name: '월광 찌르기', icon: 'thrust', aim: 'dir', range: 6, cd: 5.5, cost: 12, mul: 1.5, desc: '앞으로 파고들며 찌른다. 2초 안에 다시 누르면 3단까지 이어지고 점점 강해진다.' },
+      { id: 'parry', name: '달그림자', icon: 'parry', aim: 'self', range: 4.2, cd: 5, cost: 8, mul: 3.6, desc: '0.5초간 받아치기 자세. 이때 맞으면 피해를 무효로 하고 주변을 크게 벤다. 성공하면 바로 다시 쓸 수 있다.' },
+      { id: 'vault', name: '초승달 낙하', icon: 'vault', aim: 'point', range: 8.5, radius: 3.4, cd: 8, cost: 22, mul: 3, desc: '달까지 뛰어올라 조준한 곳에 내리꽂힌다. 공중에서는 무적.' },
+      { id: 'eclipse', name: '개기월식', icon: 'eclipse', aim: 'self', range: 9.5, cd: 40, cost: 0, mul: 1.7, ult: true, desc: '하늘에 검은 달이 뜬다. 달빛 초승달이 사방을 가르고, 마지막에 달이 떨어진다.' },
+    ],
+    talents: [
+      { id: 'thrustWave', name: '창기', skill: 1, desc: '마지막 찌르기가 앞으로 뻗는 창기를 날린다.' },
+      { id: 'thrustBleed', name: '깊은 상처', skill: 1, desc: '찌르기에 맞은 적이 4초간 출혈 피해를 입는다.' },
+      { id: 'thrustReset', name: '끝없는 연격', skill: 1, desc: '찌르기로 적을 처치하면 처음부터 다시 이을 수 있다.' },
+      { id: 'parryLong', name: '고요한 달', skill: 2, desc: '받아치기 자세가 0.35초 길어진다.' },
+      { id: 'parryMoon', name: '되비친 달빛', skill: 2, desc: '받아치면 달빛 칼날 6개가 적을 쫓아간다.' },
+      { id: 'parryHeal', name: '만월의 숨', skill: 2, desc: '받아치면 체력 12%를 회복한다.' },
+      { id: 'vaultTwice', name: '물수제비', skill: 3, desc: '착지 후 한 번 더 튀어 올라 가까운 적을 찍는다.' },
+      { id: 'vaultFrost', name: '서리 달', skill: 3, desc: '착지한 곳의 적을 1.5초 얼린다.' },
+      { id: 'vaultGrav', name: '달의 인력', skill: 3, desc: '떨어지기 직전 주변 적을 착지점으로 끌어당긴다.' },
+    ],
+  },
 };
 export const COMMON_TALENTS = [
   { id: 'vigor', name: '강인함', max: 3, desc: '최대 체력 +15%.' },
@@ -78,7 +146,7 @@ export const COMMON_TALENTS = [
   { id: 'dodge3', name: '물 흐르듯', max: 1, desc: '회피를 3번까지 연속으로 쓸 수 있다.' },
   { id: 'insight', name: '종소리의 박자', max: 1, desc: '간파에 성공하면 다음 3초간 피해 +50%, 스킬 대기시간 2초 감소.' },
 ];
-export const DODGE = { charges: 2, recharge: 2.4, dur: .38, iframe: .3, perfect: .2, dist: { knight: 3.6, mage: 5, rogue: 4.4 } };
+export const DODGE = { charges: 2, recharge: 2.4, dur: .38, iframe: .3, perfect: .2, dist: { knight: 3.6, mage: 5, rogue: 4.4, gunner: 4.2, witch: 4.6, lancer: 4.4 } };
 
 // ── 아이템 ──
 export const SLOTS = { weapon: '무기', helm: '투구', armor: '갑옷', boots: '장화', charm: '부적' };
@@ -93,7 +161,7 @@ export const AFFIX = {
   cdr: { name: '재사용 대기시간 감소', pct: 1, roll: [2, 4], grow: .2 }, loh: { name: '적중 시 회복', roll: [1, 2], grow: .3 }, elem: { name: '스킬 피해', pct: 1, roll: [5, 9], grow: .6 }, gold: { name: '골드 획득', pct: 1, roll: [8, 15], grow: 1 },
 };
 export const BASES = {
-  weapon: { knight: ['녹슨 대검', '사형집행인의 검', '핏빛 도끼검', '왕릉 파수검'], mage: ['비틀린 지팡이', '등대지기의 지팡이', '별무리 홀', '심연의 촛대'], rogue: ['이 빠진 단검', '까마귀 발톱', '독니 한 쌍', '달그림자 비수'] },
+  weapon: { knight: ['녹슨 대검', '사형집행인의 검', '핏빛 도끼검', '왕릉 파수검'], mage: ['비틀린 지팡이', '등대지기의 지팡이', '별무리 홀', '심연의 촛대'], rogue: ['이 빠진 단검', '까마귀 발톱', '독니 한 쌍', '달그림자 비수'], gunner: ['사냥꾼의 석궁', '쇠테 석궁', '묘지 파수 쇠뇌', '일곱 별 쇠뇌'], witch: ['갈비뼈 낫', '사슴뼈 홀', '무당의 뼈지팡이', '우는 해골 홀'], lancer: ['수비대 언월도', '은날 언월도', '서리달 창', '월식의 날'] },
   helm: ['낡은 두건', '철 투구', '순교자의 관', '까마귀 가면'], armor: ['해진 외투', '사슬 갑옷', '묘지기 갑주', '검은 미늘 갑옷'], boots: ['진흙 장화', '철판 장화', '순례자의 신', '그림자 신'], charm: ['뼈 부적', '깨진 종 조각', '눈물 유리', '이름 없는 반지'],
 };
 export const PREFIX = { dmg: '잔혹한', crit: '날카로운', critDmg: '치명적인', hp: '굳건한', armor: '단단한', speed: '재빠른', cdr: '영민한', loh: '굶주린', elem: '울려 퍼지는', gold: '탐욕스러운' };
