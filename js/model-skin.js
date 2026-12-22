@@ -1,4 +1,4 @@
-// 조각한 모델(mdl/<kind>.bin + 텍스처) 불러오기와 바인드 자세. sculpt/ 도구와 같은 바인드 자세를 쓴다.
+// 조각한 모델(mdl/<kind>.json = base64 + 텍스처) 불러오기와 바인드 자세. sculpt/ 도구와 같은 바인드 자세를 쓴다.
 import * as T from 'three';
 import { B, NB, Biped, Cloth, NC } from './model-rig.js';
 import { Beast } from './model-beast.js';
@@ -39,7 +39,7 @@ const tex = (url, srgb) => new Promise((ok, no) => new T.TextureLoader().load(ur
 const jobs = new Map();
 /** 모델 하나를 읽는다. 실패하면 null(기존 절차 모델로 그린다) */
 export function loadSculpt(kind) {
-  if (!jobs.has(kind)) jobs.set(kind, (async () => { try { const [buf, alb, nor, orm] = await Promise.all([fetch(base + kind + '.bin').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }), tex(base + kind + '_a.webp', true), tex(base + kind + '_n.webp'), tex(base + kind + '_m.webp')]); const s = { geo: parse(buf), alb, nor, orm }; store.set(kind, s); return s; } catch (e) { console.warn('조각 모델 없음:', kind, String(e).slice(0, 80)); jobs.delete(kind); return null; } })());
+  if (!jobs.has(kind)) jobs.set(kind, (async () => { try { const [buf, alb, nor, orm] = await Promise.all([fetch(base + kind + '.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(t => { const b = atob(t), u = new Uint8Array(b.length); for (let i = 0; i < u.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }), tex(base + kind + '_a.webp', true), tex(base + kind + '_n.webp'), tex(base + kind + '_m.webp')]); const s = { geo: parse(buf), alb, nor, orm }; store.set(kind, s); return s; } catch (e) { console.warn('조각 모델 없음:', kind, String(e).slice(0, 80)); jobs.delete(kind); return null; } })());
   return jobs.get(kind);
 }
 export function dropSculpts(keep) { for (const [k, s] of store) if (!keep.includes(k)) { s.geo.dispose(); s.alb.dispose(); s.nor.dispose(); s.orm.dispose(); s.mat?.dispose(); store.delete(k); jobs.delete(k); } }

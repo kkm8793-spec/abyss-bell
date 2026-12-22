@@ -69,3 +69,5 @@ say('완료: 정점', len(P_), '삼각형', len(IX), {f: os.path.getsize(f'mdl/{
 
 post = R / 'sculpt' / f'{kind}_post.py'
 if post.exists(): subprocess.check_call([sys.executable, str(post)]); say('후처리')
+
+import base64; open(f'mdl/{kind}.json', 'w').write(json.dumps(base64.b64encode(open(f'mdl/{kind}.bin', 'rb').read()).decode()))  # 게임은 이 파일을 읽는다
