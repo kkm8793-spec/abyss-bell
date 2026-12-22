@@ -4,7 +4,7 @@ import { G, chance, damp, rand } from './core.js';
 import { RARITY } from './data.js';
 import { makeItem } from './items.js';
 import { healHero } from './combat.js';
-const drops = []; let geo, mats;
+const drops = G.drops = [], BAG = 24; let geo, mats;
 function assets() {
   if (geo) return; const bag = new T.IcosahedronGeometry(.2, 0); bag.scale(1, 1.25, .7);
   geo = { item: bag, gold: new T.CylinderGeometry(.1, .1, .035, 10), orb: new T.SphereGeometry(.17, 14, 10) };
@@ -22,13 +22,15 @@ export function dropItem(item, x, z) {
 export function dropGold(n, x, z) { const k = Math.min(6, 1 + Math.floor(n / 14)); for (let i = 0; i < k; i++) add('gold', x, z, { n: Math.max(1, Math.round(n / k)) }); }
 export const dropOrb = (x, z) => add('orb', x, z);
 /** 운 보정: 절반쯤은 가장 뒤처진 부위가 나온다 */
+/** 무기가 지역보다 3레벨 넘게 뒤처졌는가: 정예는 반드시, 일반 몬스터는 더 자주 무기를 떨어뜨린다 */
+const lag = l => (G.hero.gear.weapon?.ilvl ?? -9) <= l - 3 && !drops.some(d => d.item?.slot === 'weapon' && d.item.ilvl > l - 3) && !G.hero.bag.some(i => i.slot === 'weapon' && i.ilvl > l - 3);
 export function weakSlot(p = .5) { if (!chance(p)) return undefined; const g = G.hero.gear; return ['weapon', 'armor', 'helm', 'boots', 'charm'].sort((a, b) => (g[a] ? g[a].ilvl + g[a].rar * .6 : a === 'weapon' ? -1 : 0) - (g[b] ? g[b].ilvl + g[b].rar * .6 : b === 'weapon' ? -1 : 0))[0]; }
 /** 처치 보상 */
 export function rollLoot(f, ilvl, luck) {
   const h = G.hero, q = { cls: h.cls, luck }; dropGoldChance(f, ilvl);
   if (f.boss) { dropItem(makeItem(ilvl + 1, { ...q, rar: f.type === 'ringer' || chance(.35) ? 3 : 2, slot: 'weapon' }), f.x, f.z); for (let i = 0; i < 3; i++) dropItem(makeItem(ilvl + 1, { ...q, rar: i ? 1 : 2 }), f.x, f.z); for (let i = 0; i < 4; i++) dropOrb(f.x, f.z); return; }
-  if (f.elite?.length) { dropItem(makeItem(ilvl + 1, { ...q, rar: chance(.14 * luck) ? 3 : chance(.55) ? 2 : 1, slot: weakSlot(.6) }), f.x, f.z); if (chance(.6)) dropItem(makeItem(ilvl, q), f.x, f.z); dropOrb(f.x, f.z); dropOrb(f.x, f.z); return; }
-  if (chance(f.type === 'brute' ? .9 : .1)) dropItem(makeItem(ilvl, { ...q, luck: f.type === 'brute' ? luck * 1.6 : luck, slot: weakSlot() }), f.x, f.z);
+  if (f.elite?.length) { dropItem(makeItem(ilvl + 1, { ...q, rar: lag(ilvl) ? chance(.5) ? 2 : 1 : chance(.14 * luck) ? 3 : chance(.55) ? 2 : 1, slot: lag(ilvl) ? 'weapon' : weakSlot(.6) }), f.x, f.z); if (chance(.6)) dropItem(makeItem(ilvl, q), f.x, f.z); dropOrb(f.x, f.z); dropOrb(f.x, f.z); return; }
+  const L = lag(ilvl); if (chance(f.type === 'brute' ? .9 : L ? .15 : .1)) dropItem(makeItem(ilvl, { ...q, luck: f.type === 'brute' ? luck * 1.6 : luck, slot: L && chance(.6) ? 'weapon' : weakSlot() }), f.x, f.z);
   if (chance(h.hp < h.stats.maxHp * .4 ? .2 : .08)) dropOrb(f.x, f.z);
 }
 function dropGoldChance(f, l) { if (f.boss || f.elite?.length || chance(.45)) dropGold(Math.round(rand(4, 9) * (1 + l * .45) * (f.boss ? 14 : f.elite?.length ? 5 : 1) * G.hero.stats.gold), f.x, f.z); }
@@ -40,8 +42,8 @@ export function updateLoot(dt) {
     if (k < 1) { d.x = d.x0 + (d.x1 - d.x0) * k; d.z = d.z0 + (d.z1 - d.z0) * k; y += Math.sin(k * Math.PI) * 1.5; } else y += Math.sin(G.time * 3 + d.spin) * .05;
     const dx = h.x - d.x, dz = h.z - d.z, r = Math.hypot(dx, dz);
     if (k >= 1 && !h.dead) {
-      if (d.kind === 'gold' && r < 4 || d.kind === 'orb' && r < 2.6 && h.hp < h.stats.maxHp) { d.mag = true; }
-      if (d.mag) { const s = damp(9, dt); d.x += dx * s; d.z += dz * s; y += .4; }
+      if (d.kind === 'gold' && r < 4 || d.kind === 'item' && d.t > .7 && r < 2.8 && h.bag.length < BAG || d.kind === 'orb' && r < 2.6 && h.hp < h.stats.maxHp) { d.mag = true; }
+      if (d.mag) { if (d.kind === 'item' && h.bag.length >= BAG) d.mag = false; else { const s = damp(d.kind === 'item' ? 7 : 9, dt); d.x += dx * s; d.z += dz * s; y += .4; } }
       if (r < (d.kind === 'item' ? 1 : .8)) {
         if (d.kind === 'gold') { h.gold += d.n; G.audio.play('coin', { vol: .5 }); remove(d); continue; }
         if (d.kind === 'orb' && h.hp < h.stats.maxHp) { healHero(h.stats.maxHp * .12); G.fx.burst('heal', h.x, 1, h.z, { scale: .7 }); G.audio.play('potion', { vol: .5, rate: 1.3 }); remove(d); continue; }

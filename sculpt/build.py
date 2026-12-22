@@ -4,7 +4,7 @@ final: 2배 크기로 굽고 줄여서 선명하고 깨끗하게(3~4배 느림).
 import json, os, struct, subprocess, sys, time, pathlib
 import numpy as np, cv2, xatlas, fast_simplification as fs
 from scipy.spatial import cKDTree
-R = pathlib.Path(__file__).resolve().parent.parent; os.chdir(R); kind = sys.argv[1]; FINAL = 'final' in sys.argv; sys.argv = [a for a in sys.argv if a != 'final']; sys.path.insert(0, 'sculpt'); SS = 2 if FINAL else 1; os.environ['SC_AO'] = '24' if FINAL else '12'; S = int(sys.argv[2]) if len(sys.argv) > 2 else 1024; K = float(sys.argv[3]) if len(sys.argv) > 3 else 1
+R = pathlib.Path(__file__).resolve().parent.parent; os.chdir(R); kind = sys.argv[1]; FINAL = 'final' in sys.argv; sys.argv = [a for a in sys.argv if a != 'final']; sys.path.insert(0, 'sculpt'); SS = 2 if FINAL else 1; os.environ['SC_AO'] = '11' if FINAL else '12'; S = int(sys.argv[2]) if len(sys.argv) > 2 else 1024; K = float(sys.argv[3]) if len(sys.argv) > 3 else 1
 O = R / 'sculpt/out' / kind; t0 = time.time(); say = lambda *a: print(f'[{time.time() - t0:5.1f}s]', *a, flush=True)
 subprocess.check_call(['node', 'sculpt/bind.mjs', kind]); exe = str(O / 'tool'); subprocess.check_call(['g++', '-O3', '-march=native', '-ffast-math', '-fopenmp', '-std=c++17', '-w', f'-I{O}', '-Isculpt', f'sculpt/{kind}.cpp', '-o', exe]); say('컴파일')
 bind = json.load(open(O / 'bind.json')); B = bind['bones']; BM = np.array(bind['B'], np.float64).reshape(-1, 4, 4).transpose(0, 2, 1); plist = [l.split() for l in subprocess.check_output([exe, 'list'], text=True).splitlines()]
@@ -46,6 +46,8 @@ for i, bm, tx, mask, V, F in raws:
     # 투영하다 뒤집힌 삼각형의 꼭짓점은 원래 자리로
     fa = np.cross(V0[F[:, 1]] - V0[F[:, 0]], V0[F[:, 2]] - V0[F[:, 0]]); fb = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); badv = np.unique(F[(fa * fb).sum(1) <= .2 * np.linalg.norm(fa, axis=1) * np.linalg.norm(fb, axis=1)]); V[badv] = V0[badv]
     V = np.asarray(V, np.float64); F = np.asarray(F, np.int64); fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); ok = np.linalg.norm(fn, axis=1) > 1e-12; F = F[ok]; fn = fn[ok]; N = np.zeros_like(V); [np.add.at(N, F[:, k], fn) for k in range(3)]; N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-12; k = np.clip((N * G).sum(1) * 2.5 - 1, 0, 1)[:, None] * .75; N = N * (1 - k) + G * k; N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-12; bm = int(bm)
+    z = np.nonzero(np.linalg.norm(N, axis=1) < .5)[0] # 앞뒤가 맞붙은 얇은 끝은 노멀이 상쇄돼 0이 된다: 조각의 기울기, 그것도 없으면 붙은 면의 방향
+    if len(z): f0 = np.zeros(len(V), int); f0[F.ravel()] = np.repeat(np.arange(len(F)), 3); g = G[z]; h = fn[f0[z]] / (np.linalg.norm(fn[f0[z]], axis=1, keepdims=True) + 1e-20); N[z] = np.where(np.linalg.norm(g, axis=1, keepdims=True) > .5, g, h)
     if bm == -1: b, w = auto(V, int(mask))
     elif bm >= 2000: b = np.zeros((len(V), 4), int); b[:, 0] = np.where(V[:, 0] >= 0, bm - 2000, bm - 2000 + mir); w = np.zeros((len(V), 4)); w[:, 0] = 1
     elif bm >= 1000: b, w = cloth(V, bind['cloth'][bm - 1000])

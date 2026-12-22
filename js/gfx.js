@@ -263,7 +263,7 @@ void main(){vec3 d=normalize(p);vec3 c=mix(vec3(.018,.022,.030),vec3(.05,.065,.0
   const cu = { tS: { value: rt.texture }, tB: { value: chain[0].texture }, uNoise: shared.uNoise, uRes: { value: new T.Vector2(1, 1) }, uSh: { value: [V4(), V4(), V4(), V4()] }, uShK: { value: [V4(1), V4(1), V4(1), V4(1)] }, uLens: { value: V4() }, uBloom: { value: .2 }, uExp: { value: 1 }, uHurt: { value: 0 }, uGray: { value: 0 }, uFade: { value: 0 }, uT: { value: 0 }, uVig: { value: .62 }, uGrade: { value: new T.Color(1, 1, 1) } }, mC = fsq(COMP, cu);
   const pass = (mat, target) => { tri.material = mat; renderer.setRenderTarget(target); renderer.render(tri, ocam); };
 
-  let W = 1, H = 1, scale = 1, tier = 'mid', auto = true, lost = false, frame = 0, last = 0, ema = 16, since = 0, ceil = 9, good = 0, distance = 30, hurtV = 0, shT = 0, camInit = false, realT = 0, slow = 21, drop = null, noHigh = false, spikes = 0;
+  let floor = .6, W = 1, H = 1, scale = 1, tier = 'mid', auto = true, lost = false, frame = 0, last = 0, ema = 16, since = 0, ceil = 9, good = 0, distance = 30, hurtV = 0, shT = 0, camInit = false, realT = 0, slow = 21, drop = null, noHigh = false, spikes = 0;
   const cam = new T.Vector3(), look = new T.Vector3(), tmp = new T.Vector3(), tmp2 = new T.Vector3(), ray = new T.Vector3(), mood = { ...MOOD }, dpr = () => Math.min(2, globalThis.devicePixelRatio || 1), limit = () => Math.min(dpr(), TIERS[tier].max);
   const shocks = Array.from({ length: 4 }, () => ({ t: 1, life: 0, p: new T.Vector3(), radius: 1, strength: 0 }));
 
@@ -280,7 +280,7 @@ void main(){vec3 d=normalize(p);vec3 c=mix(vec3(.018,.022,.030),vec3(.05,.065,.0
     const ms = now - last; last = now; if (!auto || ms > 400 || ms <= 0) { good = 0; return; } if (ms > ema * 3 + 8 && ++spikes < 6) return; spikes = 0; ema += (ms - ema) * .06; since += ms; if (since < 1600) return; const lim = limit();
     if (ema > slow) {
       good = 0; since = 0; if (!drop) drop = { scale, tier, ema, n: 0 }; else if (++drop.n >= 2 && ema > drop.ema * .93 && ema > 30 && ema < 37) { slow = 40; scale = drop.scale; tier = drop.tier; drop = null; applyTier(); sizeRT(); return; }
-      ceil = scale; if (tier === 'high') noHigh = true; if (scale > .62) { scale = Math.max(.6, scale * (ema > 30 ? .75 : .87)); sizeRT(); } else if (tier !== 'low') { tier = tier === 'high' ? 'mid' : 'low'; applyTier(); sizeRT(); } ema = Math.min(ema, 20);
+      ceil = scale; if (tier === 'high') noHigh = true; if (scale > floor + .02) { scale = Math.max(floor, scale * (ema > 30 ? .75 : .87)); sizeRT(); } else if (tier !== 'low') { tier = tier === 'high' ? 'mid' : 'low'; applyTier(); sizeRT(); } ema = Math.min(ema, 20);
     } else if (ema < slow * .84) {
       good += since; since = 0; if (good > 4000) drop = null;
       if (good > 5000 && scale < lim - .01) { const n = Math.min(lim, scale * 1.14), known = n >= ceil * .985; if (!known || good > 45000) { if (known) ceil = 9; scale = n; sizeRT(); good = 1; } }
@@ -290,6 +290,7 @@ void main(){vec3 d=normalize(p);vec3 c=mix(vec3(.018,.022,.030),vec3(.05,.065,.0
 
   const gfx = {
     scene, camera, renderer, fxLights, sun, lamp, hemi, quality: 'mid', density: 1, mood, rt, /** 렌더 직전에 부르는 함수들(fx가 버퍼를 올림) */ pre: [], /** 화면에서 영웅을 얼마나 위로 올려 둘지(m) */ lookOff: 1,
+    /** 해상도 하한. 직업 선택처럼 캐릭터를 크게 보는 화면은 1 이상으로 올린다 */ setFloor(f) { floor = f; const n = Math.min(Math.max(f, .6), limit()); if (scale < n) { scale = n; sizeRT(); } },
     get scale() { return scale; }, get lost() { return lost; }, get distance() { return distance; }, /** 자동 화질을 끄고 해상도 고정(테스트용) */ setScale(s) { auto = false; scale = s; sizeRT(); },
     resize() {
       W = canvas.clientWidth || innerWidth; H = canvas.clientHeight || innerHeight; const d = dpr(); renderer.setPixelRatio(d); renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); scale = clamp(scale, .6, Math.max(.6, limit())); sizeRT(); camInit = false;

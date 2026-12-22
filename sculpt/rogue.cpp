@@ -98,7 +98,7 @@ static Sc shSc(V3 c) { float az = atan2f(c.z, c.x + .02f), el = atan2f(hyp(c.x, 
 static float shReg(V3 c) { return std::max(std::max(-c.x * .8f - c.y * .5f - .04f, -.062f - c.y - .012f * sinf(atan2f(c.z, c.x) * 3)), -.07f - c.x); }
 /** 겹친 칼깃 */ static float finD(V3 c, int i) { float a = (-34.f + 34.f * i); V3 q = rotY(c - V3(-.006f, .0f, .0f), a); auto B = bez(V3(.030f, .090f, 0), V3(.080f, .132f, -.004f), V3(.118f - .010f * std::abs(i - 1), .206f - .026f * std::abs(i - 1), -.026f), 8); float d = tube(V3(q.x, q.y, q.z * 2.6f), B, taper(.0205f, .0012f, 8), .004f); return d * .6f; }
 static float guard(V3 p) {
-  V3 c = shl(p); float dome = ellip(c, V3(.091f, .09f, .099f)); if (dome > .07f) return dome - .04f; float r = shReg(c), d = plateF(dome, .004f, .0045f, r, .0045f, .016f); Sc s = shSc(c); d = smin(d, plate(dome - s.h, .0085f, .0036f, r + .006f, 0) * .75f, .002f);
+  V3 c = shl(p); float dome = ellip(c, V3(.091f, .09f, .099f)); if (dome > .07f) { float f = dome - .04f; if (c.y > .05f) for (int i = 0; i < 3; i++) f = std::min(f, finD(c, i)); return f; } float r = shReg(c), d = plateF(dome, .004f, .0045f, r, .0045f, .016f); Sc s = shSc(c); d = smin(d, plate(dome - s.h, .0085f, .0036f, r + .006f, 0) * .75f, .002f);
   float cap = plate(ellip(c - V3(.0f, .004f, 0), V3(.088f, .091f, .092f)), .017f, .0045f, hyp(c.x + .012f, c.z) - .034f, .0045f); d = smin(d, cap, .002f); for (int i = 0; i < 3; i++) d = smin(d, finD(c, i), .004f);
   float col = plate(ellip(c, V3(.09f, .1f, .098f)) - .01f, .012f, .0045f, std::max(std::max(-.058f - c.x, c.x + .018f), .035f - c.y), .0045f); return std::min(d, col);
 }

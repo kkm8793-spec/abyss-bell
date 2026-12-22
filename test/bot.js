@@ -11,6 +11,7 @@ window.Bot = (() => {
   const seen = new Set();
   function pickGoal() {
     const L = G.level, h = G.hero, A = G.area, th = L.things;
+    const it = (G.drops || []).filter(d => d.kind === 'item' && Math.hypot(d.x - h.x, d.z - h.z) < 16 && h.bag.length < 20).sort((a, b) => Math.hypot(a.x - h.x, a.z - h.z) - Math.hypot(b.x - h.x, b.z - h.z))[0]; if (it) return { x: it.x, z: it.z, r: .3 };
     if (zone.exitOpen) { const e = th.find(t => t.type === 'exit'); if (e) return e; }
     const loot = th.filter(t => !t.used && ['chest', 'bigchest', 'shrine'].includes(t.type) && Math.hypot(t.x - h.x, t.z - h.z) < 14)[0]; if (loot && !loot.skip) return loot;
     const seal = th.filter(t => t.type === 'seal' && !t.used).sort((a, b) => Math.hypot(a.x - h.x, a.z - h.z) - Math.hypot(b.x - h.x, b.z - h.z))[0]; if (seal) return seal;
