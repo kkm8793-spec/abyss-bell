@@ -1,0 +1,71 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>영웅 시험장</title><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh}#n{position:fixed;inset:0;pointer-events:none;font:700 15px sans-serif;color:#fff}#n b{position:absolute;transform:translate(-50%,-50%);text-shadow:0 1px 3px #000}#h{position:fixed;left:8px;top:8px;color:#cde;font:12px monospace;white-space:pre;text-shadow:0 1px 2px #000}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script></head>
+<body><canvas id="c"></canvas><div id="n"></div><div id="h"></div>
+<!-- 헤드리스: setup(직업, 옵션) → cast(칸, 조준) → sim(초) → shot(). 직접 해 보기: player.html?play=knight&all=1 (WASD, 마우스, 1~4, Space, C) -->
+<script type="module">
+import * as T from 'three';
+import { G, rand, wrap } from '../js/core.js';
+import { CLASSES, COMMON_TALENTS, LEGENDS } from '../js/data.js';
+import { makeItem } from '../js/items.js';
+import { hurtHero, tickStatus, addStatus } from '../js/combat.js';
+import { createGfx, uber } from '../js/gfx.js';
+import { createFx } from '../js/fx.js';
+import { createRig, updateGhosts, KINDS } from '../js/model.js';
+import { createHero } from '../js/player.js';
+// 뼈를 직접 쓰는 메시는 경계구를 계산할 수 없다(model.js 잔상에 경계구가 없을 때의 시험장용 대비)
+const cbs = T.SkinnedMesh.prototype.computeBoundingSphere; T.SkinnedMesh.prototype.computeBoundingSphere = function () { if (this.bindMode === 'detached') { this.boundingSphere = new T.Sphere(new T.Vector3(), 1e3); return; } cbs.call(this); };
+for (const k of ['mage', 'rogue']) KINDS[k] ??= KINDS.knight;   // 모델이 아직 없으면 기사로 대신
+const Q = new URLSearchParams(location.search), gfx = G.gfx = createGfx(document.getElementById('c')); G.scene = gfx.scene; G.camera = gfx.camera; G.fx = createFx(gfx); gfx.setQuality?.(Q.get('q') || 'mid'); gfx.resize();
+const loopStub = { vol() { }, stop() { } }; G.audio = { play() { }, loop: () => loopStub, music() { }, muffle() { } };
+if (Q.has('play')) { try { const m = await import('../js/audio.js'); G.audio = m.createAudio(); addEventListener('pointerdown', () => { G.audio.unlock(); G.audio.load(() => { }); }, { once: true }); } catch { /* 소리 없이 */ } }
+const N = document.getElementById('n'), nums = []; G.ui = { blocking: false, number(x, y, z, t, k, c) { const e = document.createElement('b'); e.textContent = t; e.style.color = c || '#fff'; e.style.fontSize = k === 'crit' ? '24px' : k === 'dot' ? '11px' : '16px'; N.append(e); nums.push({ e, x, y, z, t: 0 }); if (nums.length > 40) nums.shift().e.remove(); } };
+const input = G.input = { move: { x: 0, z: 0 }, attack: false, attackAim: null, queue: [], aiming: null, enabled: true, vibrate() { } };
+// ── 시험용 방: 바닥, 기둥 몇 개 ──
+const HALF = 15, boxes = [[7, -7, .8], [-7, -7, .8], [-7, 7, .8]], fl = new T.Mesh(new T.PlaneGeometry(HALF * 2, HALF * 2, 1, 1).rotateX(-Math.PI / 2), uber({ color: '#4a4f5a', rough: .75 })); fl.receiveShadow = true; G.scene.add(fl);
+const line = new T.Group(); for (let i = -HALF; i <= HALF; i += 2) for (const r of [0, 1]) { const m = new T.Mesh(new T.BoxGeometry(r ? .05 : HALF * 2, .02, r ? HALF * 2 : .05), uber({ color: '#24272e', rough: .9 })); m.position.set(r ? i : 0, .005, r ? 0 : i); line.add(m); } G.scene.add(line); for (const b of boxes) { const m = new T.Mesh(new T.CylinderGeometry(b[2], b[2] * 1.1, 3.2, 12).translate(0, 1.6, 0), uber({ color: '#5b606b', rough: .8 })); m.position.set(b[0], 0, b[1]); m.castShadow = m.receiveShadow = true; G.scene.add(m); }
+const L = G.level = {
+  blocked: (x, z, r) => Math.abs(x) > HALF - r || Math.abs(z) > HALF - r || boxes.some(b => Math.hypot(x - b[0], z - b[1]) < b[2] + r),
+  move(e, dx, dz, r) { const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .2)); let b = false; for (let i = 0; i < n; i++) { if (!L.blocked(e.x + dx / n, e.z, r)) e.x += dx / n; else b = true; if (!L.blocked(e.x, e.z + dz / n, r)) e.z += dz / n; else b = true; } return b; },
+  los(x0, z0, x1, z1) { const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / .3); for (let i = 1; i < n; i++) if (L.blocked(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n, .05)) return false; return true; },
+  clamp(x, z, fx, fz, r) { const n = Math.ceil(Math.hypot(x - fx, z - fz) / .2) || 1; let px = fx, pz = fz; for (let i = 1; i <= n; i++) { const a = fx + (x - fx) * i / n, b = fz + (z - fz) * i / n; if (L.blocked(a, b, r)) break; px = a; pz = b; } return { x: px, z: pz }; },
+  near: (x, z, a, b) => ({ x: x + rand(-b, b), z: z + rand(-b, b) }), updateFlow() { }, flow(x, z, o) { o.x = o.z = 0; },
+};
+gfx.setLightmap?.(null, 0, 0, 1, 1); gfx.setMood({ ambient: '#4b5670', ambientI: 1.5, sun: '#8fa4cc', sunI: 2.4, fog: '#07090f', dark: [9, 19], lamp: '#ffb066', lampI: 8, bloom: .85, exposure: 1.1, tint: '#ffffff' });
+// ── 허수아비 ──
+/** 모델이 아직 없을 때 쓰는 기둥 허수아비 */
+function post() { const m = new T.Mesh(new T.CapsuleGeometry(.38, 1, 6, 14).translate(0, .9, 0), uber({ color: '#6d6a60', rough: .7 })); m.castShadow = true; let d = 0; return { object: m, height: 1.8, update(dt, s) { m.position.set(s.x, 0, s.z); if (d) { d += dt; m.rotation.x = -Math.min(1.5, d * 5); } }, play() { }, stop() { }, flash() { }, tint() { }, freeze() { }, dissolve(k) { m.visible = k < .9; }, die() { d = .01; }, dispose() { } }; }
+function foe(type, x, z, o = {}) {
+  let rig; try { rig = createRig(type, { seed: (Math.random() * 1e9) | 0 }); } catch { rig = post(); } const f = { type, x, z, yaw: Math.atan2(-x, -z), r: type === 'brute' ? .85 : .45, h: rig.height || 1.8, mass: type === 'brute' ? 4 : 1, hp: 90, maxHp: 90, level: 1, elite: [], vx: 0, vz: 0, st: {}, dead: false, awake: true, hidden: false, rig, flinch: 0, gone: 0, ...o };
+  f.onHurt = (n, q, c) => { rig.flash(c ? '#ffffff' : '#ffc2a6', c ? 1 : .7); if (!q.dot && f.flinch <= 0) { f.flinch = .3; rig.play('hurt', { dur: .3 }); } }; f.kill = q => { rig.freeze(false); rig.die(q.dir?.x || 0, q.dir?.z || 1, 5); }; G.scene.add(rig.object); G.foes.push(f); all.push(f); return f;
+}
+const all = [], pose = { x: 0, z: 0, y: 0, yaw: 0, vx: 0, vz: 0, look: null };
+function foesTick(dt) {
+  for (let i = all.length - 1; i >= 0; i--) {
+    const f = all[i]; if (!f.dead) { tickStatus(f, dt); f.rig.freeze(!!f.st.freeze); f.rig.tint(f.st.freeze ? '#8fdcff' : f.st.burn ? '#ff7a22' : null, f.st.freeze ? .8 : .35); if (f.flinch > 0) f.flinch -= dt; if (f.live && !f.disabled && f.flinch <= 0) { const h = G.hero, d = Math.hypot(h.x - f.x, h.z - f.z); if (d > 1.3) L.move(f, (h.x - f.x) / d * 1.8 * f.slowK * dt, (h.z - f.z) / d * 1.8 * f.slowK * dt, f.r); else if ((f.cd = (f.cd ?? 1) - dt) < 0) { f.cd = 1.6; f.rig.play('atk', { dur: .8 }); G.after(.4, () => { if (!f.dead && Math.hypot(h.x - f.x, h.z - f.z) < 2) hurtHero({ dmg: 10, x: f.x, z: f.z, knock: 2, name: '허수아비' }); }); } f.yaw += wrap(Math.atan2(h.x - f.x, h.z - f.z) - f.yaw) * Math.min(1, dt * 6); } }
+    else if ((f.gone += dt) > 1.6) { f.rig.dissolve(Math.min(1, (f.gone - 1.6) / .6), '#ff5a2a'); if (f.gone > 2.3) { G.scene.remove(f.rig.object); f.rig.dispose(); all.splice(i, 1); continue; } }
+    L.move(f, f.vx * dt, f.vz * dt, f.r); const e = Math.exp(-6.5 * dt); f.vx *= e; f.vz *= e; pose.x = f.x; pose.z = f.z; pose.yaw = f.yaw; f.rig.update(dt, pose);
+  }
+  G.foes = G.foes.filter(f => !f.dead);
+}
+let zoom = 1; const o3 = { x: 0, y: 0, on: false };
+function step(rdt, draw) { // main.js의 step과 같은 시간 처리
+  G.real += rdt; let dt = rdt; if (G.stopT > 0) { G.stopT -= rdt; dt = rdt * .04; } else if (G.slowT > 0) { G.slowT -= rdt; dt = rdt * G.slowK; }
+  G.time += dt; G.hero.update(dt); foesTick(dt); updateGhosts(dt); G.runTimers(dt); const h = G.hero; gfx.hero(h.x, h.z); zoom += (h.camZoom - zoom) * Math.min(1, rdt * 3.5); if (!window.hold) { const c = h.focus || h; gfx.follow(c.x, c.z, rdt, { zoom: 1 / zoom }); } G.fx.update(dt); if (draw) render(rdt); else owed += rdt;
+  for (let i = nums.length - 1; i >= 0; i--) { const n = nums[i]; n.t += rdt; if (n.t > .8) { n.e.remove(); nums.splice(i, 1); continue; } if (draw) { gfx.screen(n.x, n.y + n.t * 1.2, n.z, o3); n.e.style.left = o3.x + 'px'; n.e.style.top = o3.y + 'px'; n.e.style.opacity = Math.min(1, (.8 - n.t) * 4); } }
+}
+let owed = 0; const render = dt => { gfx.render(Math.min(.2, dt + owed)); owed = 0; };   // 그리지 않고 건너뛴 시간도 후처리(충격파)에 돌려준다
+const every = cls => Object.fromEntries([...CLASSES[cls].talents.map(t => [t.id, 1]), ...COMMON_TALENTS.map(t => [t.id, t.max])]);
+Object.assign(window, { G, gfx, step, foe, all, input, hurtHero, addStatus, render,
+  setup(cls, { tal = {}, full = false, ring = 6, dist = 3.2, types = ['zombie', 'skel'], rar = 0, legs = [], hp = 90, yaw = 0, livef = false } = {}) {
+    if (G.hero) { G.hero.dispose(); } G.clearTimers(); G.fx.clear(); for (const f of all) { G.scene.remove(f.rig.object); f.rig.dispose(); } all.length = 0; G.foes = []; G.mode = 'play'; G.stopT = G.slowT = 0; zoom = 1; Object.assign(input, { attack: false, attackAim: null, aiming: null }); input.queue.length = 0; input.move.x = input.move.z = 0;
+    const gear = { weapon: makeItem(3, { slot: 'weapon', rar, cls }) }; for (const id of legs) { const l = LEGENDS.find(l => l.id === id); gear[l.slot] = makeItem(5, { rar: 3, leg: id, cls }); }
+    const h = G.hero = createHero(cls, { level: 5, talents: full ? every(cls) : tal, gear }); h.place(0, 0, yaw); h.res = h.maxRes; for (let i = 0; i < ring; i++) { const a = yaw + (i - (ring - 1) / 2) * (ring > 6 ? 6.283 / ring : .62); foe(types[i % types.length], Math.sin(a) * dist * (1 + (i % 2) * .35), Math.cos(a) * dist * (1 + (i % 2) * .35), { hp, maxHp: hp, live: livef }); } gfx.follow(0, 0, .016, { snap: true }); for (let i = 0; i < 20; i++) step(1 / 60); return true;
+  },
+  cast(slot, aim = null) { G.hero.res = G.hero.maxRes; input.queue.push({ type: CLASSES[G.hero.cls].skills[slot].hold ? 'down' : 'skill', slot, aim }); }, sim(s) { const n = Math.max(1, Math.round(s * 60)); for (let i = 0; i < n; i++) step(1 / 60, false); }, shot(s = 0) { if (s) window.sim(s); step(1 / 60, true); return { act: G.hero.act?.id, clip: G.hero.rig.clip, foes: G.foes.length, calls: gfx.renderer.info.render.calls }; } });
+if (Q.has('play')) {
+  const cls = Q.get('play') || 'knight'; setup(cls, { full: Q.has('all'), ring: 8, dist: 5, livef: true }); let m = null; try { m = await import('../js/input.js'); } catch { /* 키보드만 */ } if (m) { const H = document.createElement('div'); H.id = 'ui'; document.body.append(H); G.input = m.createInput(gfx.renderer.domElement); }
+  let last = 0; const hud = document.getElementById('h'); addEventListener('resize', () => gfx.resize()); requestAnimationFrame(function f(t) { requestAnimationFrame(f); const d = Math.min(.05, (t - last) / 1000 || .016); last = t; step(d, true); if (G.foes.length < 6) { const a = rand(6.28); foe(Math.random() < .5 ? 'zombie' : 'skel', G.hero.x + Math.sin(a) * 8, G.hero.z + Math.cos(a) * 8, { live: true }); } const h = G.hero; if (h.dead) { h.deadFor = (h.deadFor || 0) + d; if (h.deadFor > 2) { h.deadFor = 0; h.revive(); h.place(0, 0, 0); } } hud.textContent = `${h.name} HP ${h.hp | 0}/${h.stats.maxHp} ${CLASSES[cls].res} ${h.res | 0}\n쿨 ${h.cds.map(c => c.toFixed(1)).slice(1).join(' ')}  충전 ${h.charges.slice(1)}  회피 ${h.dodgeN}\n${h.act?.id || '-'}  공명 ${h.buff.resonance}  콤보 ${h.combo}`; });
+}
+window.READY = true;
+</script></body></html>

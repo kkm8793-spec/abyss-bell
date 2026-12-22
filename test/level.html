@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><title>지역 시험</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas#c{width:100%;height:100%;display:block}#m{position:fixed;right:8px;top:8px;width:180px;height:180px;display:none;background:rgba(6,8,12,.45);border-radius:10px}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
+<canvas id="c"></canvas><canvas id="m" width="360" height="360"></canvas>
+<script type="module">
+// 쓰는 법: test/level.html?area=abbey&seed=3  (WASD로 걷기). 자동 촬영은 window.view(x,z,{zoom}) 후 screenshot
+import { G } from '../js/core.js';
+const q = new URLSearchParams(location.search), cv = document.getElementById('c'), auto = q.has('auto');
+const { createGfx } = await import('../js/gfx.js'); G.gfx = createGfx(cv); G.scene = G.gfx.scene; G.camera = G.gfx.camera; G.gfx.setQuality(q.get('q') || 'mid'); if (q.has('scale')) G.gfx.setScale(+q.get('scale'));
+let fxOK = false; if (!q.has('nofx')) try { const { createFx } = await import('../js/fx.js'); G.fx = createFx(G.gfx); fxOK = true; } catch (e) { console.info('fx 없음', e.message); }
+const { buildLevel } = await import('../js/level.js'); window.G = G;
+window.load = async (area, seed) => { G.level?.dispose(); G.level = null; G.level = await buildLevel(area, { seed, diff: 0 }); G.scene.add(G.level.group); const s = G.level.start; G.hero = { x: s.x, z: s.z, yaw: s.yaw, r: .4 }; return { ms: G.level.ms, lap: G.level.lap, rooms: G.level.rooms.map(r => [r.id, r.role, r.type, +r.cx.toFixed(1), +r.cz.toFixed(1)]), start: s, exit: G.level.exit }; };
+window.view = (x, z, { zoom = 1, t = 1.2, steps = 6, body = true } = {}) => { const g = G.gfx, h = G.hero; h.x = x; h.z = z; for (let i = 0; i < steps; i++) { const dt = t / steps; G.time += dt; G.level.update(dt); if (fxOK) G.fx.update(dt); } g.hero(x, z); G.shakeAmt = 0; g.follow(x, z, .016, { zoom, snap: true }); dummy(body); G.level.refresh(x, z); g.render(t); return { ...g.stats }; };
+window.minimap = (full, w = 180) => { const m = document.getElementById('m'); m.style.display = 'block'; const c = m.getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 180, 180); G.level.map(c, 180, 180, { x: G.hero.x, z: G.hero.z, yaw: G.hero.yaw, scale: 3, full }); };
+let dm; import * as T from 'three'; function dummy(on) { if (!dm) { dm = new T.Mesh(new T.CapsuleGeometry(.32, 1.15, 4, 10), new T.MeshStandardMaterial({ color: '#8a4a3a', roughness: .5 })); dm.castShadow = true; G.scene.add(dm); } dm.visible = on; dm.position.set(G.hero.x, .9, G.hero.z); }
+window.info = () => ({ geo: G.gfx.renderer.info.memory.geometries, tex: G.gfx.renderer.info.memory.textures });
+window.R0 = await window.load(q.get('area') || 'abbey', +(q.get('seed') || 3)); window.READY = true;
+if (!auto) { const key = {}; addEventListener('keydown', e => { key[e.code] = 1; if (e.code === 'KeyU') G.level.things.find(t => t.type === 'exit').unlock(); if (e.code === 'KeyM') { G.fullMap = !G.fullMap; } }); addEventListener('keyup', e => { key[e.code] = 0; }); addEventListener('resize', () => G.gfx.resize()); let last = performance.now(); const loop = n => { const dt = Math.min(.05, (n - last) / 1e3); last = n; G.time += dt; const a = (key.KeyD || 0) - (key.KeyA || 0), b = (key.KeyS || 0) - (key.KeyW || 0), k = Math.SQRT1_2 * 7 * dt, h = G.hero; if (a || b) { h.yaw = Math.atan2(a + b, b - a); G.level.move(h, (a + b) * k, (b - a) * k, .4); } G.level.reveal(h.x, h.z, 9); G.level.update(dt); G.fx?.update?.(dt); G.gfx.hero(h.x, h.z); G.gfx.follow(h.x, h.z, dt); dummy(true); G.gfx.render(dt); window.minimap(G.fullMap); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
+</script>

@@ -1,0 +1,39 @@
+// 아이템 생성, 능력치 계산
+import { AFFIX, BASES, CLASSES, COMMON_TALENTS, LEGENDS, PREFIX, RARITY, SLOTS, UPGRADE } from './data.js';
+import { chance, pick, rand } from './core.js';
+let uid = Date.now() % 1e9;
+/** 아이템: {id, slot, name, rar 0..3, ilvl, main, aff:[[key,값]], leg?:전설id, up 강화단계, fresh 새것 표시} */
+export function makeItem(ilvl, { rar, slot, cls = 'knight', leg, luck = 1 } = {}) {
+  if (rar === undefined) { const r = Math.random() / luck; rar = r < .025 ? 3 : r < .15 ? 2 : r < .52 ? 1 : 0; }
+  let L = null;
+  if (rar === 3) { const pool = LEGENDS.filter(l => (!slot || l.slot === slot) && (!leg || l.id === leg)); L = pick(pool.length ? pool : LEGENDS); slot = L.slot; }
+  slot ??= pick(Object.keys(SLOTS)); ilvl = Math.max(1, Math.round(ilvl));
+  const k = RARITY[rar].k * rand(.93, 1.07), main = Math.round((slot === 'weapon' ? 5 + ilvl * 3.3 : slot === 'charm' ? 4 + ilvl * .8 : slot === 'armor' ? 5 + ilvl * 2 : 3 + ilvl * 1.2) * k);
+  const keys = Object.keys(AFFIX).sort(() => Math.random() - .5), aff = [];
+  for (const a of keys) { if (aff.length >= RARITY[rar].affix) break; if (a === 'speed' && slot !== 'boots' && chance(.7)) continue; const A = AFFIX[a]; aff.push([a, Math.round((rand(...A.roll) + A.grow * (ilvl - 1)) * (rar === 3 ? 1.2 : 1))]); }
+  const b = slot === 'weapon' ? BASES.weapon[cls] : BASES[slot], base = b[Math.min(b.length - 1, Math.floor(rand(0, 1 + ilvl / 3)))];
+  return { id: ++uid, slot, name: L ? L.name : aff[0] ? `${PREFIX[aff[0][0]]} ${base}` : base, rar, ilvl, main, aff, leg: L?.id, up: 0, fresh: true };
+}
+export const MAIN = { weapon: '공격력', helm: '방어력', armor: '방어력', boots: '방어력', charm: '스킬 피해 %' };
+export const mainOf = it => Math.round(it.main * (1 + it.up * UPGRADE.perLevel));
+export const legend = it => LEGENDS.find(l => l.id === it.leg);
+/** 비교용 전투력 점수 */
+export const power = it => !it ? 0 : Math.round(mainOf(it) * (it.slot === 'weapon' ? 3 : 2) + it.aff.reduce((s, [a, v]) => s + v * ({ hp: .5, dmg: 2.4, crit: 3.5, critDmg: 1, armor: 1.3, speed: 2, cdr: 2.4, loh: 3, elem: 1.8, gold: .3 })[a], 0) + (it.leg ? 25 + it.ilvl * 2 : 0));
+export const sellPrice = it => Math.round((6 + it.ilvl * 3) * [1, 2, 5, 14][it.rar] * (1 + it.up * .5));
+export const talentRank = (h, id) => h.talents[id] || 0;
+export const hasLegend = (h, id) => Object.values(h.gear).some(i => i?.leg === id);
+/** hero.stats 재계산. hero: {cls, level, gear:{slot:item}, talents:{id:rank}} */
+export function calcStats(h) {
+  const C = CLASSES[h.cls], s = { dmg: 0, crit: 5, critDmg: 50, hp: 0, armor: C.armor, speed: 0, cdr: 0, loh: 0, elem: 0, gold: 0 }; let atk = 9;
+  for (const it of Object.values(h.gear)) { if (!it) continue; const m = mainOf(it); if (it.slot === 'weapon') atk += m; else if (it.slot === 'charm') s.elem += m; else s.armor += m; for (const [a, v] of it.aff) s[a] += v; }
+  const t = id => talentRank(h, id); s.dmg += t('might') * 10; s.crit += t('precision') * 6; s.critDmg += t('precision') * 15; s.speed += t('haste') * 7; s.cdr += t('haste') * 8;
+  const lv = 1 + .055 * (h.level - 1);
+  h.stats = { atk: atk * lv * (1 + s.dmg / 100), crit: Math.min(.75, s.crit / 100), critMul: 1 + s.critDmg / 100, maxHp: Math.round((C.hp + (h.level - 1) * 15 + s.hp) * (1 + t('vigor') * .15)), armor: s.armor, speed: C.speed * (1 + Math.min(40, s.speed) / 100), cdr: Math.min(.45, s.cdr / 100), loh: s.loh, elem: 1 + s.elem / 100, gold: 1 + s.gold / 100 };
+  return h.stats;
+}
+/** 레벨업 특성 후보 3개 */
+export function talentOffer(h) {
+  const own = CLASSES[h.cls].talents.filter(t => !h.talents[t.id]), com = COMMON_TALENTS.filter(t => (h.talents[t.id] || 0) < t.max), out = [];
+  const take = a => { if (a.length) out.push(a.splice(Math.floor(Math.random() * a.length), 1)[0]); };
+  take(own); take(own); take(com); while (out.length < 3 && (own.length || com.length)) take(own.length ? own : com); return out;
+}

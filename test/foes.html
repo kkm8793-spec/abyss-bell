@@ -1,0 +1,35 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>적 시험</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{width:100vw;height:100vh;display:block}#n{position:fixed;inset:0;pointer-events:none;font:700 15px sans-serif;color:#fff}#n span{position:absolute;transform:translate(-50%,-50%);text-shadow:0 1px 3px #000}</style>
+<canvas id="c"></canvas><div id="n"></div>
+<script>
+// ?real=1 이면 진짜 level.js 지역(area=belfry 등)을 쓰고, 아니면 시험용 둥근 방. ?play=1 이면 직접 움직여 볼 수 있다(WASD, J 공격, K 구르기)
+// ?box=1 이면 model.js 대신 상자 인형을 쓴다
+const im = { three: 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js' }, H = { zombie: 1.75, skel: 1.8, archer: 1.8, hound: 1, cultist: 1.9, bloater: 1.8, wraith: 2, brute: 2.7, digger: 3, ringer: 4 };
+if (location.search.includes('box=1')) im['../js/model.js'] = 'data:text/javascript,' + encodeURIComponent(`import * as T from 'three';const H=${JSON.stringify(H)};const f=o=>{o.x=o.y=o.z=0;return o;};export function updateGhosts(){}export function preload(){}export function createRig(k,o={}){const h=(H[k]||1.85)*(o.scale||1),g=new T.Group(),m=new T.MeshStandardMaterial({color:'#8a7f70'}),b=new T.Mesh(new T.CapsuleGeometry(h*.2,h*.6),m),n=new T.Mesh(new T.BoxGeometry(h*.1,h*.1,h*.35),m);b.position.y=h/2;n.position.set(0,h*.7,h*.25);g.add(b,n);return{object:g,height:h,clips:[],deadT:0,update(dt,p){g.position.set(p.x,p.y||0,p.z);g.rotation.y=p.yaw;if(this.dead)b.rotation.x=1.5},play(){},stop(){},flash(){},tint(){},freeze(){},dissolve(){},glow(){},aura(){},alpha(){},tip:f,base:f,tip2:f,base2:f,hand:f,head:f,afterimage(){},die(){this.dead=1},dispose(){}};}`);
+document.write('<script type="importmap">' + JSON.stringify({ imports: im }) + '<\/script>');
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { G, rand } from '../js/core.js';
+import { makeItem } from '../js/items.js';
+const Q = new URLSearchParams(location.search), stage = s => { window.STAGE = s; }; stage('gfx');
+const gfxM = await import('../js/gfx.js'); stage('fx'); const fxM = await import('../js/fx.js'); stage('model'); const model = await import('../js/model.js'); stage('foes'); const foes = await import('../js/foes.js'), kit = await import('../js/foes-kit.js'); stage('player'); const player = await import('../js/player.js'); const { Nav } = await import('../js/level-nav.js');
+const gfx = G.gfx = gfxM.createGfx(document.getElementById('c')); G.scene = gfx.scene; G.camera = gfx.camera; G.fx = fxM.createFx(gfx); G.audio = { play() {}, loop: () => ({ vol() {}, stop() {} }) }; G.input = { move: { x: 0, z: 0 }, attack: false, attackAim: null, queue: [], aiming: null, enabled: true, vibrate() {} };
+const nums = []; G.ui = { number(x, y, z, t, k, c) { nums.push({ x, y, z, t, c: c || '#fff', at: G.time }); if (nums.length > 14) nums.shift(); }, toast() {}, banner() {}, boss() {} };
+async function level(area) {
+  if (area) { const m = await import('../js/level.js'); return m.buildLevel(area, { seed: +(Q.get('seed') || 5), diff: 0 }); }
+  const N = 17, c = new Uint8Array(N * N); for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) if (Math.hypot(x - 8, z - 8) < 6.8) c[z * N + x] = 1; const n = new Nav(N, N, -N, -N, c); n.bake(0, 0); const g = new THREE.Group(), fl = new THREE.Mesh(new THREE.CircleGeometry(15, 60).rotateX(-Math.PI / 2), gfxM.uber({ color: '#3c4048', rough: .75 })); fl.receiveShadow = true; g.add(fl); G.scene.add(g);
+  gfx.setLightmap(null); gfx.setMood({ ambient: '#5b6c92', ambientI: .9, sun: '#cfd8ff', sunI: 1.5, fog: '#07080d', dark: [13, 26], lamp: '#ffb066', lampI: 26, bloom: .8, exposure: 1.1, tint: '#ffffff' });
+  return { group: g, things: [], packs: [{ x: 0, z: 0, kind: 'boss' }], start: { x: 0, z: 6, yaw: Math.PI }, move: (...a) => n.move(...a), blocked: (...a) => n.blocked(...a), los: (...a) => n.los(...a), clamp: (...a) => n.clamp(...a), near: (...a) => n.near(...a), flow: (...a) => n.flow(...a), updateFlow: (...a) => n.updateFlow(...a), update() {}, dispose() { G.scene.remove(g); } };
+}
+stage('level'); G.level = await level(Q.get('area')); if (G.level.group && !G.level.group.parent) G.scene.add(G.level.group);
+const cls = Q.get('cls') || 'knight', lv = +(Q.get('lv') || 5), g = s => makeItem(lv, { slot: s, rar: 1, cls }), h = G.hero = player.createHero(cls, { level: lv, gear: { weapon: g('weapon'), armor: g('armor') } }); if (!h.rig.object.parent) G.scene.add(h.rig.object); G.mode = 'play'; h.place(G.level.start.x, G.level.start.z, 0);
+let cam = null; const evs = []; for (const e of ['bossPhase', 'bossDark', 'kill']) G.on(e, d => evs.push([e, d?.type ?? d]));
+/** 그림 없이 sec초 진행 */
+function run(sec, each) { const dt = 1 / 60; for (let t = 0; t < sec - 1e-6; t += dt) { G.time += dt; G.real += dt; if (Math.floor(G.time * 5) !== Math.floor((G.time - dt) * 5)) G.level.updateFlow(h.x, h.z); if (T.god) h.hp = h.stats.maxHp; h.update(dt); foes.updateFoes(dt); G.level.update(dt); model.updateGhosts(dt); G.runTimers(dt); G.fx.update(dt); each?.(t); if (each && T.stop) { T.stop = false; break; } } }
+function draw(zoom = 1) { const c = cam || h; gfx.hero(h.x, h.z); G.shakeAmt = 0; if (!T.keepShock) gfx.clearShocks(); gfx.follow(c.x, c.z, .016, { snap: true, zoom }); gfx.render(1 / 60); const el = document.getElementById('n'), o = {}; el.innerHTML = nums.filter(n => G.time - n.at < .7).map(n => { gfx.screen(n.x, n.y + (G.time - n.at), n.z, o); return `<span style="left:${o.x}px;top:${o.y}px;color:${n.c}">${n.t}</span>`; }).join(''); }
+const T = window.T = { G, foes, kit, run, draw, THREE, evs, god: true, stop: false, spawn: foes.spawnFoe, clear() { foes.clearFoes(); G.fx.clear(); nums.length = 0; }, look(x, z) { cam = x === null ? null : { x, z }; },
+  /** 특정 보스 기술을 곧바로 쓰게 한다 */ force(f, m) { kit.stopAct(f); f.invuln = f.unstop = false; f.script = [m]; f.cd = 0; f.busy = 0; }, frame(i) { gfx.setQuality(i || 'mid'); } };
+gfx.setQuality(Q.get('q') || 'mid'); gfx.setScale?.(+(Q.get('scale') || .8)); draw(); window.READY = true; stage('ready');
+if (Q.get('play')) { const K = {}; onkeydown = e => { K[e.code] = 1; if (e.code === 'KeyK') G.input.queue.push({ type: 'dodge' }); }; onkeyup = e => { K[e.code] = 0; }; foes.spawnFoe(Q.get('foe') || 'ringer', 0, -2, { level: lv, elite: Q.get('elite')?.split(',') || [] }).wake(); let l = 0; const loop = t => { requestAnimationFrame(loop); const dt = Math.min(.05, (t - l) / 1000 || .016); l = t; const x = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0), y = (K.KeyS ? 1 : 0) - (K.KeyW ? 1 : 0), s = Math.SQRT1_2 / (Math.hypot(x, y) || 1); G.input.move.x = (x + y) * s; G.input.move.z = (y - x) * s; G.input.attack = !!K.KeyJ; run(dt); gfx.hero(h.x, h.z); gfx.follow(h.x, h.z, dt); gfx.render(dt); }; requestAnimationFrame(loop); }
+</script></html>
