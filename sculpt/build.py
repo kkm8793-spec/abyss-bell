@@ -11,14 +11,21 @@ subprocess.check_call([exe, 'mesh', str(O)]); say('표면 추출', len(plist), '
 # 뼈 선분(자동 가중치용): (뼈, 시작, 끝, 반지름)
 pos = lambda b: BM[b][:3, 3]; seg = []
 hdr = open(O / 'bind.h').read(); val = lambda n: float(hdr.split(f'const float {n}=')[1].split('f;')[0]); Y = lambda y: np.array([0, y, 0.])
-seg += [(B['pelvis'], Y(val('HIP') - .06), Y(val('WAIST')), .12), (B['waist'], Y(val('WAIST')), Y(val('CHEST')), .12), (B['chest'], Y(val('CHEST')), Y(val('NECK') - .06), .15), (B['head'], Y(val('NECK') + .02), Y(val('NECK') + .2), .08)]
+beast = bind.get('beast'); mir = bind.get('mirror', 1); soft = .015 if beast else .016
+if not beast: seg += [(B['pelvis'], Y(val('HIP') - .06), Y(val('WAIST')), .12), (B['waist'], Y(val('WAIST')), Y(val('CHEST')), .12), (B['chest'], Y(val('CHEST')), Y(val('NECK') - .06), .15), (B['head'], Y(val('NECK') + .02), Y(val('NECK') + .2), .08)]
 for s in 'LR':
     u, f, h, t, n, ft = (B[k + s] for k in ('ua', 'fa', 'hd', 'th', 'sn', 'ft')); a, y = pos(u), BM[u][:3, 1]; seg += [(u, a + y * .035, a + y * val('UA'), .05), (f, a + y * val('UA'), a + y * (val('UA') + val('FA') - .07), .04), (h, pos(h) - y * .05, pos(h) + y * .06, .035)]
     a, y = pos(t), BM[t][:3, 1]; seg += [(t, a + y * .05, a + y * val('TH'), .08), (n, a + y * val('TH'), a + y * (val('TH') + val('SN') - .03), .05), (ft, pos(ft), pos(ft) + [0, -.04, .1], .04)]
+if beast: # 네발짐승 척추. 다리는 위 선분을 그대로 쓰되 앞다리를 가늘게
+    pe, sp, ch, ne, he = (np.array(beast[k], np.float64) for k in ('pel', 'spi', 'che', 'nek', 'hed')); z = lambda d: np.array([0, 0, d]); seg = [(b, a, c, {0: .018, 1: .02, 2: .03}[(b - B['uaL']) % 3] + (.022 if b >= B['thL'] and (b - B['uaL']) % 3 == 0 else 0)) for b, a, c, r in seg if b >= B['uaL']]
+    seg += [(B['pelvis'], pe - z(.12), pe + z(.14), .1), (B['spine'], sp - z(.13), sp + z(.11), .085), (B['chest'], ch - z(.15), ch + z(.1), .13), (B['chest'], ch - [0, .12, .16], ch + [0, -.12, .06], .1), (B['neck'], ne + z(.02), ne * .3 + he * .7, .08), (B['head'], he + z(.03), he + z(.26), .06)]
+belly = bind.get('belly')
 def auto(P, mask):
+    if belly and mask >> belly['bone'] & 1: # 부푸는 배: 가운데는 배 뼈, 가장자리로 갈수록 몸통 뼈
+        b, w = auto(P, mask & ~(1 << belly['bone'])); d = np.linalg.norm((P - belly['c']) / belly['r'], axis=1); k0, k1 = belly['k']; t = np.clip((d - k0) / (k1 - k0), 0, 1); k = 1 - t * t * (3 - 2 * t); b = b.copy(); w = w.copy(); b[:, 3] = belly['bone']; w[:, 3] = 0; w /= np.maximum(w.sum(1, keepdims=True), 1e-9); w *= (1 - k)[:, None]; w[:, 3] = k; return b, w
     use = [q for i, q in enumerate(seg) if not mask or mask >> q[0] & 1]; D = []
     for b, a, c, r in use: ba = c - a; h = np.clip(((P - a) @ ba) / (ba @ ba), 0, 1); D.append(np.linalg.norm(P - a - h[:, None] * ba, axis=1) - r)
-    D = np.array(D).T; W = np.exp(-(D - D.min(1, keepdims=True)) / .016); ix = np.argsort(-W, axis=1)[:, :4]; w = np.take_along_axis(W, ix, 1); w[w < .03] = 0; w /= w.sum(1, keepdims=True); b = np.array([q[0] for q in use])[ix]
+    D = np.array(D).T; W = np.exp(-(D - D.min(1, keepdims=True)) / soft); ix = np.argsort(-W, axis=1)[:, :4]; w = np.take_along_axis(W, ix, 1); w[w < .03] = 0; w /= w.sum(1, keepdims=True); b = np.array([q[0] for q in use])[ix]
     if b.shape[1] < 4: b = np.pad(b, ((0, 0), (0, 4 - b.shape[1]))); w = np.pad(w, ((0, 0), (0, 4 - w.shape[1])))
     return b, w
 def cloth(P, c):
@@ -33,7 +40,7 @@ for i, (name, bm, tr, tx, mask) in enumerate(plist):
     if len(F) > want: V, F = fs.simplify(V.astype(np.float32), F.astype(np.int32), target_count=want, agg=4)
     V = np.asarray(V, np.float64); F = np.asarray(F, np.int64); fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); ok = np.linalg.norm(fn, axis=1) > 1e-12; F = F[ok]; fn = fn[ok]; N = np.zeros_like(V); [np.add.at(N, F[:, k], fn) for k in range(3)]; N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-12; bm = int(bm)
     if bm == -1: b, w = auto(V, int(mask))
-    elif bm >= 2000: b = np.zeros((len(V), 4), int); b[:, 0] = np.where(V[:, 0] >= 0, bm - 2000, bm - 1999); w = np.zeros((len(V), 4)); w[:, 0] = 1
+    elif bm >= 2000: b = np.zeros((len(V), 4), int); b[:, 0] = np.where(V[:, 0] >= 0, bm - 2000, bm - 2000 + mir); w = np.zeros((len(V), 4)); w[:, 0] = 1
     elif bm >= 1000: b, w = cloth(V, bind['cloth'][bm - 1000])
     else: b = np.zeros((len(V), 4), int); b[:, 0] = bm; w = np.zeros((len(V), 4)); w[:, 0] = 1
     k = float(tx); atlas.add_mesh((V * k).astype(np.float32), F.astype(np.uint32), N.astype(np.float32)); low.append((i, V, F, N, b, w)); tot += len(F)
@@ -59,3 +66,6 @@ for n, q in (('a', 88), ('n', 92), ('m', 86)): cv2.imwrite(f'mdl/{kind}_{n}.webp
 mn = P_.min(0); sz = np.maximum(P_.max(0) - mn, 1e-6); q = np.zeros((len(P_), 4), np.uint16); q[:, :3] = np.round((P_ - mn) / sz * 65535); n8 = np.zeros((len(P_), 4), np.int8); n8[:, :3] = np.round(np.clip(N_, -1, 1) * 127); w8 = np.floor(SW * 255 + .5).astype(int); w8[np.arange(len(w8)), SW.argmax(1)] += 255 - w8.sum(1)
 open(f'mdl/{kind}.bin', 'wb').write(b'SCP1' + struct.pack('<II6f', len(P_), IX.size, *mn, *sz) + q.tobytes() + n8.tobytes() + np.round(np.clip(UV, 0, 1) * 65535).astype(np.uint16).tobytes() + SI.astype(np.uint8).tobytes() + w8.clip(0, 255).astype(np.uint8).tobytes() + IX.ravel().astype(np.uint16).tobytes())
 say('완료: 정점', len(P_), '삼각형', len(IX), {f: os.path.getsize(f'mdl/{kind}{f}') // 1024 for f in ('.bin', '_a.webp', '_n.webp', '_m.webp')}, 'KB')
+
+post = R / 'sculpt' / f'{kind}_post.py'
+if post.exists(): subprocess.check_call([sys.executable, str(post)]); say('후처리')

@@ -77,7 +77,7 @@ const mD = {
   s: 2.12, hip: .86, waist: 1.0, chest: 1.16, neck: 1.35, neckZ: .22, sh: [.34, 1.36], shZ: .04, ua: .37, fa: .4, th: .4, sn: .38, ank: .1, hipW: .14, body: [.31, .27], headR: .17, headP: -.3, legR: .14, gap: .32, armR: true, tipR: 1.12, baseR: .72, turn: 6, paul: .45, toe: .35, stepT: 1.5, clav: .07, freeL: .5, freeR: .3, breath: 1.1,
   idle: P({ pi: 36, tw: -10, hh: -.05, F: [.28, .12, -.28, -.1], R: [-.42, -.42, .26], B: [-20, -30, 60], L: [.44, -.5, .18], pl: 40, hn: 0, el: 8, er: 8 }), walk: P({ pi: 40, tw: -6, hh: -.05, F: [.24, 0, -.24, 0], R: [-.44, -.42, .2], B: [-160, -14, 60], L: [.44, -.46, .18], hn: -4, el: 10, er: 10 }), run: P({ pi: 54, hh: -.12, F: [.22, 0, -.22, 0], R: [-.44, -.34, .1], B: [-160, 0, 60], L: [.4, -.2, .36], hn: -20, el: 14, er: 14 }), gait: { L0: .7, L1: .36, arm: .1, lift: .07, roll: 2.6, sway: 1.5, bob: 2, run0: 2, run1: 4.4 },
   extra(R, dt) { // 등에 멘 종: 몸이 숙여져도 덜 눕고, 가속에 늦게 흔들린다. 추는 반대로 친다
-    const s = sway(R, dt, 26, 1.7); t1.set(0, 1.62 - 1.16, -.4).applyQuaternion(R.qC).add(R.che); eul(q1, -R.P[C.pi] * .72 - s.z * 1.2 + R.P[C.k1], 0, s.x * 1.2 - R.P[C.ro] * .6 + R.P[C.k2]); q2.copy(R.qC).multiply(q1); R.bq(B.x0, t1, q2, BELL);
+    const s = sway(R, dt, 26, 1.7); t1.set(0, 1.62 - 1.16, -.4).applyQuaternion(R.qC).add(R.che); eul(q1, -R.P[C.pi] * .72 - s.z * 1.2 + Math.max(-.38, R.P[C.k1]), 0, s.x * 1.2 - R.P[C.ro] * .6 + R.P[C.k2]); q2.copy(R.qC).multiply(q1); R.bq(B.x0, t1, q2, BELL);
     const ck = R.ck ??= { x: 0, z: 0 }, d = damp(7, dt || .001); ck.x += (R.P[C.k1] * -1.4 + s.z * 1.5 - ck.x) * d; ck.z += (R.P[C.k2] * -1.4 - s.x * 1.5 - ck.z) * d; eul(q1, ck.x, 0, ck.z); q2.multiply(q1); R.bq(B.x1, t1, q2, BELL); },
 };
 const ringer = {

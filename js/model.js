@@ -9,12 +9,12 @@ import { HEROES } from './model-hero.js';
 import { FOES } from './model-foe.js';
 import { BOSSES } from './model-boss.js';
 import { Beast } from './model-beast.js';
-import { applyBind, bindInverse, loadSculpt, sculpted } from './model-skin.js';
+import { applyBind, bindInverse, dropSculpts, loadSculpt, sculpted } from './model-skin.js';
 export const KINDS = { ...HEROES, ...FOES, ...BOSSES };
 // 어둠 속에서도 윤곽이 보이도록 기본 테두리빛
 for (const k in KINDS) KINDS[k].rim ??= HEROES[k] ? ['#ffdcb8', .55] : ['#a8c8f2', .8];
 /** 조각이 끝난 종류 */
-for (const k in KINDS) if (!KINDS[k].beast) KINDS[k].sculpt = true;
+for (const k in KINDS) KINDS[k].sculpt = true;
 const cache = new Map(), _v = V(), _c = new T.Color(), _m = new T.Matrix4();
 let base = null, baseT = null;
 const material = tr => tr ? (baseT ??= uber({ rough: .8, skinned: true, transparent: true })) : (base ??= uber({ rough: .8, skinned: true }));
@@ -27,9 +27,11 @@ function data(kind) {
   const geo = b.geometry(), clips = {}; for (const k in K.clips) { const c = K.clips[k]; clips[k] = Array.isArray(c) ? mk(c[0], c[1]) : c; }
   cache.set(kind, d = { geo, nb, clips, K }); return d;
 }
+/** 이 지역에 안 나오는 조각 모델의 텍스처를 내려놓는다(폰 메모리) */
+export function evict(keep) { for (const g of GH) { g.t = g.life; g.m.parent?.remove(g.m); g.m.geometry = new T.BufferGeometry(); } dropSculpts(keep); }
 function make(K, D, M) { const c = K.beast ? new Beast(D, M) : new Biped(D, M); let n = K.beast ? Beast.NB : NB; c.cloth = (K.cloth || []).map(d => { const q = new Cloth(d, n); n += q.n; return q; }); c.nb = K.beast ? Beast.NB : NB; return c; }
 /** 조각 모델까지 읽는다(약속). 파일이 없으면 절차 모델로 대신한다 */
-export async function preload(kinds) { await Promise.all(kinds.filter(k => KINDS[k]?.sculpt).map(async k => { const s = await loadSculpt(k); if (s && !s.inv) { s.inv = bindInverse(KINDS[k]); const tr = !!KINDS[k].transparent; s.mat = uber({ skinned: true, transparent: tr, maps: { alb: s.alb, nor: s.nor, orm: s.orm } }); } })); for (const k of kinds) if (KINDS[k]) data(k); }
+export async function preload(kinds) { await Promise.all(kinds.filter(k => KINDS[k]?.sculpt).map(async k => { const s = await loadSculpt(k); if (s && !s.inv) { s.inv = bindInverse(KINDS[k], k); const tr = !!KINDS[k].transparent; s.mat = uber({ skinned: true, transparent: tr, maps: { alb: s.alb, nor: s.nor, orm: s.orm } }); } })); for (const k of kinds) if (KINDS[k]) data(k); }
 /** 행렬을 우리가 직접 쓰는 뼈대 */
 function skeleton(n) { const s = new T.Skeleton(new Array(n).fill(null)); s.computeBoneTexture(); s.dirty = true; s.update = () => { if (s.dirty) { s.boneTexture.needsUpdate = true; s.dirty = false; } }; return s; }
 
@@ -64,7 +66,7 @@ class Rig {
   freeze(b) { this.frozen = !!b; }
   dissolve(k, color) { this.dis = k; this.u.uDis.value = Math.max(k, this.selfDis || 0); if (color) this.u.uDisCol.value.set(color); this.mesh.castShadow = k < .45; }
   glow(color, k = 1) { _c.set(color || this.glowDef || '#000000'); const m = (color ? 2.6 : this.def.glowK ?? 2.2) * k; this.u.uGlow.value.set(_c.r * m, _c.g * m, _c.b * m); }
-  aura(color, k = 1.6) { if (!color) { this.u.uRim.value.w = this.def.rim ? this.def.rim[1] * (this.sc ? .4 : 1) : 0; if (this.def.rim) { _c.set(this.def.rim[0]); const v = this.u.uRim.value; v.x = _c.r; v.y = _c.g; v.z = _c.b; } return; } _c.set(color); this.u.uRim.value.set(_c.r, _c.g, _c.b, k); }
+  aura(color, k = 1.6) { if (!color) { this.u.uRim.value.w = this.def.rim ? this.def.rim[1] * (this.sc ? .3 : 1) : 0; if (this.def.rim) { _c.set(this.def.rim[0]); const v = this.u.uRim.value; v.x = _c.r; v.y = _c.g; v.z = _c.b; } return; } _c.set(color); this.u.uRim.value.set(_c.r, _c.g, _c.b, k); }
   alpha(a) { const g = this.def.ghost || 0; this.a = a; this.u.uGhost.value = Math.max(g, a < 1 ? Math.min(1, (1 - a) * 1.5) : 0); if (this.mat.transparent) this.mat.opacity = Math.max(.02, a < 1 ? .35 + a * .65 : 1); this.mesh.castShadow = a > .5; this.aura(null); if (a < 1 && !this.def.rim) this.u.uRim.value.set(.15, .9, .75, (1 - a) * 1.2); }
   /** 무기 뼈 좌표 → 월드 */
   wpt(out, i, y, z = 0) { const M = this.core.M, m = (i ? this.B.wR : this.B.wL) * 16; out.x = M[m + 4] * y + M[m + 8] * z + M[m + 12]; out.y = M[m + 5] * y + M[m + 9] * z + M[m + 13]; out.z = M[m + 6] * y + M[m + 10] * z + M[m + 14]; return out; }

@@ -135,6 +135,7 @@ const FS_OUT = `
   vec3(1.);
   #endif
   #ifdef UB_MAPS
+  { float fk=.55+.45*wN.y; outgoingLight+=diffuseColor.rgb*texture2D(aoMap,vAoMapUv).r*(vec3(.46,.43,.42)*fk+vec3(.16)+uAmb*.25); }
   outgoingLight+=diffuseColor.rgb*(scT.z<.52?scT.z*2.:0.)*3.2+uGlow*max(0.,scT.z-.52)*4.2;
   #else
   outgoingLight+=vc*max(vMat.z,0.)+uGlow*(vMat.z<0.?-vMat.z:uGlowAll*(.12+.88*fres));
@@ -301,7 +302,7 @@ void main(){vec3 d=normalize(p);vec3 c=mix(vec3(.018,.022,.030),vec3(.05,.065,.0
     setLightmap(tex, ox = 0, oz = 0, sx = 1, sz = 1) { if (!tex) { shared.uLM.value = black1; shared.uLMR.value.set(0, 0, 1e-6, 1e-6); return; } shared.uLM.value = tex; shared.uLMR.value.set(ox, oz, 1 / sx, 1 / sz); },
     hero(x, z) { shared.uHero.value.set(x, 0, z); lamp.position.set(x + 1, 2.7, z + 1.25); },
     follow(x, z, dt, { zoom = 1, snap = false } = {}) {
-      const asp = W / H, want = clamp((asp < 1 ? 9 : 11.5) / (2 * TAN * asp), 20, 46) / zoom, o = asp < 1 ? gfx.lookOff * 1.5 : gfx.lookOff * .35, k = snap || !camInit ? 1 : damp(9, dt), kz = snap || !camInit ? 1 : damp(4, dt); camInit = true;
+      const asp = W / H, want = clamp((asp < 1 ? 7.7 : 10) / (2 * TAN * asp), 17, 46) / zoom, o = asp < 1 ? gfx.lookOff * 1.5 : gfx.lookOff * .35, k = snap || !camInit ? 1 : damp(9, dt), kz = snap || !camInit ? 1 : damp(4, dt); camInit = true;
       distance += (want - distance) * kz; look.x += (x + o - look.x) * k; look.z += (z + o - look.z) * k; look.y = .9;
       const now = performance.now() / 1e3, rd = Math.min(.05, Math.max(0, now - shT)); shT = now; realT += rd; G.shakeAmt = Math.max(0, G.shakeAmt - rd * (1.5 + G.shakeAmt * 3.2)); const a = Math.min(1.5, G.shakeAmt), s = a * a * .34 + a * .05, t = realT * 31;
       const sx = (Math.sin(t * 1.13) + Math.sin(t * 2.31 + 1.7)) * .5 * s, sy = (Math.sin(t * 1.37 + 4) + Math.sin(t * 2.73 + .6)) * .5 * s, roll = Math.sin(t * 1.71 + 2) * s * .012, ch = Math.cos(PITCH) * distance;

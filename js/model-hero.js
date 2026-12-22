@@ -91,7 +91,7 @@ const goldTrim = { r: .36, m: .75, edge: '#ffe0a0' };
 const mage = {
   height: 1.85, reach: 1.3, glow: '#4aa4ff', glowK: 1.5,
   D: { s: 1, hip: .95, waist: 1.09, chest: 1.25, neck: 1.5, sh: [.195, 1.42], ua: .29, fa: .3, th: .45, sn: .44, ank: .08, hipW: .085, body: [.21, .18], headR: .19, legR: .1, gap: .3, armR: true, tipR: .98, baseR: .55, freeR: .2, paul: .3, idle: mI, walk: mW, run: mR, gait: { arm: .13, lean: 1.1, L0: .85, L1: .4, roll: .8 },
-    extra(R) { const t = R.time, s = V3a; for (let i = 0; i < 3; i++) { const a = t * 1.1 + i * 2.094, r = .4 + .03 * Math.sin(t * 2 + i); s.set(Math.sin(a) * r, 1.5 + .07 * Math.sin(t * 1.7 + i * 2.1) - 1.25 + R.P[C.k1] * .3, Math.cos(a) * r * .85).applyQuaternion(R.qB).add(R.che); eul(QA, .25 * Math.sin(t + i), a + t * .8, .3 * Math.cos(t * 1.3 + i)); R.bq(B.x0 + i, s, QA, null); } } },
+    extra(R) { const t = R.time, s = V3a; for (let i = 0; i < 3; i++) { const a = t * 1.1 + i * 2.094, r = .54 + .03 * Math.sin(t * 2 + i); s.set(Math.sin(a) * r, 1.5 + .07 * Math.sin(t * 1.7 + i * 2.1) - 1.25 + R.P[C.k1] * .3, Math.cos(a) * r * .85).applyQuaternion(R.qB).add(R.che); eul(QA, .25 * Math.sin(t + i), a + t * .8, .3 * Math.cos(t * 1.3 + i)); R.bq(B.x0 + i, s, QA, null); } } },
   cloth: [
     { cols: 10, rows: 6, closed: true, anchor: 'pelvis', legs: true, drag: 2, wind: .35, r: .03, stiff: 1.6, hstiff: .25, rest: (u, v) => { const a = u * Math.PI * 2, r = 1 + .02 * v; return [Math.sin(a) * (.175 + .2 * v ** .85) * r, 1 - v * .95, Math.cos(a) * (.135 + .215 * v ** .85) * r]; } },
     { cols: 3, rows: 6, anchor: 'chest', body: true, legs: true, drag: 1.7, wind: .8, r: .05, rest: (u, v) => [(u - .5) * (.3 + .2 * v), 1.41 - v * 1.05, -.16 - .12 * v] },

@@ -31,7 +31,7 @@ async function boot(hot) {
   const [gfxM, fxM, model, level, player, foes, audioM] = await Promise.all(['gfx', 'fx', 'model', 'level', 'player', 'foes', 'audio'].map((n, i) => import(`./${n}.js`).then(m => { G.ui.loading(.1 + i * .03, '등불에 불을 붙이는 중'); return m; })));
   mods = { gfxM, fxM, model, level, player, foes };
   G.gfx = gfxM.createGfx(canvas); G.scene = G.gfx.scene; G.camera = G.gfx.camera; G.fx = fxM.createFx(G.gfx); G.audio = audioM.createAudio(); G.input = createInput(canvas);
-  G.ui.loading(.4, '망자들을 깨우는 중'); await nap(); await model.preload(['knight', 'mage', 'rogue']);
+  G.ui.loading(.4, '망자들을 깨우는 중'); await nap(); const sv0 = hot?.hero ? hot : store.get(SAVE); heroJob = model.preload(CLASSES[sv0?.hero?.cls] ? [sv0.hero.cls] : HERO3).catch(() => {});
   addEventListener('resize', () => G.gfx.resize()); G.gfx.resize(); wire();
   const unlock = () => { G.audio.unlock(); }; for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, unlock, { capture: true });
   G.ui.loading(.6, '종탑으로 내려가는 중'); const snd = G.audio.load(k => G.ui.loading(.6 + k * .4, '종탑으로 내려가는 중')).catch(() => {}); await Promise.race([snd, nap(TEST ? 10 : 6000)]);
@@ -44,13 +44,15 @@ async function titleFlow(sv) {
   G.mode = 'title'; G.ui.showHud(false); G.audio.music('title');
   const ok = sv?.hero && CLASSES[sv.hero.cls], go = await G.ui.title({ hasSave: !!ok, saveInfo: ok ? `${CLASSES[sv.hero.cls].name} · 레벨 ${sv.hero.level} · ${AREAS[sv.area]?.name || AREAS.camp.name}${sv.P.diff ? ' · ' + DIFFS[sv.P.diff].name : ''}` : '' });
   if (go === 'continue' && ok) return resume(sv);
+  G.ui.loading(.7, '전사들을 부르는 중'); await Promise.race([mods.model.preload(HERO3), nap(20000)]); G.ui.loading(1, '');
   G.mode = 'select'; startPreview('knight'); const cls = await G.ui.classSelect(c => startPreview(c)); stopPreview(); await begin(cls);
 }
+const HERO3 = ['knight', 'mage', 'rogue']; let heroJob = null;
 async function begin(cls) {
   P = freshP(); makeHero(cls, { level: 1, xp: 0, gold: 30, gear: { weapon: makeItem(1, { slot: 'weapon', rar: 0, cls }), armor: makeItem(1, { slot: 'armor', rar: 0, cls }) }, bag: [], talents: {}, potions: 3, kills: 0 });
   await travel('camp'); G.ui.banner('제1장', '가라앉은 수도원'); await wait(1.6); await talk('intro'); P.flags.intro = true; objective(); save();
 }
-async function resume(sv) { P = { ...freshP(), ...sv.P }; makeHero(sv.hero.cls, sv.hero); if (P.done.belfry && deeper()) { await travel('camp'); deepToast(); } else await travel(sv.area); }
+async function resume(sv) { P = { ...freshP(), ...sv.P }; await Promise.race([mods.model.preload([sv.hero.cls]), nap(20000)]); makeHero(sv.hero.cls, sv.hero); if (P.done.belfry && deeper()) { await travel('camp'); deepToast(); } else await travel(sv.area); }
 /** 다음 난이도로. 결말을 보다가 창을 닫아도 이어하기에서 넘어간다 */
 function deeper() { if (P.maxDiff <= P.diff) return false; P.diff = P.maxDiff; P.done = {}; P.open = 1; P.flags.end = true; return true; }
 const deepToast = () => G.ui.toast(P.diff ? `${DIFFS[P.diff].name} 난이도가 열렸어요. 적이 강해지고 전리품이 좋아져요` : '제1장을 마쳤어요', '#ffe08a');
@@ -89,7 +91,7 @@ async function travel(id, seed = (Math.random() * 1e9) | 0) {
   for (let i = 0; i <= 8; i++) { G.gfx.fade(i / 8); await frame(); }
   disposeNpcs(); G.ui.boss(null); G.ui.prompt(null); G.ui.loot([]); G.clearTimers(); clearLoot(); mods.foes.clearFoes(); G.fx.clear(); G.level?.dispose(); G.level = null; G.gfx.gray(0); G.slowT = G.stopT = 0;
   const lv = lvOf(id), A = AREAS[id]; G.area = id; G.diff = P.diff; promptT = null; if (G.input.queue) G.input.queue.length = 0;
-  await mods.model.preload([...new Set([...(A.foes || []), ...(A.brutes ? ['brute'] : []), ...(A.boss ? [A.boss] : []), ...(id === 'camp' ? ['nun', 'smith', 'boy'] : [])])]).catch(e => console.warn(e));
+  const need = [...new Set([G.hero.cls, ...(A.foes || []), ...(A.brutes ? ['brute'] : []), ...(A.boss ? [A.boss] : []), ...(id === 'camp' ? ['nun', 'smith', 'boy'] : [])])]; mods.model.evict?.(need); await mods.model.preload(need).catch(e => console.warn(e));
   for (let n = 0; !G.level; n++) try { G.level = await mods.level.buildLevel(id, { seed: seed + n * 101, diff: P.diff }); } catch (e) { if (n > 3) throw e; } if (!G.level.group.parent) G.scene.add(G.level.group);
   zone = { id, lv, seen: new Set(), seals: 0, npcs: [], bossState: 0, foe: null, calm: 9, t: 0, exitOpen: false, kills: 0 };
   const h = G.hero, s = G.level.start; if (!h.rig.object.parent) G.scene.add(h.rig.object); h.revive(); h.place(s.x, s.z, s.yaw ?? 0); if (id === 'camp') h.potions = h.potionMax; h.potions = Math.max(h.potions, 2);
