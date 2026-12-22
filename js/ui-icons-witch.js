@@ -1,2 +1,21 @@
-// 제작 중
-export const icons = {};
+// 뼈무녀 아이콘. ui-icons.js와 같은 목판화풍: 뼈색(currentColor) + 직업색(--ac) + 어두운 칼집(--ink)
+const I = 'var(--ink,#120e0a)', A = 'var(--ac,#c77dff)';
+/** 해골 얼굴. 가운데 (0,0), 폭 약 26 */
+const sk = (x, y, r, s, f = 'currentColor', e = I) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M0-15C10-15 14-8 13 0C13 4 10 6 9 8L8 15H-8L-9 8C-10 6-13 4-13 0C-14-8-10-15 0-15Z" fill="${f}"/><path d="M-10-1Q-6-5-2 0Q-3 5-7 5Q-10 4-10-1ZM10-1Q6-5 2 0Q3 5 7 5Q10 4 10-1Z" fill="${e}"/><path d="M0 4L2.4 9H-2.4Z" fill="${I}"/><path d="M-4 11V15M0 11.5V15M4 11V15" stroke="${I}" stroke-width="1.5"/></g>`;
+/** 뼈다귀 한 토막 */
+const bn = (x, y, r, l, f = 'currentColor') => `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M-2.2 ${-l}Q-6 ${-l - 6}-2 ${-l - 7}Q0 ${-l - 7} 0 ${-l - 4}Q0 ${-l - 7} 2 ${-l - 7}Q6 ${-l - 6} 2.2 ${-l}L2.2 ${l}Q6 ${l + 6} 2 ${l + 7}Q0 ${l + 7} 0 ${l + 4}Q0 ${l + 7}-2 ${l + 7}Q-6 ${l + 6}-2.2 ${l}Z" fill="${f}"/></g>`;
+const rays = (n, r0, r1, w, o = 0) => Array.from({ length: n }, (_, i) => `<path transform="rotate(${o + i * 360 / n} 32 32)" d="M${32 - w} ${32 - r0}L32 ${32 - r1}L${32 + w} ${32 - r0}Z" fill="${A}"/>`).join('');
+export const icons = {
+  // 꼬리를 끌며 날아가는 원혼
+  soul: `<path d="M50 14C34 8 22 14 16 26C12 34 10 44 2 60C14 56 20 50 25 45C24 52 21 57 17 62C30 58 38 50 42 42Z" fill="${A}"/><path d="M30 24C20 32 18 42 11 52M36 40C33 47 30 51 26 55" stroke="${I}" stroke-width="1.8" fill="none"/>${sk(41, 24, 24, 1.32, 'currentColor', A)}<path d="M53 44L57 50L53 56L49 50ZM8 12L11 17L8 22L5 17Z" fill="${A}"/>`,
+  // 흙을 뚫고 솟는 손과 해골
+  raise: `<path d="M20 50L24 14L28 50ZM37 50L41 8L45 50Z" fill="${A}" opacity=".55"/>${sk(32, 27, 0, 1.12, 'currentColor', A)}<path d="M8 50L9 35L5 25L9 24L12 32L12 20L16 20L16.5 32L20 23L23 25L20 38L21 50ZM56 50L55 35L59 25L55 24L52 32L52 20L48 20L47.5 32L44 23L41 25L44 38L43 50Z" fill="currentColor"/><path d="M10 38H19M54 38H45" stroke="${I}" stroke-width="1.6"/><path d="M1 53L11 47L19 52L27 46L36 51L45 46L53 51L63 48L58 61H6Z" fill="currentColor"/><path d="M12 54L20 58M28 52L33 59M44 53L50 57" stroke="${A}" stroke-width="2.2"/>`,
+  // 가시 돋친 거대한 뼈창
+  spear: `<path d="M2 50L30 27L36 33L14 62Z" fill="${A}" opacity=".8"/><path d="M4 34L20 24M30 61L40 46" stroke="${A}" stroke-width="3"/><path d="M62 2L50 27L45 27L17 55L12 60L4 60L4 52L9 47L37 19L37 14Z" fill="currentColor"/><path d="M34 22L27 14L28 26L22 32L13 27L19 37ZM42 30L50 37L38 36L32 42L37 51L27 45Z" fill="currentColor"/><path d="M57 7L42 22L12 52M38 18L46 26M27 29L35 37M17 39L25 47" stroke="${I}" stroke-width="1.8" fill="none"/><path d="M8 52L14 58" stroke="${A}" stroke-width="3"/>`,
+  // 안에서부터 터지는 갈비뼈
+  corpse: `${rays(8, 12, 31, 4.6, 22.5)}${rays(8, 12, 24, 3.4)}<circle cx="32" cy="32" r="12" fill="${A}"/>${bn(11, 13, -45, 6)}${bn(53, 12, 45, 5)}${bn(54, 52, -45, 6)}${bn(11, 53, 45, 5)}<path d="M30 20C20 19 15 25 14 33C19 28 24 27 30 28ZM34 20C44 19 49 25 50 33C45 28 40 27 34 28ZM30 31C22 30 17 36 17 43C21 38 25 37 30 38ZM34 31C42 30 47 36 47 43C43 38 39 37 34 38Z" fill="currentColor"/><path d="M29 14H35V48L32 53L29 48Z" fill="currentColor"/><path d="M29 20H35M29 26H35M29 32H35M29 38H35M29 44H35" stroke="${I}" stroke-width="1.5"/>`,
+  // 땅을 찢고 나오는 거인: 뿔 달린 해골과 가장자리를 쥔 두 손
+  giant: `<path d="M32 26L4 60H60Z" fill="${A}" opacity=".5"/><path d="M18 24C8 20 5 11 8 2C12 11 18 14 24 15ZM46 24C56 20 59 11 56 2C52 11 46 14 40 15Z" fill="${A}"/>${sk(32, 27, 0, 1.55, 'currentColor', A)}<path d="M1 60L3 45C4 41 8 41 9 45L10 49L11 43C12 40 16 40 16 44L16.5 49L18 45C20 42 23 43 22 47L20 60ZM63 60L61 45C60 41 56 41 55 45L54 49L53 43C52 40 48 40 48 44L47.5 49L46 45C44 42 41 43 42 47L44 60Z" fill="currentColor"/><path d="M9 49V55M16 50V55M55 49V55M48 50V55" stroke="${I}" stroke-width="1.7"/><path d="M0 58L10 56L20 60L32 55L44 60L54 56L64 58V64H0Z" fill="currentColor"/>`,
+  // 갈비뼈 낫: 해골 장식이 달린 자루
+  weapon_witch: `<path d="M10 62L38 20L43 23L16 64Z" fill="currentColor"/><path d="M18 46L25 51M24 38L31 42" stroke="${I}" stroke-width="2"/><path d="M42 18C32 4 14 2 3 17C15 11 24 14 29 20C32 24 35 27 40 28Z" fill="currentColor"/><path d="M36 17C28 9 18 7 10 11" stroke="${I}" stroke-width="1.8" fill="none"/><path d="M24 14L21 22L30 21ZM15 11L11 18L20 16Z" fill="currentColor"/>${sk(46, 20, 28, .86, A)}<path d="M52 34C56 40 54 46 50 52C49 46 46 43 46 38Z" fill="${A}"/>`,
+};

@@ -1,9 +1,10 @@
 // 게임 흐름: 부팅, 지역 이동, 만남, 진행, 저장, 메인 루프
 import * as T from 'three';
 import { G, chance, clamp, dist, pick, rand } from './core.js';
-import { AFFIX, AFFIXES, AREAS, CLASSES, DIFFS, FOES, MAX_LEVEL, ORDER, RARITY, SCALE, SLOTS, TALK, TITLE, UPGRADE } from './data.js';
+import { AFFIX, AFFIXES, AREAS, CLASS_ORDER, CLASSES, DIFFS, FOES, MAX_LEVEL, ORDER, RARITY, SCALE, SLOTS, TALK, TITLE, UPGRADE } from './data.js';
 import { calcStats, hasLegend, makeItem, power, sellPrice, talentOffer } from './items.js';
 import { createUI } from './ui.js';
+import { corpses } from './combat.js';
 import { createInput } from './input.js';
 import { clearLoot, dropGold, dropItem, dropOrb, rollLoot, sweepLoot, updateLoot, weakSlot } from './loot.js';
 
@@ -31,7 +32,7 @@ async function boot(hot) {
   const [gfxM, fxM, model, level, player, foes, audioM] = await Promise.all(['gfx', 'fx', 'model', 'level', 'player', 'foes', 'audio'].map((n, i) => import(`./${n}.js`).then(m => { G.ui.loading(.1 + i * .03, '등불에 불을 붙이는 중'); return m; })));
   mods = { gfxM, fxM, model, level, player, foes };
   G.gfx = gfxM.createGfx(canvas); G.scene = G.gfx.scene; G.camera = G.gfx.camera; G.fx = fxM.createFx(G.gfx); G.audio = audioM.createAudio(); G.input = createInput(canvas);
-  G.ui.loading(.4, '망자들을 깨우는 중'); await nap(); const sv0 = hot?.hero ? hot : store.get(SAVE); heroJob = model.preload(CLASSES[sv0?.hero?.cls] ? [sv0.hero.cls] : HERO3).catch(() => {});
+  G.ui.loading(.4, '망자들을 깨우는 중'); await nap(); const sv0 = hot?.hero ? hot : store.get(SAVE); heroJob = model.preload([CLASSES[sv0?.hero?.cls] ? sv0.hero.cls : CLASS_ORDER[0]]).catch(() => {});
   addEventListener('resize', () => G.gfx.resize()); G.gfx.resize(); wire();
   const unlock = () => { G.audio.unlock(); }; for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, unlock, { capture: true });
   G.ui.loading(.6, '종탑으로 내려가는 중'); const snd = G.audio.load(k => G.ui.loading(.6 + k * .4, '종탑으로 내려가는 중')).catch(() => {}); await Promise.race([snd, nap(TEST ? 10 : 6000)]);
@@ -44,12 +45,12 @@ async function titleFlow(sv) {
   G.mode = 'title'; G.ui.showHud(false); G.audio.music('title');
   const ok = sv?.hero && CLASSES[sv.hero.cls], go = await G.ui.title({ hasSave: !!ok, saveInfo: ok ? `${CLASSES[sv.hero.cls].name} · 레벨 ${sv.hero.level} · ${AREAS[sv.area]?.name || AREAS.camp.name}${sv.P.diff ? ' · ' + DIFFS[sv.P.diff].name : ''}` : '' });
   if (go === 'continue' && ok) return resume(sv);
-  G.ui.loading(.7, '전사들을 부르는 중'); await Promise.race([mods.model.preload(HERO3), nap(20000)]); G.ui.loading(1, '');
+  G.ui.loading(.7, '전사들을 부르는 중'); await Promise.race([mods.model.preload([CLASS_ORDER[0]]), nap(20000)]); G.ui.loading(1, '');
   G.mode = 'select'; startPreview('knight'); const cls = await G.ui.classSelect(c => startPreview(c)); stopPreview(); await begin(cls);
 }
-const HERO3 = ['knight', 'mage', 'rogue']; let heroJob = null;
+let heroJob = null;
 async function begin(cls) {
-  P = freshP(); makeHero(cls, { level: 1, xp: 0, gold: 30, gear: { weapon: makeItem(1, { slot: 'weapon', rar: 0, cls }), armor: makeItem(1, { slot: 'armor', rar: 0, cls }) }, bag: [], talents: {}, potions: 3, kills: 0 });
+  await Promise.race([mods.model.preload([cls]), nap(20000)]); P = freshP(); makeHero(cls, { level: 1, xp: 0, gold: 30, gear: { weapon: makeItem(1, { slot: 'weapon', rar: 0, cls }), armor: makeItem(1, { slot: 'armor', rar: 0, cls }) }, bag: [], talents: {}, potions: 3, kills: 0 });
   await travel('camp'); G.ui.banner('제1장', '가라앉은 수도원'); await wait(1.6); await talk('intro'); P.flags.intro = true; objective(); save();
 }
 async function resume(sv) { P = { ...freshP(), ...sv.P }; await Promise.race([mods.model.preload([sv.hero.cls]), nap(20000)]); makeHero(sv.hero.cls, sv.hero); if (P.done.belfry && deeper()) { await travel('camp'); deepToast(); } else await travel(sv.area); }
@@ -63,25 +64,27 @@ function makeHero(cls, s) {
 const wait = s => new Promise(r => G.after(s, r));
 
 // ── 직업 선택 미리보기 ──
-function startPreview(cls) {
+async function startPreview(cls) {
   if (!preview) {
     const { uber } = mods.gfxM, g = new T.Group(), stone = uber({ color: '#4a4d55', rough: .7 }), disc = new T.Mesh(new T.CylinderGeometry(1.7, 1.95, .3, 40), stone); disc.position.y = -.15; disc.receiveShadow = true;
     const floor = new T.Mesh(new T.CircleGeometry(16, 48).rotateX(-Math.PI / 2), uber({ color: '#24262c', rough: .5 })); floor.position.y = -.3; floor.receiveShadow = true; g.add(disc, floor); G.scene.add(g);
     preview = { g, rig: null, t: 0, cls: null }; G.gfx.setLightmap(null, 0, 0, 1, 1); G.gfx.hero(0, 0);
     G.gfx.setMood({ ambient: '#5b6c92', ambientI: .7, sun: '#ffe2bd', sunI: 2.6, fog: '#07080d', dark: [5, 15], lamp: '#ffb066', lampI: 9, bloom: .8, exposure: 1.15, tint: '#ffffff' }); G.fx.clear();
   }
-  if (preview.cls === cls) return; if (preview.rig) { G.scene.remove(preview.rig.object); preview.rig.dispose(); }
+  preview.want = cls; if (preview.cls === cls) return; const p = preview; await Promise.race([mods.model.preload([cls]), nap(15000)]); if (preview !== p || p.want !== cls) return; // 불러오는 사이 다른 직업으로 넘어갔으면 그만
+  if (preview.rig) { G.scene.remove(preview.rig.object); preview.rig.dispose(); } mods.model.evict?.([cls]);
   preview.cls = cls; preview.rig = mods.model.createRig(cls, {}); G.scene.add(preview.rig.object); preview.t = 0; preview.yaw = Math.PI / 4; preview.next = 1.1; const c = CLASSES[cls].color;
-  preview.rune?.kill(); preview.rune = G.fx.decal('rune', 0, 0, { size: 1.6, color: c, intensity: 1.3 }); G.fx.burst(cls === 'rogue' ? 'shadowPuff' : cls === 'mage' ? 'arcane' : 'embers', 0, .8, 0, { color: c }); G.audio.play(cls === 'knight' ? 'sword' : cls === 'mage' ? 'nova' : 'shadow', { vol: .7 });
+  preview.rune?.kill(); preview.rune = G.fx.decal('rune', 0, 0, { size: 1.6, color: c, intensity: 1.3 }); G.fx.burst({ rogue: 'shadowPuff', mage: 'arcane', witch: 'souls', lancer: 'holy' }[cls] || 'embers', 0, .8, 0, { color: c }); G.audio.play({ knight: 'sword', mage: 'nova', rogue: 'shadow', gunner: 'bow', witch: 'wail', lancer: 'bell' }[cls] || 'click', { vol: .7 });
 }
-const SHOW = { knight: [['atk1', .5], ['atk2', .5], ['atk3', .75], ['ult', 1.1]], mage: [['atk1', .5], ['atk3', .6], ['castUp', .9], ['nova', .8]], rogue: [['atk1', .32], ['atk2', .32], ['atk3', .32], ['atk4', .5], ['throw', .5]] };
+const SHOW = { gunner: [['atk1', .42], ['atk2', .36], ['pierce', .8], ['blast', .7]], witch: [['atk1', .5], ['atk2', .5], ['raise', 1], ['spear', .7]], lancer: [['atk1', .45], ['atk2', .45], ['atk3', .45], ['atk4', .7], ['thrust3', .6]], knight: [['atk1', .5], ['atk2', .5], ['atk3', .75], ['ult', 1.1]], mage: [['atk1', .5], ['atk3', .6], ['castUp', .9], ['nova', .8]], rogue: [['atk1', .32], ['atk2', .32], ['atk3', .32], ['atk4', .5], ['throw', .5]] };
 function drawPreview(dt) {
+  if (!preview.rig) { const cam = G.camera; cam.position.set(6, 1.9, 6); cam.lookAt(0, .5, 0); return; }
   const p = preview, r = p.rig, c = CLASSES[p.cls].color; p.t += dt; p.next -= dt; const portrait = innerHeight > innerWidth;
-  if (p.next < 0) { const list = SHOW[p.cls], [clip, dur] = list[p.i = ((p.i ?? -1) + 1) % list.length]; r.play(clip, { dur }); p.next = p.i === list.length - 1 ? 2.4 : dur * .92; if (/atk/.test(clip) && p.cls !== 'mage') { const tr = G.fx.trail(o => r.tip(o), o => r.base(o), { color: c, life: .2, intensity: 2 }); G.after(dur * .8, () => tr.stop()); G.audio.play('swing', { vol: .5 }); } else if (/atk|cast/.test(clip)) G.after(dur * .4, () => { const o = r.tip(new T.Vector3()); G.fx.burst('arcane', o.x, o.y, o.z, { color: c }); G.fx.light(o.x, o.y, o.z, { color: c, intensity: 20, dist: 6, life: .3 }); }); else if (clip === 'nova') G.after(dur * .4, () => { G.fx.decal('ring', 0, 0, { size: 3.5, color: '#8fdcff', life: .7 }); G.fx.burst('iceBurst', 0, .3, 0); }); else if (clip === 'ult') G.after(dur * .45, () => { G.fx.decal('ring', 0, 0, { size: 3.5, color: c, life: .8 }); G.fx.burst('embers', 0, .4, 0, { color: c }); }); }
+  if (p.next < 0) { const list = SHOW[p.cls], [clip, dur] = list[p.i = ((p.i ?? -1) + 1) % list.length]; r.play(clip, { dur }); p.next = p.i === list.length - 1 ? 2.4 : dur * .92; if (/atk|thrust/.test(clip) && /knight|rogue|lancer/.test(p.cls)) { const tr = G.fx.trail(o => r.tip(o), o => r.base(o), { color: c, life: .2, intensity: 2 }); G.after(dur * .8, () => tr.stop()); G.audio.play('swing', { vol: .5 }); } else if (/atk|cast|pierce|spear|blast/.test(clip)) G.after(dur * .38, () => { const o = r.tip(new T.Vector3()); G.fx.burst('arcane', o.x, o.y, o.z, { color: c }); G.fx.light(o.x, o.y, o.z, { color: c, intensity: 20, dist: 6, life: .3 }); }); else if (clip === 'nova') G.after(dur * .4, () => { G.fx.decal('ring', 0, 0, { size: 3.5, color: '#8fdcff', life: .7 }); G.fx.burst('iceBurst', 0, .3, 0); }); else if (clip === 'ult') G.after(dur * .45, () => { G.fx.decal('ring', 0, 0, { size: 3.5, color: c, life: .8 }); G.fx.burst('embers', 0, .4, 0, { color: c }); }); }
   if (chance(dt * 14)) G.fx.spawn({ x: rand(-2.5, 2.5), y: rand(0, .4), z: rand(-2.5, 2.5), vx: rand(-.1, .1), vy: rand(.3, .9), vz: 0, life: rand(2, 4), size: rand(.03, .07), size1: 0, color: c, intensity: 3, sprite: 'glow', add: 1 });
   r.update(dt, { x: 0, z: 0, yaw: p.yaw + Math.sin(p.t * .35) * .5 }); mods.model.updateGhosts(dt); const cam = G.camera, d = portrait ? 8.6 : 7.4, a = Math.PI / 4; cam.position.set(Math.sin(a) * d, portrait ? 1.9 : 2.1, Math.cos(a) * d); cam.lookAt(portrait ? 0 : .9, portrait ? .05 : .9, portrait ? 0 : -.9);
 }
-function stopPreview() { if (!preview) return; G.scene.remove(preview.rig.object, preview.g); preview.rig.dispose(); preview.rune?.kill(); preview = null; G.clearTimers(); G.fx.clear(); }
+function stopPreview() { if (!preview) return; G.scene.remove(preview.g); if (preview.rig) { G.scene.remove(preview.rig.object); preview.rig.dispose(); } preview.rune?.kill(); preview = null; G.clearTimers(); G.fx.clear(); }
 
 // ── 지역 이동 ──
 let zone = null, moving = false;
@@ -89,9 +92,9 @@ const lvOf = id => Math.max(1, AREAS[id].lv + DIFFS[P.diff].lv);
 async function travel(id, seed = (Math.random() * 1e9) | 0) {
   if (moving) return; moving = true; const prev = G.mode; G.mode = 'load'; G.input.enabled = false; if (prev !== 'boot') G.audio.play('portal', { vol: .6 });
   for (let i = 0; i <= 8; i++) { G.gfx.fade(i / 8); await frame(); }
-  disposeNpcs(); G.ui.boss(null); G.ui.prompt(null); G.ui.loot([]); G.clearTimers(); clearLoot(); mods.foes.clearFoes(); G.fx.clear(); G.level?.dispose(); G.level = null; G.gfx.gray(0); G.slowT = G.stopT = 0;
+  disposeNpcs(); G.ui.boss(null); G.ui.prompt(null); G.ui.loot([]); G.clearTimers(); clearLoot(); corpses.length = 0; mods.foes.clearFoes(); G.fx.clear(); G.level?.dispose(); G.level = null; G.gfx.gray(0); G.slowT = G.stopT = 0;
   const lv = lvOf(id), A = AREAS[id]; G.area = id; G.diff = P.diff; promptT = null; if (G.input.queue) G.input.queue.length = 0;
-  const need = [...new Set([G.hero.cls, ...(A.foes || []), ...(A.brutes ? ['brute'] : []), ...(A.boss ? [A.boss] : []), ...(id === 'camp' ? ['nun', 'smith', 'boy'] : [])])]; mods.model.evict?.(need); await mods.model.preload(need).catch(e => console.warn(e));
+  const need = [...new Set([G.hero.cls, ...(G.hero.cls === 'witch' ? ['skel', 'archer'] : []), ...(A.foes || []), ...(A.brutes ? ['brute'] : []), ...(A.boss ? [A.boss] : []), ...(id === 'camp' ? ['nun', 'smith', 'boy'] : [])])]; mods.model.evict?.(need); await mods.model.preload(need).catch(e => console.warn(e));
   for (let n = 0; !G.level; n++) try { G.level = await mods.level.buildLevel(id, { seed: seed + n * 101, diff: P.diff }); } catch (e) { if (n > 3) throw e; } if (!G.level.group.parent) G.scene.add(G.level.group);
   zone = { id, lv, seen: new Set(), seals: 0, npcs: [], bossState: 0, foe: null, calm: 9, t: 0, exitOpen: false, kills: 0 };
   const h = G.hero, s = G.level.start; if (!h.rig.object.parent) G.scene.add(h.rig.object); h.revive(); h.place(s.x, s.z, s.yaw ?? 0); if (id === 'camp') h.potions = h.potionMax; h.potions = Math.max(h.potions, 2);

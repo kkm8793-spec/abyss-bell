@@ -4,7 +4,7 @@ final: 2배 크기로 굽고 줄여서 선명하고 깨끗하게(3~4배 느림).
 import json, os, struct, subprocess, sys, time, pathlib
 import numpy as np, cv2, xatlas, fast_simplification as fs
 from scipy.spatial import cKDTree
-R = pathlib.Path(__file__).resolve().parent.parent; os.chdir(R); kind = sys.argv[1]; FINAL = 'final' in sys.argv; sys.argv = [a for a in sys.argv if a != 'final']; SS = 2 if FINAL else 1; os.environ['SC_AO'] = '24' if FINAL else '12'; S = int(sys.argv[2]) if len(sys.argv) > 2 else 1024; K = float(sys.argv[3]) if len(sys.argv) > 3 else 1
+R = pathlib.Path(__file__).resolve().parent.parent; os.chdir(R); kind = sys.argv[1]; FINAL = 'final' in sys.argv; sys.argv = [a for a in sys.argv if a != 'final']; sys.path.insert(0, 'sculpt'); SS = 2 if FINAL else 1; os.environ['SC_AO'] = '24' if FINAL else '12'; S = int(sys.argv[2]) if len(sys.argv) > 2 else 1024; K = float(sys.argv[3]) if len(sys.argv) > 3 else 1
 O = R / 'sculpt/out' / kind; t0 = time.time(); say = lambda *a: print(f'[{time.time() - t0:5.1f}s]', *a, flush=True)
 subprocess.check_call(['node', 'sculpt/bind.mjs', kind]); exe = str(O / 'tool'); subprocess.check_call(['g++', '-O3', '-march=native', '-ffast-math', '-fopenmp', '-std=c++17', '-w', f'-I{O}', '-Isculpt', f'sculpt/{kind}.cpp', '-o', exe]); say('컴파일')
 bind = json.load(open(O / 'bind.json')); B = bind['bones']; BM = np.array(bind['B'], np.float64).reshape(-1, 4, 4).transpose(0, 2, 1); plist = [l.split() for l in subprocess.check_output([exe, 'list'], text=True).splitlines()]
@@ -52,15 +52,24 @@ for i, bm, tx, mask, V, F in raws:
     else: b = np.zeros((len(V), 4), int); b[:, 0] = bm; w = np.zeros((len(V), 4)); w[:, 0] = 1
     k = float(tx); atlas.add_mesh((V * k).astype(np.float32), F.astype(np.uint32), N.astype(np.float32)); low.append((i, V, F, N, b, w)); tot += len(F)
 say('줄이기 → 삼각형', tot); co = xatlas.ChartOptions(); co.max_cost = 6; co.normal_deviation_weight = .8; co.max_iterations = 2; po = xatlas.PackOptions(); po.resolution = S; po.padding = 4 if S > 600 else 3; po.bilinear = True; po.create_image = False
-lo, hi = 50., 4000.
-atlas.generate(co, po); tpu = atlas.texels_per_unit
-for _ in range(7): # 한 장에 들어갈 때까지 밀도를 낮춘다
-    if atlas.atlas_count <= 1 and max(atlas.width, atlas.height) <= S: break
-    tpu *= .93; po.texels_per_unit = tpu; atlas.generate(co, po)
-W = max(atlas.width, atlas.height); say('펼치기', atlas.width, atlas.height, '차트', atlas.chart_count, '채움', round(atlas.utilization, 2) if not hasattr(atlas.utilization, '__len__') else atlas.utilization)
 P_, N_, UV, SI, SW, IX, PT = [], [], [], [], [], [], []; base = 0
-for j, (i, V, F, N, b, w) in enumerate(low):
-    vm, ix, uv = atlas[j]; P_.append(V[vm]); N_.append(N[vm]); UV.append(uv * [atlas.width / W, atlas.height / W]); SI.append(b[vm]); SW.append(w[vm]); IX.append(ix.astype(np.int64) + base); PT.append(np.full(len(ix), i)); base += len(vm)
+if FINAL: # 조각을 다시 꿰매고 빈틈없이 포장한다(unwrap.py). 같은 크기에서 1.4배 촘촘하다
+    import unwrap; atlas.generate(co); CH = []; before = atlas.chart_count
+    for j, (i, V, F, N, b, w) in enumerate(low):
+        vm, ix, uv = atlas[j]
+        for c in unwrap.merge(V, F, ix.astype(np.int64), uv): CH.append((j, c))
+    k = [float(plist[low[j][0]][3]) for j, _ in CH]; say('꿰매기', before, '→', len(CH)); uvs = unwrap.pack([(c.uv * q, c.T) for (j, c), q in zip(CH, k)], S, 4 if S > 600 else 3, O); say('포장')
+    for (j, c), uv in zip(CH, uvs):
+        i, V, F, N, b, w = low[j]; P_.append(V[c.g]); N_.append(N[c.g]); UV.append(uv); SI.append(b[c.g]); SW.append(w[c.g]); IX.append(c.T.astype(np.int64) + base); PT.append(np.full(len(c.T), i)); base += len(c.g)
+else:
+    atlas.generate(co, po); tpu = atlas.texels_per_unit
+    for _ in range(40): # 한 장에 들어갈 때까지 밀도를 낮춘다
+        if atlas.atlas_count <= 1 and max(atlas.width, atlas.height) <= S: break
+        tpu *= .93; po.texels_per_unit = tpu; atlas.generate(co, po)
+    assert atlas.atlas_count <= 1, '텍스처 한 장에 다 들어가지 않는다'
+    W = max(atlas.width, atlas.height); say('펼치기', atlas.width, atlas.height, '차트', atlas.chart_count, '채움', round(atlas.utilization, 2) if not hasattr(atlas.utilization, '__len__') else atlas.utilization)
+    for j, (i, V, F, N, b, w) in enumerate(low):
+        vm, ix, uv = atlas[j]; P_.append(V[vm]); N_.append(N[vm]); UV.append(uv * [atlas.width / W, atlas.height / W]); SI.append(b[vm]); SW.append(w[vm]); IX.append(ix.astype(np.int64) + base); PT.append(np.full(len(ix), i)); base += len(vm)
 P_, N_, UV, SI, SW, IX, PT = map(np.concatenate, (P_, N_, UV, SI, SW, IX, PT)); assert len(P_) < 65536, len(P_)
 rec = np.zeros(len(IX), np.dtype([('p', '<i4'), ('v', '<f4', (3, 8))])); rec['p'] = PT; rec['v'][:, :, :3] = P_[IX]; rec['v'][:, :, 3:6] = N_[IX]; rec['v'][:, :, 6:] = UV[IX]; open(O / 'low.bin', 'wb').write(struct.pack('ii', len(IX), S * SS) + rec.tobytes())
 subprocess.check_call([exe, 'bake', str(O)]); say('굽기')

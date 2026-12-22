@@ -85,6 +85,7 @@ export function createHero(cls, save = {}) {
   function trySkill() {
     const b = buf, i = b.slot, a = h.act; if (h.charges[i] <= 0) { if (h.cds[i] <= b.t && a?.slot !== i) return; if (!b.told) { b.told = true; if (a?.slot !== i) deny(i, '준비 중'); } buf = null; return; }
     const cost = K.costOf(h, i); if (h.res < cost) { deny(i, C.res + ' 부족'); buf = null; return; }
+    const no = K.can?.(h, i, b.aim); if (no) { deny(i, no); buf = null; return; }
     if (!free(a, 'cancelSkill')) return; buf = null;
     h.res -= cost; const again = i === 1 && h.leg('twin') && chance(.3);
     if (!again) { h.charges[i]--; if (!C.skills[i].hold) h.startCd(i); }

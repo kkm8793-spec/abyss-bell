@@ -2,7 +2,7 @@
 import { G, chance, clamp, dist, rand, wrap } from './core.js';
 import { FOES } from './data.js';
 import { hasLegend, talentRank } from './items.js';
-export const ELEM = { phys: '#ffe9c9', fire: '#ff7a22', ice: '#8fdcff', light: '#b9a2ff', shadow: '#3df0c4', blood: '#ff2f3d', holy: '#ffe08a' };
+export const ELEM = { phys: '#ffe9c9', fire: '#ff7a22', ice: '#8fdcff', light: '#b9a2ff', shadow: '#3df0c4', blood: '#ff2f3d', holy: '#ffe08a', soul: '#d3a2ff', moon: '#cfdcff' };
 const live = f => !f.dead && !f.hidden;
 // ── 대상 찾기 ──
 export const foesIn = (x, z, r) => G.foes.filter(f => live(f) && Math.hypot(f.x - x, f.z - z) < r + f.r);

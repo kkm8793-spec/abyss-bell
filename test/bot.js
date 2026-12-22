@@ -20,11 +20,12 @@ window.Bot = (() => {
   function tick(dt) {
     const h = G.hero, I = G.input; if (G.mode !== 'play' || h.dead) { I.move.x = I.move.z = 0; I.attack = false; return; }
     dodgeCd -= dt; repath -= dt; const foes = G.foes.filter(f => !f.dead && !f.hidden && (f.awake || Math.hypot(f.x - h.x, f.z - h.z) < 9 && !f.boss)), near = foes.map(f => [Math.hypot(f.x - h.x, f.z - h.z) - f.r, f]).sort((a, b) => a[0] - b[0]); stat.maxFoes = Math.max(stat.maxFoes, foes.length);
-    const ranged = h.cls === 'mage', want = ranged ? 6 : 1.4; I.attack = false; let mx = 0, mz = 0;
+    const ranged = ['mage', 'gunner', 'witch'].includes(h.cls), want = ranged ? 6 : 1.4; I.attack = false; let mx = 0, mz = 0;
     const [d, f] = near[0] || [99];
     if (f && d < 13 && G.level.los(h.x, h.z, f.x, f.z)) {
       const ux = (f.x - h.x) / (d + f.r || 1), uz = (f.z - h.z) / (d + f.r || 1); if (d > want) { mx = ux; mz = uz; } else if (ranged && d < 3.5) { mx = -ux; mz = -uz; } if (d < (ranged ? 10 : 2.4)) I.attack = true;
       if (d < 7) for (const s of [4, 3, 1, 2]) { if (h.cds[s] > 0) { continue; } if (s === 4 && !(f.boss || f.elite?.length || near.filter(n => n[0] < 7).length > 3)) continue; if (Math.random() < dt * 4) { const C2 = window.SK?.[h.cls]?.[s]; if (C2?.hold) { I.queue.push({ type: 'down', slot: s }); const q = s; setTimeout(() => I.queue.push({ type: 'up', slot: q }), 60); } else I.queue.push({ type: 'skill', slot: s, aim: null }); break; } }
+      if (h.cls === 'lancer' && window.warned && h.cds[2] <= 0 && d < 5 && Math.random() < dt * 5) I.queue.push({ type: 'skill', slot: 2, aim: null });
       // 예고를 보고 절반쯤은 피한다
       if (dodgeCd < 0 && window.warned && Math.random() < dt * (window.SKILLED ? 9 : 2.5)) { I.queue.push({ type: 'dodge' }); const s = Math.random() < .5 ? 1 : -1; mx = -uz * s; mz = ux * s; dodgeCd = .8; stat.dodges++; }
     } else {
