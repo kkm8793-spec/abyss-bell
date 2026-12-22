@@ -134,10 +134,18 @@ const FS_OUT = `
   #else
   vec3(1.);
   #endif
+  #ifdef UB_MAPS
+  outgoingLight+=diffuseColor.rgb*(scT.z<.52?scT.z*2.:0.)*3.2+uGlow*max(0.,scT.z-.52)*4.2;
+  #else
   outgoingLight+=vc*max(vMat.z,0.)+uGlow*(vMat.z<0.?-vMat.z:uGlowAll*(.12+.88*fres));
+  #endif
   outgoingLight+=uRim.rgb*uRim.a*fres*(1.15+.85*wN.y);
   #ifdef USE_SKINNING
+  #ifdef UB_MAPS
+  outgoingLight+=uAmb*fres*(.5+.5*wN.y)*.12;
+  #else
   outgoingLight+=uAmb*fres*(.5+.5*wN.y)*.55;
+  #endif
   #endif
   outgoingLight=mix(outgoingLight,uFlash.rgb*(.55+1.5*fres),min(uFlash.a,1.)*.85);
   float fd=farDark2(vWP);
@@ -158,19 +166,19 @@ const FS_OUT = `
   if(!(outgoingLight.r+outgoingLight.g+outgoingLight.b<1e5)) outgoingLight=vec3(0.); outgoingLight=clamp(outgoingLight,0.,40.); }
 #include <opaque_fragment>
 `;
-function patch(shader, key, cut, tiled, grime) {
+function patch(shader, key, cut, tiled, grime, maps) {
   const ck = key + shader.vertexShader.length + '|' + shader.fragmentShader.length; let p = patched.get(ck);
   if (!p) {
-    const def = (tiled ? '#define UB_TILED\n' : '') + (cut ? '#define UB_CUT\n' : '') + (grime ? '#define UB_GRIME\n' : '');
+    const def = (tiled ? '#define UB_TILED\n' : '') + (cut ? '#define UB_CUT\n' : '') + (grime ? '#define UB_GRIME\n' : '') + (maps ? '#define UB_MAPS\n' : '');
     let v = shader.vertexShader, f = shader.fragmentShader;
     v = def + v.replace('#include <clipping_planes_pars_vertex>', '#include <clipping_planes_pars_vertex>' + VS_HEAD)
       .replace('#include <color_vertex>', `#include <color_vertex>\n#ifdef USE_COLOR\nif(dot(color.rgb,vec3(1.))+dot(abs(aMat),vec3(1.))==0.){vColor=vec4(1.);\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb*=instanceColor.rgb;\n#endif\n}\n#endif\nvMat=vec4(aMat,1.-aFade);vRest=position;`)
       .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>\n{vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nvWP=(modelMatrix*q).xyz;}`);
     f = def + f.replace('#include <clipping_planes_pars_fragment>', '#include <clipping_planes_pars_fragment>' + FS_HEAD + 'float farDark2(vec3 p){return smoothstep(uDark.x,uDark.y,distance(p.xz,uHero.xz));}\n')
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + FS_CUT)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vMat.x>0.?vMat.x:roughness;')
-      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vMat.x>0.?vMat.y:metalness;')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + FS_SURF)
+      .replace('#include <roughnessmap_fragment>', maps ? '#include <roughnessmap_fragment>' : 'float roughnessFactor=vMat.x>0.?vMat.x:roughness;')
+      .replace('#include <metalnessmap_fragment>', maps ? '#include <metalnessmap_fragment>' : 'float metalnessFactor=vMat.x>0.?vMat.y:metalness;')
+      .replace('#include <normal_fragment_maps>', (maps ? T.ShaderChunk.normal_fragment_maps.replace(/vec3 mapN = [^;]+;/g, 'vec3 scT=texture2D(normalMap,vNormalMapUv).xyz;vec3 mapN;mapN.xy=scT.xy*2.-1.;mapN.z=sqrt(max(0.,1.-dot(mapN.xy,mapN.xy)));') : '#include <normal_fragment_maps>') + FS_SURF)
       // 꺼진 점광원은 건너뛴다(폰에서 큰 차이)
       .replace('#include <lights_fragment_begin>', T.ShaderChunk.lights_fragment_begin.replace(/RE_Direct\( directLight/g, 'if(directLight.visible) RE_Direct( directLight'))
       .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>' + FS_LM)
@@ -182,12 +190,13 @@ function patch(shader, key, cut, tiled, grime) {
 }
 const toCol = c => c === undefined || c === null ? new T.Color(1, 1, 1) : c.isColor ? c.clone() : new T.Color(c);
 export function uber(o = {}) {
-  const { color, rough = .8, metal = 0, emissive, ei = 0, flat = false, side = T.FrontSide, transparent = false, tiled = null, grime = true, skinned = false, cut = false } = o;
-  const m = new T.MeshStandardMaterial({ color: toCol(color), roughness: rough, metalness: metal, emissive: emissive ? toCol(emissive) : new T.Color(0, 0, 0), emissiveIntensity: ei, flatShading: flat, side, transparent, vertexColors: true });
+  const { color, rough = .8, metal = 0, emissive, ei = 0, flat = false, side = T.FrontSide, transparent = false, tiled = null, skinned = false, cut = false, maps = null } = o, grime = maps ? false : o.grime ?? true;
+  const m = new T.MeshStandardMaterial({ color: toCol(color), roughness: rough, metalness: metal, emissive: emissive ? toCol(emissive) : new T.Color(0, 0, 0), emissiveIntensity: ei, flatShading: flat, side, transparent, vertexColors: !maps });
+  if (maps) { m.map = maps.alb; m.normalMap = maps.nor; m.roughnessMap = m.metalnessMap = m.aoMap = maps.orm; m.roughness = m.metalness = 1; m.normalScale.set(1, 1); m.aoMapIntensity = .9; }
   const u = m.userData.u = { uFlash: { value: V4(1, 1, 1, 0) }, uTint: { value: V4(1, 1, 1, 0) }, uDis: { value: 0 }, uDisCol: { value: new T.Color('#ff6a1f') }, uGlow: { value: new T.Vector3() }, uGlowAll: { value: 1 }, uRim: { value: V4(1, 1, 1, 0) }, uGhost: { value: 0 } };
   if (tiled) Object.assign(u, { uAlb: { value: tiled.alb || white1 }, uNr: { value: tiled.nr || flat1 }, uTileS: { value: tiled.scale ?? .125 }, uTileTint: { value: toCol(tiled.tint) } });
-  const key = `uber|${+!!tiled}${+!!cut}${+!!grime}`; optsOf.set(m, o); m.userData.toJSON = () => ({});
-  m.onBeforeCompile = sh => { sharedU(sh.uniforms); sh.uniforms.uHeroV = shared.uHeroV; for (const k in u) sh.uniforms[k] = u[k]; patch(sh, key, cut, tiled, grime); };
+  const key = `uber|${+!!tiled}${+!!cut}${+!!grime}${+!!maps}`; optsOf.set(m, o); m.userData.toJSON = () => ({});
+  m.onBeforeCompile = sh => { sharedU(sh.uniforms); sh.uniforms.uHeroV = shared.uHeroV; for (const k in u) sh.uniforms[k] = u[k]; patch(sh, key, cut, tiled, grime, maps); };
   m.customProgramCacheKey = () => key;
   m.clone = () => cloneUber(m);
   return m;

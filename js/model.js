@@ -9,9 +9,12 @@ import { HEROES } from './model-hero.js';
 import { FOES } from './model-foe.js';
 import { BOSSES } from './model-boss.js';
 import { Beast } from './model-beast.js';
+import { applyBind, bindInverse, loadSculpt, sculpted } from './model-skin.js';
 export const KINDS = { ...HEROES, ...FOES, ...BOSSES };
 // 어둠 속에서도 윤곽이 보이도록 기본 테두리빛
 for (const k in KINDS) KINDS[k].rim ??= HEROES[k] ? ['#ffdcb8', .55] : ['#a8c8f2', .8];
+/** 조각이 끝난 종류 */
+for (const k in KINDS) if (!KINDS[k].beast) KINDS[k].sculpt = true;
 const cache = new Map(), _v = V(), _c = new T.Color(), _m = new T.Matrix4();
 let base = null, baseT = null;
 const material = tr => tr ? (baseT ??= uber({ rough: .8, skinned: true, transparent: true })) : (base ??= uber({ rough: .8, skinned: true }));
@@ -25,26 +28,29 @@ function data(kind) {
   cache.set(kind, d = { geo, nb, clips, K }); return d;
 }
 function make(K, D, M) { const c = K.beast ? new Beast(D, M) : new Biped(D, M); let n = K.beast ? Beast.NB : NB; c.cloth = (K.cloth || []).map(d => { const q = new Cloth(d, n); n += q.n; return q; }); c.nb = K.beast ? Beast.NB : NB; return c; }
-export function preload(kinds) { for (const k of kinds) if (KINDS[k]) data(k); }
+/** 조각 모델까지 읽는다(약속). 파일이 없으면 절차 모델로 대신한다 */
+export async function preload(kinds) { await Promise.all(kinds.filter(k => KINDS[k]?.sculpt).map(async k => { const s = await loadSculpt(k); if (s && !s.inv) { s.inv = bindInverse(KINDS[k]); const tr = !!KINDS[k].transparent; s.mat = uber({ skinned: true, transparent: tr, maps: { alb: s.alb, nor: s.nor, orm: s.orm } }); } })); for (const k of kinds) if (KINDS[k]) data(k); }
 /** 행렬을 우리가 직접 쓰는 뼈대 */
 function skeleton(n) { const s = new T.Skeleton(new Array(n).fill(null)); s.computeBoneTexture(); s.dirty = true; s.update = () => { if (s.dirty) { s.boneTexture.needsUpdate = true; s.dirty = false; } }; return s; }
 
 class Rig {
   constructor(kind, { scale = 1, seed = Math.random() * 1e6, tint = null, weaponGlow = null, elite = false } = {}) {
     const d = data(kind), K = d.K; this.kind = kind; this.def = K; this.nb = d.nb; this.map = d.clips; this.clips = [...Object.keys(d.clips), 'hurt']; const D = this.D = { ...K.D, s: K.D.s * scale };
-    const mat = this.mat = cloneUber(material(!!K.transparent)), u = this.u = mat.userData.u, r = (seed % 97) / 97 - .5, sk = this.skeleton = skeleton(d.nb); if (u.uGlowAll) u.uGlowAll.value = 0; if (tint) mat.color.set(tint); if (K.vary) { mat.color.r *= 1 + r * K.vary; mat.color.g *= 1 + r * K.vary * .7; mat.color.b *= 1 + r * K.vary * .5; }
-    const m = this.mesh = this.object = new T.SkinnedMesh(d.geo, mat); m.bindMode = 'detached'; m.bind(sk, new T.Matrix4()); m.bindMatrixInverse.identity(); m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; m.boundingSphere = new T.Sphere(V(), 4); m.boundingBox = new T.Box3(new T.Vector3(-1e3, -1e3, -1e3), new T.Vector3(1e3, 1e3, 1e3)); m.name = kind; m.userData.rig = this;
-    this.core = make(K, D, sk.boneMatrices); this.core.seed = seed % 100; this.height = K.height * scale; this.radius = Math.max(this.height * .8, 1.4) + (K.reach || .8) * scale; this.clip = null; this.deadT = 0; this.dead = null; this.flashK = 0; this.frozen = false; this.want = 1; this.glowDef = weaponGlow || K.glow || null; this.dis = 0; this.glow(null); this.aura(null); this.alpha(1); if (!HEROES[kind]) mat.color.multiplyScalar(1.3); this.st = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, look: null }; if (K.init) K.init(this);
+    const sc = this.sc = sculpted(kind)?.mat ? sculpted(kind) : null, mat = this.mat = cloneUber(sc ? sc.mat : material(!!K.transparent)), u = this.u = mat.userData.u, r = (seed % 97) / 97 - .5, sk = this.skeleton = skeleton(d.nb); if (u.uGlowAll) u.uGlowAll.value = 0; if (tint) mat.color.set(tint); if (K.vary) { mat.color.r *= 1 + r * K.vary; mat.color.g *= 1 + r * K.vary * .7; mat.color.b *= 1 + r * K.vary * .5; }
+    const m = this.mesh = this.object = new T.SkinnedMesh(sc ? sc.geo : d.geo, mat); m.bindMode = 'detached'; m.bind(sk, new T.Matrix4()); m.bindMatrixInverse.identity(); m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; m.boundingSphere = new T.Sphere(V(), 4); m.boundingBox = new T.Box3(new T.Vector3(-1e3, -1e3, -1e3), new T.Vector3(1e3, 1e3, 1e3)); m.name = kind; m.userData.rig = this;
+    this.core = make(K, D, sc ? new Float32Array(sk.boneMatrices.length) : sk.boneMatrices); this.core.seed = seed % 100; this.height = K.height * scale; this.radius = Math.max(this.height * .8, 1.4) + (K.reach || .8) * scale; this.clip = null; this.deadT = 0; this.dead = null; this.flashK = 0; this.frozen = false; this.want = 1; this.glowDef = weaponGlow || K.glow || null; this.dis = 0; this.glow(null); this.aura(null); this.alpha(1); if (!HEROES[kind]) mat.color.multiplyScalar(1.3); this.st = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, look: null }; if (K.init) K.init(this);
   }
   get clipT() { return this.core.cur ? this.core.t : 0; }
   update(dt, s) {
     const c = this.core, u = this.u, sm = this.D.s; dt = Math.min(dt, .1); if (this.flashK > 0) { this.flashK = Math.max(0, this.flashK - dt * 7.5); u.uFlash.value.w = this.flashK; }
-    if (this.dead) { this.deadT += dt; const mx = (s.x - this.lx) / sm, mz = (s.z - this.lz) / sm; this.lx = s.x; this.lz = s.z; this.fall(dt, mx, mz); this.sphere(s); this.skeleton.dirty = true; return; }
-    if (this.frozen && !c.first) { const dx = s.x - this.lx, dz = s.z - this.lz, dy = (s.y || 0) - this.ly; if (dx || dz || dy) { const M = c.M; for (let i = 0; i < this.nb; i++) { M[i * 16 + 12] += dx; M[i * 16 + 13] += dy; M[i * 16 + 14] += dz; } c.x += dx / sm; c.z += dz / sm; c.y += dy / sm; for (const f of c.feet) { f.pos.x += dx / sm; f.pos.z += dz / sm; f.from.x += dx / sm; f.from.z += dz / sm; } for (const k of c.cloth) k.shift(dx / sm, dy / sm, dz / sm); this.skeleton.dirty = true; } this.keep(s); this.sphere(s); return; }
+    if (this.dead) { this.deadT += dt; const mx = (s.x - this.lx) / sm, mz = (s.z - this.lz) / sm; this.lx = s.x; this.lz = s.z; this.fall(dt, mx, mz); this.sphere(s); this.touch(); return; }
+    if (this.frozen && !c.first) { const dx = s.x - this.lx, dz = s.z - this.lz, dy = (s.y || 0) - this.ly; if (dx || dz || dy) { const M = c.M; for (let i = 0; i < this.nb; i++) { M[i * 16 + 12] += dx; M[i * 16 + 13] += dy; M[i * 16 + 14] += dz; } c.x += dx / sm; c.z += dz / sm; c.y += dy / sm; for (const f of c.feet) { f.pos.x += dx / sm; f.pos.z += dz / sm; f.from.x += dx / sm; f.from.z += dz / sm; } for (const k of c.cloth) k.shift(dx / sm, dy / sm, dz / sm); this.touch(); } this.keep(s); this.sphere(s); return; }
     if (!this.mesh.visible && !c.first) { if (c.cur) { c.t += dt / c.dur; if (c.t >= 1) c.loopC ? c.t %= 1 : c.hold ? c.t = 1 : c.cur = null; } this.after(); return; }
     if (dt < 1e-6 && !c.first && s.x === this.lx && s.z === this.lz && (s.y || 0) === this.ly && s.yaw === this.lyaw) return;
-    c.update(dt, s); this.keep(s); this.after(); this.sphere(s); this.skeleton.dirty = true;
+    c.update(dt, s); this.keep(s); this.after(); this.sphere(s); this.touch();
   }
+  /** 뼈 행렬이 바뀌었다: 조각 모델이면 바인드 역행렬을 곱해 넘긴다 */
+  touch() { if (this.sc) applyBind(this.core.M, this.sc.inv, this.skeleton.boneMatrices, this.nb); this.skeleton.dirty = true; }
   after() { if (!this.core.cur) this.clip = null; }
   keep(s) { this.lx = s.x; this.lz = s.z; this.ly = s.y || 0; this.lyaw = s.yaw; }
   sphere(s) { const b = this.mesh.boundingSphere; b.center.set(s.x, (s.y || 0) + this.height * .5, s.z); b.radius = this.radius; }
@@ -58,7 +64,7 @@ class Rig {
   freeze(b) { this.frozen = !!b; }
   dissolve(k, color) { this.dis = k; this.u.uDis.value = Math.max(k, this.selfDis || 0); if (color) this.u.uDisCol.value.set(color); this.mesh.castShadow = k < .45; }
   glow(color, k = 1) { _c.set(color || this.glowDef || '#000000'); const m = (color ? 2.6 : this.def.glowK ?? 2.2) * k; this.u.uGlow.value.set(_c.r * m, _c.g * m, _c.b * m); }
-  aura(color, k = 1.6) { if (!color) { this.u.uRim.value.w = this.def.rim ? this.def.rim[1] : 0; if (this.def.rim) { _c.set(this.def.rim[0]); const v = this.u.uRim.value; v.x = _c.r; v.y = _c.g; v.z = _c.b; } return; } _c.set(color); this.u.uRim.value.set(_c.r, _c.g, _c.b, k); }
+  aura(color, k = 1.6) { if (!color) { this.u.uRim.value.w = this.def.rim ? this.def.rim[1] * (this.sc ? .4 : 1) : 0; if (this.def.rim) { _c.set(this.def.rim[0]); const v = this.u.uRim.value; v.x = _c.r; v.y = _c.g; v.z = _c.b; } return; } _c.set(color); this.u.uRim.value.set(_c.r, _c.g, _c.b, k); }
   alpha(a) { const g = this.def.ghost || 0; this.a = a; this.u.uGhost.value = Math.max(g, a < 1 ? Math.min(1, (1 - a) * 1.5) : 0); if (this.mat.transparent) this.mat.opacity = Math.max(.02, a < 1 ? .35 + a * .65 : 1); this.mesh.castShadow = a > .5; this.aura(null); if (a < 1 && !this.def.rim) this.u.uRim.value.set(.15, .9, .75, (1 - a) * 1.2); }
   /** 무기 뼈 좌표 → 월드 */
   wpt(out, i, y, z = 0) { const M = this.core.M, m = (i ? this.B.wR : this.B.wL) * 16; out.x = M[m + 4] * y + M[m + 8] * z + M[m + 12]; out.y = M[m + 5] * y + M[m + 9] * z + M[m + 13]; out.z = M[m + 6] * y + M[m + 10] * z + M[m + 14]; return out; }
@@ -98,7 +104,7 @@ function ghost(rig, color, life, mtx) {
       fragmentShader: `varying vec3 vN;varying vec3 vV;varying vec3 vP;uniform vec3 uC;uniform float uA;uniform float uK;\nvoid main(){float f=pow(1.-abs(dot(normalize(vN),normalize(vV))),1.6);float s=.75+.25*sin(vP.y*42.+uK*9.);gl_FragColor=vec4(uC*(.10+f*1.5)*s*uA,1.);}` });
     const m = new T.SkinnedMesh(rig.mesh.geometry, ghostMat.clone()), sk = skeleton(256); m.bindMode = 'detached'; m.bind(sk, new T.Matrix4()); m.bindMatrixInverse.identity(); m.frustumCulled = false; m.boundingSphere = new T.Sphere(new T.Vector3(), 1e3); m.boundingBox = new T.Box3(new T.Vector3(-1e3, -1e3, -1e3), new T.Vector3(1e3, 1e3, 1e3)); m.matrixAutoUpdate = false; m.renderOrder = 3; g = { m, sk, t: 0, life: 0 }; GH.push(g);
   }
-  if (!g) { g = GH[0]; for (const q of GH) if (q.t / q.life > g.t / g.life) g = q; } g.m.geometry = rig.mesh.geometry; g.sk.boneMatrices.set(rig.core.M.subarray(0, rig.nb * 16)); g.sk.dirty = true; g.t = 0; g.life = life; if (mtx) g.m.matrix.copy(mtx); else g.m.matrix.identity(); g.m.matrixWorldNeedsUpdate = true; g.m.material.uniforms.uC.value.set(color).multiplyScalar(1.7); g.m.material.uniforms.uA.value = 1; g.m.visible = true; if (g.m.parent !== parent) parent.add(g.m);
+  if (!g) { g = GH[0]; for (const q of GH) if (q.t / q.life > g.t / g.life) g = q; } g.m.geometry = rig.mesh.geometry; g.sk.boneMatrices.set(rig.skeleton.boneMatrices.subarray(0, rig.nb * 16)); g.sk.dirty = true; g.t = 0; g.life = life; if (mtx) g.m.matrix.copy(mtx); else g.m.matrix.identity(); g.m.matrixWorldNeedsUpdate = true; g.m.material.uniforms.uC.value.set(color).multiplyScalar(1.7); g.m.material.uniforms.uA.value = 1; g.m.visible = true; if (g.m.parent !== parent) parent.add(g.m);
 }
 export function updateGhosts(dt) { for (const g of GH) { if (g.t >= g.life) continue; g.t += dt; const k = Math.min(1, g.t / g.life), u = g.m.material.uniforms; u.uA.value = (1 - k) ** 1.5; u.uK.value = k; if (k >= 1) { g.m.visible = false; g.m.parent?.remove(g.m); } } }
 void _v; void C;
