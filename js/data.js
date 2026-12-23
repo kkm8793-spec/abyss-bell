@@ -1,5 +1,5 @@
 // 게임 데이터(수치와 글). 로직은 여기에 두지 않는다.
-export const TITLE = '심연의 종';
+export const TITLE = '악마를 삼킨 자';
 export const MAX_LEVEL = 12;
 /** 직업 순서(선택 화면) */
 export const CLASS_ORDER = ['knight', 'mage', 'rogue', 'gunner', 'witch', 'lancer'];
@@ -144,7 +144,7 @@ export const COMMON_TALENTS = [
   { id: 'precision', name: '급소 간파', max: 3, desc: '치명타 확률 +6%, 치명타 피해 +15%.' },
   { id: 'haste', name: '기민함', max: 2, desc: '이동 속도 +7%, 재사용 대기시간 -8%.' },
   { id: 'dodge3', name: '물 흐르듯', max: 1, desc: '회피를 3번까지 연속으로 쓸 수 있다.' },
-  { id: 'insight', name: '종소리의 박자', max: 1, desc: '간파에 성공하면 다음 3초간 피해 +50%, 스킬 대기시간 2초 감소.' },
+  { id: 'insight', name: '악마의 눈', max: 1, desc: '간파에 성공하면 다음 3초간 피해 +50%, 스킬 대기시간 2초 감소.' },
 ];
 export const DODGE = { charges: 2, recharge: 2.4, dur: .38, iframe: .3, perfect: .2, dist: { knight: 3.6, mage: 5, rogue: 4.4, gunner: 4.2, witch: 4.6, lancer: 4.4 } };
 
@@ -162,7 +162,7 @@ export const AFFIX = {
 };
 export const BASES = {
   weapon: { knight: ['녹슨 대검', '사형집행인의 검', '핏빛 도끼검', '왕릉 파수검'], mage: ['비틀린 지팡이', '등대지기의 지팡이', '별무리 홀', '심연의 촛대'], rogue: ['이 빠진 단검', '까마귀 발톱', '독니 한 쌍', '달그림자 비수'], gunner: ['사냥꾼의 석궁', '쇠테 석궁', '묘지 파수 쇠뇌', '일곱 별 쇠뇌'], witch: ['갈비뼈 낫', '사슴뼈 홀', '무당의 뼈지팡이', '우는 해골 홀'], lancer: ['수비대 언월도', '은날 언월도', '서리달 창', '월식의 날'] },
-  helm: ['낡은 두건', '철 투구', '순교자의 관', '까마귀 가면'], armor: ['해진 외투', '사슬 갑옷', '묘지기 갑주', '검은 미늘 갑옷'], boots: ['진흙 장화', '철판 장화', '순례자의 신', '그림자 신'], charm: ['뼈 부적', '깨진 종 조각', '눈물 유리', '이름 없는 반지'],
+  helm: ['낡은 두건', '철 투구', '순교자의 관', '까마귀 가면'], armor: ['해진 외투', '사슬 갑옷', '묘지기 갑주', '검은 미늘 갑옷'], boots: ['진흙 장화', '철판 장화', '순례자의 신', '그림자 신'], charm: ['뼈 부적', '깨진 그릇 조각', '눈물 유리', '이름 없는 반지'],
 };
 export const PREFIX = { dmg: '잔혹한', crit: '날카로운', critDmg: '치명적인', hp: '굳건한', armor: '단단한', speed: '재빠른', cdr: '영민한', loh: '굶주린', elem: '울려 퍼지는', gold: '탐욕스러운' };
 export const LEGENDS = [
@@ -171,7 +171,7 @@ export const LEGENDS = [
   { id: 'frost', slot: 'helm', name: '서리 어금니', desc: '공격이 적을 차갑게 하고, 5번 맞히면 얼린다.' },
   { id: 'skulls', slot: 'charm', name: '망자의 합창', desc: '전투 중 6초마다 추적하는 해골 3개를 날린다.' },
   { id: 'oath', slot: 'weapon', name: '피의 서약', desc: '피해의 4%를 회복한다. 체력이 40% 아래면 피해 +40%.' },
-  { id: 'bell', slot: 'charm', name: '시간의 깨진 종', desc: '간파에 성공하면 종소리가 퍼져 주변 적을 1.5초 얼린다.' },
+  { id: 'bell', slot: 'charm', name: '멎은 심장', desc: '간파에 성공하면 주변 적의 심장이 멎어 1.5초 얼어붙는다.' },
   { id: 'twin', slot: 'helm', name: '쌍둥이 그림자', desc: '첫 번째 스킬이 30% 확률로 대기시간 없이 다시 준비된다.' },
   { id: 'comet', slot: 'boots', name: '혜성 발자국', desc: '회피한 자리가 폭발해 150% 피해를 준다.' },
 ];
@@ -187,8 +187,8 @@ export const FOES = {
   bloater: { name: '부푼 시체', hp: 62, dmg: 26, speed: 1.9, r: .62, mass: 1.5, xp: 13 },
   wraith: { name: '흐느끼는 망령', hp: 42, dmg: 16, speed: 3.3, r: .42, mass: .6, xp: 14 },
   brute: { name: '도살꾼', hp: 190, dmg: 27, speed: 2.3, r: .85, mass: 4, xp: 40 },
-  digger: { name: '묘지기 그롬', title: '흙을 덮는 자', hp: 760, dmg: 18, speed: 2.6, r: 1, mass: 12, xp: 220, boss: true },
-  ringer: { name: '종지기 모르반', title: '마지막 종을 멈춘 자', hp: 2150, dmg: 18, speed: 2.5, r: 1.4, mass: 30, xp: 900, boss: true },
+  digger: { name: '묘지기 그롬', title: '무덤을 삼킨 자', hp: 760, dmg: 18, speed: 2.6, r: 1, mass: 12, xp: 220, boss: true },
+  ringer: { name: '첫 그릇 모르반', title: '군주를 삼킨 자', hp: 2150, dmg: 18, speed: 2.5, r: 1.4, mass: 30, xp: 900, boss: true },
 };
 export const AFFIXES = {
   fire: { name: '불길', color: '#ff6a1f', desc: '지나간 자리에 불을 남긴다' }, frost: { name: '서리', color: '#7fd4ff', desc: '맞으면 느려진다' }, storm: { name: '뇌전', color: '#c9a0ff', desc: '번개를 튀긴다' },
@@ -203,24 +203,10 @@ export const AREAS = {
   camp: { name: '순례자 야영지', theme: 'camp', music: 'camp', lv: 0, next: 'grave' },
   grave: { name: '안개 묘지', theme: 'grave', music: 'dark', lv: 1, foes: ['zombie', 'zombie', 'skel', 'hound'], packs: 9, elites: 2, next: 'abbey', boss: 'digger', goal: '묘지기 그롬에게서 수도원 열쇠를 빼앗기' },
   abbey: { name: '가라앉은 수도원', theme: 'abbey', music: 'dark', lv: 4, foes: ['skel', 'skel', 'archer', 'cultist', 'zombie'], packs: 10, elites: 1, seals: 3, next: 'crypt', goal: '봉인의 촛대 3개를 부수기' },
-  crypt: { name: '숨죽인 납골당', theme: 'crypt', music: 'dark', lv: 7, foes: ['wraith', 'bloater', 'skel', 'cultist', 'hound', 'archer'], brutes: 3, packs: 10, elites: 3, next: 'belfry', goal: '종탑으로 내려가는 문을 찾기' },
-  belfry: { name: '거꾸로 선 종탑', theme: 'belfry', music: 'boss', lv: 10, boss: 'ringer', next: 'camp', goal: '종지기 모르반을 쓰러뜨리기' },
+  crypt: { name: '숨죽인 납골당', theme: 'crypt', music: 'dark', lv: 7, foes: ['wraith', 'bloater', 'skel', 'cultist', 'hound', 'archer'], brutes: 3, packs: 10, elites: 3, next: 'belfry', goal: '거꾸로 선 탑으로 내려가는 문을 찾기' },
+  belfry: { name: '거꾸로 선 탑', theme: 'belfry', music: 'boss', lv: 10, boss: 'ringer', next: 'camp', goal: '첫 그릇 모르반을 쓰러뜨리기' },
 };
 export const ORDER = ['camp', 'grave', 'abbey', 'crypt', 'belfry'];
 
 // ── 이야기 ── who: nun 엘리즈 수녀, smith 대장장이 브람, boy 눈먼 소년 이안
-export const NPC = { nun: '엘리즈 수녀', smith: '대장장이 브람', boy: '눈먼 소년 이안' };
-export const TALK = {
-  intro: [['nun', '왔군요. 산 아래 종이 울리지 않은 지 서른 밤이 지났어요.'], ['nun', '그날부터 묻힌 자들이 잠들지 않아요. 수도원으로 내려간 사람은 아무도 돌아오지 않았고요.'], ['nun', '안개 묘지를 지나야 해요. 묘지기 그롬이 수도원 열쇠를 갖고 있어요. 예전엔 착한 사람이었는데.']],
-  nunGrave: [['nun', '묘지는 북쪽 문 너머예요. 그롬을 만나거든 편히 쉬게 해 주세요.']],
-  nunAbbey: [['nun', '열쇠를 찾았군요. 수도원은 물에 잠긴 게 아니에요. 땅이 삼킨 거죠.'], ['nun', '봉인의 촛대 세 개가 아래로 가는 길을 막고 있어요. 촛불을 지키는 자들을 조심해요.']],
-  nunCrypt: [['nun', '납골당에 닿았다고요? 그 아래엔 거꾸로 선 종탑이 있어요. 종지기 모르반이 거기 있을 거예요.']],
-  nunBoss: [['nun', '모르반은 사십 년 동안 하루도 빠짐없이 종을 쳤어요. 그가 왜 멈췄는지, 그게 제일 두려워요.']],
-  nunEnd: [['nun', '종이 다시 울리지 않는군요. 모르반이 옳았다면, 우리가 깨운 건 뭘까요.'], ['nun', '좀 쉬어요. 곧 더 깊은 곳으로 가야 할 거예요.']],
-  smith: [['smith', '무기를 내놔 봐. 금만 있으면 이 망치가 알아서 하지.']],
-  boy: [['boy', '아래에서 누가 숨을 쉬어요. 종소리가 들리면 숨을 참았거든요. 지금은 안 참아요.']],
-  diggerIn: [['digger', '…아직… 묻을 자리가… 남았다…']], diggerOut: [['digger', '열쇠… 가져가라… 종을… 울리지… 마…']],
-  ringerIn: [['ringer', '돌아가라. 나는 종을 멈춘 게 아니다.'], ['ringer', '종을 치면 그것이 깬다. 치지 않으면 죽은 자가 깬다. 나는 골랐다.']],
-  ringerOut: [['ringer', '바보 같으니… 네가… 마지막 종을… 울렸구나…']],
-  ending: ['모르반이 쓰러지자, 서른 밤 동안 멈춰 있던 종이 저절로 울렸다.', '한 번. 두 번. 세 번.', '그리고 아주 깊은 곳에서, 무언가가 대답했다.'],
-};
+export { NPC, TALK } from './story.js';
