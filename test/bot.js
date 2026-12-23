@@ -19,6 +19,7 @@ window.Bot = (() => {
     if (zone.id === 'tower') return zone.exitOpen ? th.find(t => t.type === 'exit') : { x: 0, z: 0, r: 3 };
     if (AREAS_[zone.id]?.mid && !zone.midDown && zone.foe && !L.packs.some(q => q.kind !== 'mid' && !zone.seen.has(q.id))) return zone.foe;
     const packs = L.packs.filter(p => !zone.seen.has(p.id) || p.kind === 'boss').filter(p => p.kind !== 'boss' || !L.packs.some(q => q.kind !== 'boss' && !zone.seen.has(q.id))).sort((a, b) => Math.hypot(a.x - h.x, a.z - h.z) - Math.hypot(b.x - h.x, b.z - h.z));
+    if (goal && packs.includes(goal)) return goal; /* 정한 무리는 만날 때까지 바꾸지 않는다. 직선 거리로 매번 고르면 두 무리 사이를 오간다 */
     if (packs[0]) return packs[0]; return th.find(t => t.type === 'exit') || L.packs[0];
   }
   function tick(dt) {

@@ -27,3 +27,10 @@
 - `TALK`: `boyBurn`, `nunEndBurn` 삭제, `boyEat` → `boyTook`, `nunEndEat` → `nunEnd`. 나머지 키는 그대로
 - `ENDING`은 문자열 배열 하나. `TAINT` 4단계 이름은 '그릇' 없이
 - `lines()`는 그대로
+
+## 직업마다 달라지는 점
+
+- 글: `js/data.js`의 `TWISTS[힘][직업]`. 흡수 화면과 「흡수한 힘」 목록에 직업 색으로 나온다.
+- 효과: `js/pact-twist.js`의 `TWIST[힘][직업]`. `pact.js`가 정해진 자리(held, beat, hit, tick, dry, shot, left, back, slam 등)에서 부른다.
+- 직업의 고유 장치만 쓴다: 혈기사 분노·체력, 마법사 공명·원소, 칼잡이 표식·은신·분신, 마탄사수 덫·탄환, 뼈무녀 시체·해골, 월식창 스킬 준비·받아치기.
+- 새 힘을 넣으면 여섯 직업의 글과 효과를 모두 채워야 `test/player_test.mjs`를 통과한다.
