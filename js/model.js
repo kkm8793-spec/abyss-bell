@@ -8,9 +8,14 @@ import { BodyRag, Shatter } from './model-dead.js';
 import { HEROES } from './model-hero.js';
 import { FOES } from './model-foe.js';
 import { BOSSES } from './model-boss.js';
+import { RIG1 } from './model-ch1.js';
+import { RIG2 } from './model-ch2.js';
+import { RIG2F } from './model-ch2foe.js';
+import { RIG3 } from './model-ch3.js';
 import { Beast } from './model-beast.js';
 import { applyBind, bindInverse, dropSculpts, loadSculpt, sculpted } from './model-skin.js';
-export const KINDS = { ...HEROES, ...FOES, ...BOSSES };
+export const KINDS = { ...HEROES, ...FOES, ...BOSSES, ...RIG1, ...RIG2, ...RIG2F, ...RIG3 };
+for (const [k, v] of Object.entries({ prior: 'digger', embalm: 'digger', lamp: 'digger', bather: 'digger', sleep: 'digger', warden: 'digger', echo: 'ringer', sleeper: 'zombie', lampman: 'cultist' })) KINDS[k] ??= { ...KINDS[v] }; // 조각이 끝나기 전의 대역
 // 어둠 속에서도 윤곽이 보이도록 기본 테두리빛
 for (const k in KINDS) KINDS[k].rim ??= HEROES[k] ? ['#ffdcb8', .55] : ['#a8c8f2', .8];
 /** 조각이 끝난 종류 */

@@ -6,11 +6,12 @@ import { createRig } from './model.js';
 import { K, addHaz, clearHaz, dropRings, go, run, snd, stepAct, stopAct, strike, tele, turn, updateHaz } from './foes-kit.js';
 import { AI, affixTick, guardBreak, guardUp } from './foes-ai.js';
 import { BOSS, bossDeath, bossInit } from './foes-boss.js';
+import './registry.js';
 
 /** 실제 영웅(player.js)의 화력에 맞춘 체력 배율. data.js의 hp에 곱한다(시험: test/foes_test.mjs only=real) */
-export const HPK = { zombie: 2.6, skel: 2.5, archer: 2.3, hound: 2.2, cultist: 2.4, bloater: 2, wraith: 2.4, brute: 2.4, digger: 4, ringer: 4 };
-const TALL = { zombie: 1.75, skel: 1.8, archer: 1.78, hound: 1.05, cultist: 1.9, bloater: 1.8, wraith: 2, brute: 2.7, digger: 3, ringer: 4 };
-const GORE = { zombie: 'blood', hound: 'blood', bloater: 'blood', brute: 'blood', cultist: 'blood', digger: 'blood', skel: 'bone', archer: 'bone', wraith: 'souls', ringer: 'spark' };
+export const HPK = { zombie: 2.6, skel: 2.5, archer: 2.3, hound: 2.2, cultist: 2.4, bloater: 2, wraith: 2.4, brute: 2.4, digger: 4, ringer: 4, prior: 3.6, embalm: 3.6, sleeper: 2.5, lampman: 2.4, lamp: 3.6, bather: 3.6, sleep: 4, warden: 3.6, echo: 3.6, self: 3.4 };
+const TALL = { zombie: 1.75, skel: 1.8, archer: 1.78, hound: 1.05, cultist: 1.9, bloater: 1.8, wraith: 2, brute: 2.7, digger: 3, ringer: 4, prior: 2.7, embalm: 2.8, sleeper: 1.8, lampman: 1.9, lamp: 2.8, bather: 3, sleep: 3.6, warden: 3, echo: 3.8, self: 1.9 };
+const GORE = { zombie: 'blood', hound: 'blood', bloater: 'blood', brute: 'blood', cultist: 'blood', digger: 'blood', skel: 'bone', archer: 'bone', wraith: 'souls', ringer: 'spark', prior: 'blood', embalm: 'blood', sleeper: 'blood', lampman: 'blood', lamp: 'blood', bather: 'blood', sleep: 'souls', warden: 'spark', echo: 'souls', self: 'blood' };
 const ELEMC = { fire: '#ff7a22', ice: '#8fdcff', light: '#b9a2ff', shadow: '#3df0c4', blood: '#ff2f3d', holy: '#ffe08a' };
 const corpses = [], pose = { x: 0, z: 0, y: 0, yaw: 0, vx: 0, vz: 0, look: null }, lookAt = { x: 0, y: 1.4, z: 0 }; let sortT = 0;
 /** 받침이 있으면 과, 없으면 와 */
@@ -19,7 +20,7 @@ export const eliteName = (type, elite) => { const n = elite.map(a => AFFIXES[a].
 
 /** 반환: foe(CONTRACT 참고). 추가 인자 summoned: 보스가 부른 부하(경험치·전리품 적게) */
 export function spawnFoe(type, x, z, { level = 1, elite = [], pack = null, asleep = true, rise = false, summoned = false } = {}) {
-  const B = FOES[type], boss = !!B.boss, el = !boss && elite.length > 0, size = el ? 1.25 : 1, hp = Math.round(B.hp * HPK[type] * SCALE.hp(level) * (el ? 3.2 : 1)), rig = createRig(type, { scale: size, seed: Math.random() * 1e9 | 0, elite: el });
+  const B = FOES[type], boss = !!B.boss, el = !boss && elite.length > 0, size = el ? 1.25 : 1, hp = Math.round(B.hp * HPK[type] * SCALE.hp(level) * (el ? 3.2 : 1)), rig = createRig(type === 'self' ? G.hero.cls : type, { scale: size, seed: Math.random() * 1e9 | 0, elite: el });
   const f = {
     type, name: el ? eliteName(type, elite) : B.name, title: B.title || (el ? elite.map(a => AFFIXES[a].desc).join(' · ') : ''), x, z, y: 0, yaw: rand(-Math.PI, Math.PI), r: B.r * (el ? 1.12 : 1), h: TALL[type] * size, mass: B.mass * (el ? 2.4 : 1), hp, maxHp: hp, level, dmg: B.dmg * SCALE.dmg(level) * (el ? 1.25 : 1), speed: B.speed * rand(.94, 1.06),
     elite, aff: {}, boss, phase: 1, vx: 0, vz: 0, mvx: 0, mvz: 0, wx: 0, wz: 0, rvx: 0, rvz: 0, st: {}, dead: false, awake: false, hidden: false, invuln: false, shield: 0, shieldMax: 0, slowK: 1, disabled: false, pack, rig, summoned, xpBase: B.xp,

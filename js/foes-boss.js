@@ -3,13 +3,13 @@ import * as T from 'three';
 import { G, chance, clamp, pick, rand, wrap, yawTo } from './core.js';
 import { K, addHaz, ahead, aim, blast, contact, go, hit, inside, killTele, lob, lunge, mark, orbit, reach, run, snd, stepAct, strike, swing, tele, till, turn, warmRings, wave } from './foes-kit.js';
 
-const PALE = '#ffd9b0', EMBER = '#ff5a2a', BLOOD = '#c01810', facing = f => yawTo(f.x, f.z, f.tx, f.tz), gone = () => !G.hero || G.hero.dead;
-const adds = f => { let n = 0; for (const o of G.foes) if (o.summoned && !o.dead && o.pack === f.pack) n++; return n; };
-const slashFx = (f, r, half, o = {}) => G.fx.slash({ x: f.x, y: o.y ?? 1.3, z: f.z, yaw: f.yaw, radius: r, arc: half * 2, color: o.color || '#ff4a2a', color2: PALE, dur: .3, width: o.width || 1.5, reverse: !!o.reverse, intensity: 2.6 });
+export const PALE = '#ffd9b0', EMBER = '#ff5a2a', BLOOD = '#c01810', facing = f => yawTo(f.x, f.z, f.tx, f.tz), gone = () => !G.hero || G.hero.dead;
+export const adds = f => { let n = 0; for (const o of G.foes) if (o.summoned && !o.dead && o.pack === f.pack) n++; return n; };
+export const slashFx = (f, r, half, o = {}) => G.fx.slash({ x: f.x, y: o.y ?? 1.3, z: f.z, yaw: f.yaw, radius: r, arc: half * 2, color: o.color || '#ff4a2a', color2: PALE, dur: .3, width: o.width || 1.5, reverse: !!o.reverse, intensity: 2.6 });
 /** 이 보스가 깔아 둔 것을 모두 거둔다(경직·단계 전환 때 안전하게) */
 export function sweepHaz(f) { for (const h of K.haz) if (h.foe === f && !h.dead) { h.dead = true; h.kill?.(); } for (const t of K.teles) if (t.f === f) killTele(t); f.bells = []; f.busy = 0; }
 /** 땅에서 솟았다 들어가는 소품 */
-function pop(f, kind, x, z, { life = 1, deep = 1.5, scale = 1, color, yaw = rand(6.28) }) { const p = G.fx.prop(kind, { color, scale }); let t = 0; if (!p) return; p.set(x, 0, z, yaw); addHaz({ foe: f, type: 'prop', update(dt) { t += dt; p.set(x, -deep * (1 - clamp((life - t) / .3, 0, 1)), z, yaw + Math.sin(t * 22) * .06); return t < life; }, kill() { p.kill(); } }); }
+export function pop(f, kind, x, z, { life = 1, deep = 1.5, scale = 1, color, yaw = rand(6.28) }) { const p = G.fx.prop(kind, { color, scale }); let t = 0; if (!p) return; p.set(x, 0, z, yaw); addHaz({ foe: f, type: 'prop', update(dt) { t += dt; p.set(x, -deep * (1 - clamp((life - t) / .3, 0, 1)), z, yaw + Math.sin(t * 22) * .06); return t < life; }, kill() { p.kill(); } }); }
 // 무덤 흙덩이: 인스턴스 메시 하나로 12개까지
 let clodM = null; const clodUse = new Array(12).fill(false);
 function clod() {
@@ -19,20 +19,20 @@ function clod() {
 }
 const _d = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: .5, size: .2, size1: .5, color: '#5a4636', intensity: .8, sprite: 'smoke', grav: 0, drag: 1, add: 0 }, DP = (x, y, z) => { _d.x = x + rand(-.2, .2); _d.y = y; _d.z = z + rand(-.2, .2); return _d; };
 const M4 = new T.Matrix4(), QT = new T.Quaternion(), EU = new T.Euler(), V1 = new T.Vector3(), V2 = new T.Vector3();
-function quake(x, z, r, shake = .5, s = 'slam') { G.fx.burst('slam', x, .1, z, { scale: r / 2.2 }); G.fx.decal('ring', x, z, { size: r * 1.2, color: '#ff7a4a', life: .45 }); G.fx.decal('crack', x, z, { size: r * .9, life: 5, yaw: rand(6.28), color: '#c8622e', intensity: .9 }); snd(s, { x, z }, 1, .85); G.shake(shake); }
+export function quake(x, z, r, shake = .5, s = 'slam') { G.fx.burst('slam', x, .1, z, { scale: r / 2.2 }); G.fx.decal('ring', x, z, { size: r * 1.2, color: '#ff7a4a', life: .45 }); G.fx.decal('crack', x, z, { size: r * .9, life: 5, yaw: rand(6.28), color: '#c8622e', intensity: .9 }); snd(s, { x, z }, 1, .85); G.shake(shake); }
 
 // ── 공통 틀 ──
 export function bossInit(f) { const B = BOSS[f.type]; f.invuln = true; f.phases = B.phases; f.poiseMax = f.maxHp * B.poise; f.cds = {}; f.script = []; f.last = ''; f.bells = []; f.busy = 0; f.undying = () => { if (f.phase > B.phases.length || f.gone) return false; f.force = true; return true; }; B.init?.(f); }
 /** 비틀거리는 틈. 피해 +50% */
-function* tired(f, t, word = '빈틈') { f.vuln = 1.5; f.rig.play('stagger', { dur: 1.3, loop: true }); G.ui?.number(f.x, f.h + .4, f.z, word, 'info', '#ffe08a'); yield t; f.rig.stop(); f.vuln = 1; }
+export function* tired(f, t, word = '빈틈') { f.vuln = 1.5; f.rig.play('stagger', { dur: 1.3, loop: true }); G.ui?.number(f.x, f.h + .4, f.z, word, 'info', '#ffe08a'); yield t; f.rig.stop(); f.vuln = 1; }
 function* collapse(f, t) { sweepHaz(f); f.poise = 0; f.poiseMax *= 1.12; f.unstop = true; f.y = 0; G.fx.burst('perfect', f.x, f.h * .5, f.z, { color: '#ffe08a', scale: 1.6 }); G.fx.shock(f.x, 1.5, f.z, { radius: 5, strength: .6, life: .5 }); snd('crit', f, 1, .7); G.shake(.5); G.hitstop(.08); yield* tired(f, t, '무너짐'); f.unstop = false; f.cd = .5; }
-function bossHurt(f, n) {
+export function bossHurt(f, n) {
   if (f.unstop || f.invuln) return; const B = BOSS[f.type], th = B.phases[f.phase - 1]; f.poise += n * (f.vuln > 1 ? .3 : 1);
   if (th !== undefined && f.hp <= th * f.maxHp) { f.hp = Math.max(f.hp, Math.round(th * f.maxHp)); turnPhase(f); return; }
   if (f.poise >= f.poiseMax && !f.sunk) run(f, collapse(f, 3.2));
 }
 function turnPhase(f) { f.force = false; f.phase++; f.hp = Math.max(f.hp, Math.round(BOSS[f.type].phases[f.phase - 2] * f.maxHp)); f.invuln = true; f.unstop = true; f.poise = 0; sweepHaz(f); run(f, BOSS[f.type].change(f)); G.emit('bossPhase', f); }
-function bossTick(f, dt) {
+export function bossTick(f, dt) {
   const B = BOSS[f.type]; if (f.force) return turnPhase(f); if (f.disabled && !f.held) f.poise += f.maxHp * .035; f.held = f.disabled;
   if (f.act) return stepAct(f, dt); if (gone()) { f.wx = f.wz = 0; return; } if (f.poise >= f.poiseMax) return run(f, collapse(f, 3.2)); if (f.disabled) return;
   const far = f.lost ? 1.5 : B.near; if (f.d > far || !f.los) go(f, f.tx, f.tz, f.speed * (f.d > 9 ? 1.4 : 1)); else if (!f.lost) orbit(f, B.near * .9, f.speed * .35); turn(f, f.los || f.lost ? facing(f) : Math.atan2(f.wx, f.wz), 3.2, dt);
@@ -43,7 +43,7 @@ function choose(f, B) {
   for (const m in B.moves) { const M = B.moves[m]; if (M.phase > f.phase || m === f.last || G.time < (f.cds[m] || 0) || (G.time < f.busy && !M.busy) || (M.ok && !M.ok(f))) continue; const w = M.w(f.d, f.phase); if (w > 0) { sum += w; L.push(m, w); } }
   let r = rand(sum); for (let i = 0; i < L.length; i += 2) if ((r -= L[i + 1]) <= 0) return L[i]; return L.length ? L[0] : (f.last = '');
 }
-const gap = (f, a) => { const [x, y] = a[f.phase - 1]; f.cd = rand(x, y); };
+export const gap = (f, a) => { const [x, y] = a[f.phase - 1]; f.cd = rand(x, y); };
 
 // ══ 묘지기 그롬 ══
 const DG = [[1, 1.5], [.65, 1.05]];
@@ -178,11 +178,11 @@ export const BOSS = {
 
 // ── 최후 ── main이 'kill'에서 슬로모션을 걸고 약 2.7 게임초(그롬 1.1초) 뒤 대화를 연다. 그 안에 쓰러진다
 export function bossDeath(f, dx, dz) {
-  sweepHaz(f); f.ash = '#ff7a3a'; f.fade = 2.6; f.invuln = true; f.y = 0; f.actT = 0; run(f, f.type === 'ringer' ? fallRinger(f, dx, dz) : fallDigger(f, dx, dz)); if (f.type === 'ringer') { G.emit('bossDark', false); darken(f, false); } return f.type === 'ringer' ? 4 : 2.6;
+  sweepHaz(f); f.ash = '#ff7a3a'; f.fade = 2.6; f.invuln = true; f.y = 0; f.actT = 0; run(f, BOSS[f.type].fall ? BOSS[f.type].fall(f, dx, dz) : f.type === 'ringer' ? fallRinger(f, dx, dz) : fallDigger(f, dx, dz)); if (f.type === 'ringer') { G.emit('bossDark', false); darken(f, false); } return f.type === 'ringer' ? 4 : 2.6;
 }
 
-function shine(f, c) { const x = f.x + rand(-1, 1) * f.r, z = f.z + rand(-1, 1) * f.r, y = rand(.6, f.h); G.fx.burst('explosion', x, y, z, { color: c, scale: rand(.5, .9) }); G.fx.light(x, y, z, { color: c, intensity: 22, dist: 9, life: .25 }); }
-function* fallDigger(f, dx, dz) { f.rig.play('stagger', { dur: 1.3, loop: true }); G.fx.burst('blood', f.x, f.h * .5, f.z, { scale: 2, dirX: dx, dirZ: dz }); for (let i = 0; i < 3; i++) { yield .17; shine(f, '#c8642a'); snd('dig', f, .8, .7 + i * .1); } f.rig.die(dx, dz, 3); yield .3; G.fx.burst('souls', f.x, 1, f.z, { scale: 1.6 }); G.fx.burst('slam', f.x, .1, f.z, { scale: 1.6 }); G.shake(.7); snd('slam', f, 1, .6); }
+export function shine(f, c) { const x = f.x + rand(-1, 1) * f.r, z = f.z + rand(-1, 1) * f.r, y = rand(.6, f.h); G.fx.burst('explosion', x, y, z, { color: c, scale: rand(.5, .9) }); G.fx.light(x, y, z, { color: c, intensity: 22, dist: 9, life: .25 }); }
+export function* fallDigger(f, dx, dz) { f.rig.play('stagger', { dur: 1.3, loop: true }); G.fx.burst('blood', f.x, f.h * .5, f.z, { scale: 2, dirX: dx, dirZ: dz }); for (let i = 0; i < 3; i++) { yield .17; shine(f, '#c8642a'); snd('dig', f, .8, .7 + i * .1); } f.rig.die(dx, dz, 3); yield .3; G.fx.burst('souls', f.x, 1, f.z, { scale: 1.6 }); G.fx.burst('slam', f.x, .1, f.z, { scale: 1.6 }); G.shake(.7); snd('slam', f, 1, .6); }
 function* fallRinger(f, dx, dz) {
   f.rig.play('stagger', { dur: 1.4, loop: true }); for (let i = 0; i < 7; i++) { yield .3 - i * .015; shine(f, i % 2 ? EMBER : BLOOD); const a = i * 2.4; G.fx.beam(f.x + Math.sin(a) * (.4 + i * .28), f.z + Math.cos(a) * (.4 + i * .28), { color: i % 2 ? '#ff7a3a' : '#e02a14', height: 7 + i, width: .3 + i * .05, life: 2.6 - i * .28 }); f.rig.flash('#ffb090', .7); f.rig.beat?.(1.1 - i * .06); snd('heart', f, .7, .55 + i * .09); G.shake(.25 + i * .06); }
   yield .2; f.rig.die(dx, dz, 4); f.rig.glow?.('#ff3a10', .22); G.fx.burst('supernova', f.x, 2, f.z, { color: EMBER, scale: 1.05 }); G.fx.beam(f.x, f.z, { color: '#ff8a5a', height: 16, width: 2.2, life: 2 }); G.fx.shock(f.x, 2, f.z, { radius: 14, strength: 1.3, life: 1.2 }); for (let i = 0; i < 3; i++) G.fx.decal('ring', f.x, f.z, { size: 7 + i * 4, color: i ? BLOOD : EMBER, life: .9 + i * .35, delay: i * .12 }); G.fx.light(f.x, 3, f.z, { color: '#ff7a4a', intensity: 52, dist: 22, life: 1.4 }); G.fx.burst('souls', f.x, 1.2, f.z, { scale: 2.4 }); snd('heart', f, 1, .7); snd('clang', f, .9, .5); G.shake(1.4); levelHeart();

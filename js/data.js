@@ -1,6 +1,6 @@
 // 게임 데이터(수치와 글). 로직은 여기에 두지 않는다.
 export const TITLE = '악마를 삼킨 자';
-export const MAX_LEVEL = 12;
+export const MAX_LEVEL = 24;
 /** 직업 순서(선택 화면) */
 export const CLASS_ORDER = ['knight', 'mage', 'rogue', 'gunner', 'witch', 'lancer'];
 /** aim: self 자기중심 / dir 방향 / point 지점 / foe 적 지정. hold: 누르는 동안 유지 */
@@ -189,6 +189,19 @@ export const FOES = {
   brute: { name: '도살꾼', hp: 190, dmg: 27, speed: 2.3, r: .85, mass: 4, xp: 40 },
   digger: { name: '묘지기 그롬', title: '무덤에 먹힌 자', hp: 760, dmg: 18, speed: 2.6, r: 1, mass: 12, xp: 220, boss: true },
   ringer: { name: '거인 모르반', title: '군주에게 먹힌 자', hp: 2150, dmg: 18, speed: 2.5, r: 1.4, mass: 30, xp: 900, boss: true },
+  // 1장 중간 보스
+  prior: { name: '수도원장 베른', title: '사슬을 놓지 않는 자', hp: 820, dmg: 17, speed: 2.5, r: .9, mass: 12, xp: 260, boss: true, mid: true },
+  embalm: { name: '염습사 오스카', title: '썩지 않게 하는 자', hp: 900, dmg: 17, speed: 2.7, r: .95, mass: 12, xp: 320, boss: true, mid: true },
+  // 2장
+  sleeper: { name: '몽유병자', hp: 50, dmg: 14, speed: 2.1, r: .45, mass: 1, xp: 11 },
+  lampman: { name: '등불지기', hp: 38, dmg: 14, speed: 2.4, r: .42, mass: .8, xp: 14 },
+  lamp: { name: '야경꾼 도로테', title: '불을 끄러 다니는 자', hp: 980, dmg: 18, speed: 2.8, r: .95, mass: 12, xp: 380, boss: true, mid: true },
+  bather: { name: '때밀이 구스타프', title: '물을 갈지 않은 자', hp: 1150, dmg: 20, speed: 2.2, r: 1.2, mass: 18, xp: 430, boss: true, mid: true },
+  sleep: { name: '잠의 군주 누메아', title: '아무도 깨우지 않는 자', hp: 2300, dmg: 18, speed: 2.4, r: 1.3, mass: 30, xp: 1100, boss: true, lord: true },
+  // 3장
+  warden: { name: '문지기', title: '내가 잠근 문', hp: 1200, dmg: 19, speed: 2.5, r: 1.05, mass: 16, xp: 500, boss: true, mid: true },
+  echo: { name: '기억 속의 모르반', title: '끝내 고치지 못한 문 앞에서', hp: 1500, dmg: 19, speed: 2.7, r: 1.3, mass: 24, xp: 600, boss: true, mid: true },
+  self: { name: '나', title: '내 얼굴을 한 것', hp: 2600, dmg: 18, speed: 4.6, r: .5, mass: 8, xp: 1400, boss: true, lord: true },
 };
 export const AFFIXES = {
   fire: { name: '불길', color: '#ff6a1f', desc: '지나간 자리에 불을 남긴다' }, frost: { name: '서리', color: '#7fd4ff', desc: '맞으면 느려진다' }, storm: { name: '뇌전', color: '#c9a0ff', desc: '번개를 튀긴다' },
@@ -198,15 +211,36 @@ export const SCALE = { hp: l => 1.75 * 1.19 ** (l - 1), dmg: l => 1.6 * 1.115 **
 /** 난이도(0 보통, 1 악몽, 2 지옥): 적 레벨 +10씩 */
 export const DIFFS = [{ name: '보통', lv: 0, loot: 1 }, { name: '악몽', lv: 9, loot: 1.6 }, { name: '지옥', lv: 18, loot: 2.4 }];
 
-// ── 지역 ──
+// ── 지역 ── ch 장, mid 중간 보스(잡아야 문이 열린다), boss 끝 방의 보스, arena 원형 보스 방 하나짜리
 export const AREAS = {
   camp: { name: '순례자 야영지', theme: 'camp', music: 'camp', lv: 0, next: 'grave' },
-  grave: { name: '안개 묘지', theme: 'grave', music: 'dark', lv: 1, foes: ['zombie', 'zombie', 'skel', 'hound'], packs: 9, elites: 2, next: 'abbey', boss: 'digger', goal: '묘지기 그롬에게서 수도원 열쇠를 빼앗기' },
-  abbey: { name: '가라앉은 수도원', theme: 'abbey', music: 'dark', lv: 4, foes: ['skel', 'skel', 'archer', 'cultist', 'zombie'], packs: 10, elites: 1, seals: 3, next: 'crypt', goal: '봉인의 촛대 3개를 부수기' },
-  crypt: { name: '숨죽인 납골당', theme: 'crypt', music: 'dark', lv: 7, foes: ['wraith', 'bloater', 'skel', 'cultist', 'hound', 'archer'], brutes: 3, packs: 10, elites: 3, next: 'belfry', goal: '거꾸로 선 탑으로 내려가는 문을 찾기' },
-  belfry: { name: '거꾸로 선 탑', theme: 'belfry', music: 'boss', lv: 10, boss: 'ringer', next: 'camp', goal: '거인 모르반을 쓰러뜨리기' },
+  grave: { ch: 1, name: '안개 묘지', theme: 'grave', music: 'dark', lv: 1, foes: ['zombie', 'zombie', 'skel', 'hound'], packs: 9, elites: 2, next: 'abbey', boss: 'digger', goal: '묘지기 그롬에게서 수도원 열쇠를 빼앗기' },
+  abbey: { ch: 1, name: '가라앉은 수도원', theme: 'abbey', music: 'dark', lv: 4, foes: ['skel', 'skel', 'archer', 'cultist', 'zombie'], packs: 10, elites: 1, seals: 3, mid: 'prior', next: 'crypt', goal: '봉인의 촛대 3개를 부수기' },
+  crypt: { ch: 1, name: '숨죽인 납골당', theme: 'crypt', music: 'dark', lv: 7, foes: ['wraith', 'bloater', 'skel', 'cultist', 'hound', 'archer'], brutes: 3, packs: 10, elites: 3, mid: 'embalm', next: 'belfry', goal: '염습사 오스카를 찾아 쓰러뜨리기' },
+  belfry: { ch: 1, name: '거꾸로 선 탑', theme: 'belfry', music: 'boss', lv: 10, arena: true, boss: 'ringer', next: 'camp', goal: '거인 모르반을 쓰러뜨리기' },
+  city: { ch: 2, name: '불 꺼진 거리', theme: 'city', music: 'dark', lv: 12, foes: ['sleeper', 'sleeper', 'lampman', 'hound', 'zombie'], brutes: 1, packs: 11, elites: 2, mid: 'lamp', next: 'bath', goal: '야경꾼 도로테를 찾아 쓰러뜨리기' },
+  bath: { ch: 2, name: '물 고인 목욕탕', theme: 'bath', music: 'dark', lv: 14, foes: ['sleeper', 'bloater', 'lampman', 'wraith', 'cultist'], brutes: 2, packs: 11, elites: 3, mid: 'bather', next: 'bed', goal: '때밀이 구스타프를 찾아 쓰러뜨리기' },
+  bed: { ch: 2, name: '군주의 침실', theme: 'bed', music: 'boss', lv: 16, arena: true, boss: 'sleep', next: 'camp', goal: '잠의 군주 누메아를 깨우기' },
+  regrave: { ch: 3, name: '기억하는 묘지', theme: 'grave', mood: 'memory', music: 'dark', lv: 18, foes: ['skel', 'archer', 'hound', 'zombie', 'wraith'], brutes: 2, packs: 11, elites: 3, mid: 'warden', next: 'rehouse', goal: '문지기를 찾아 쓰러뜨리기' },
+  rehouse: { ch: 3, name: '엘리즈의 집', theme: 'abbey', mood: 'memory', music: 'dark', lv: 20, foes: ['cultist', 'wraith', 'skel', 'lampman', 'sleeper', 'bloater'], brutes: 2, packs: 11, elites: 4, mid: 'echo', next: 'mirror', goal: '기억 속의 모르반을 찾아 쓰러뜨리기' },
+  mirror: { ch: 3, name: '내 방', theme: 'mirror', music: 'boss', lv: 22, arena: true, boss: 'self', next: 'camp', goal: '나를 쓰러뜨리기' },
+  /** 무한의 탑. 층마다 다시 지어진다. 이야기 순서(ORDER)에 들지 않는다 */
+  tower: { name: '무한의 탑', theme: 'belfry', music: 'battle', lv: 1, arena: true, tower: true, next: 'tower', goal: '모두 쓰러뜨리기' },
 };
-export const ORDER = ['camp', 'grave', 'abbey', 'crypt', 'belfry'];
+export const ORDER = ['camp', 'grave', 'abbey', 'crypt', 'belfry', 'city', 'bath', 'bed', 'regrave', 'rehouse', 'mirror'];
+export const CHAPTERS = [null, { name: '제1장', title: '가라앉은 수도원', areas: ['grave', 'abbey', 'crypt', 'belfry'] }, { name: '제2장', title: '모두가 잠든 도시', areas: ['city', 'bath', 'bed'] }, { name: '제3장', title: '내 얼굴을 한 것', areas: ['regrave', 'rehouse', 'mirror'] }];
+
+// ── 무한의 탑 ──
+/** 층 n: 5층마다 정예, 10층마다 보스, 10층마다 무대가 바뀐다. 죽거나 나가면 끝나고 최고 층이 남는다. 10층 단위로 이어서 시작할 수 있다 */
+export const TOWER = {
+  lv: n => 2 + n * .8, themes: ['belfry', 'bed', 'mirror'], bosses: ['digger', 'prior', 'embalm', 'ringer', 'lamp', 'bather', 'sleep', 'warden', 'echo', 'self'], waves: n => n % 10 === 0 ? 1 : 2 + (n > 12 ? 1 : 0),
+  foes: [['zombie', 'skel', 'hound'], ['skel', 'archer', 'cultist', 'zombie'], ['wraith', 'bloater', 'hound', 'archer'], ['sleeper', 'lampman', 'hound', 'wraith'], ['sleeper', 'cultist', 'bloater', 'skel', 'lampman']],
+};
+/** 탑에서 5층마다 셋 중 하나를 고른다. 이번 도전 동안만. fx는 player/items가 읽는다 */
+export const BOONS = [
+  { id: 'might', name: '날 선 손', icon: 'sword', desc: '피해 +20%', fx: { dmg: .2 } }, { id: 'life', name: '두꺼운 피', icon: 'potion', desc: '최대 체력 +25%', fx: { hp: .25 } }, { id: 'swift', name: '가벼운 발', icon: 'dodge', desc: '이동 속도 +8%, 대기시간 -10%', fx: { speed: .08, cdr: .1 } },
+  { id: 'crit', name: '벌어진 틈', icon: 'insight', desc: '치명타 확률 +10%', fx: { crit: .1 } }, { id: 'leech', name: '마른 목', icon: 'whirl', desc: '적을 쓰러뜨릴 때마다 체력 2% 회복', fx: { leech: .02 } }, { id: 'soul', name: '열린 가슴', icon: 'soul_ringer', desc: '흡수 스킬 피해 +40%, 대기시간 -20%', fx: { soul: .4, soulCd: .2 } },
+];
 
 // ── 이야기 ── who: nun 엘리즈 수녀, smith 대장장이 브람, boy 눈먼 소년 이안
 export { NPC, TALK } from './story.js';
@@ -215,6 +249,22 @@ export { NPC, TALK } from './story.js';
 export const SOULS = {
   digger: { name: '무덤의 손아귀', from: '묘지기 그롬', icon: 'soul_digger', color: '#d79a62', aim: 'point', range: 9, radius: 4.2, cd: 11, mul: 1.8, taint: 1, desc: '조준한 곳의 땅에서 손들이 솟아 넓은 범위의 적을 한가운데로 끌어모으고 1.2초 동안 붙잡는다.', passive: '최대 체력 +8%' },
   ringer: { name: '굶주린 심장', from: '거인 모르반', icon: 'soul_ringer', color: '#ff5a2a', aim: 'self', range: 5.5, radius: 5.5, cd: 16, mul: 2, taint: 2, desc: '심장이 세 번 뛰며 주변을 터뜨린다. 맞힌 적이 있으면 박동마다 체력을 6% 회복한다.', passive: '피해 +8%' },
+  prior: { name: '원장의 사슬', from: '수도원장 베른', icon: 'soul_prior', color: '#a9b8d8', aim: 'self', range: 3.2, radius: 3.2, cd: 14, mul: .7, taint: 0, desc: '쇠고리 셋이 5초 동안 몸 둘레를 돌며 닿는 적을 때린다. 도는 동안 받는 피해가 25% 줄어든다.', passive: '받는 피해 -5%' },
+  embalm: { name: '검은 방부액', from: '염습사 오스카', icon: 'soul_embalm', color: '#8fd06a', aim: 'point', range: 10, radius: 3.4, cd: 12, mul: .5, taint: 0, desc: '조준한 곳에 항아리를 던져 5초 동안 독 웅덩이를 만든다. 안에 있는 적은 받는 피해가 20% 커진다.', passive: '치명타 확률 +4%' },
+  lamp: { name: '꺼지지 않는 등불', from: '야경꾼 도로테', icon: 'soul_lamp', color: '#ffc45a', aim: 'point', range: 7, radius: 1.2, cd: 16, mul: .9, taint: 0, desc: '조준한 곳에 등불을 세운다. 7초 동안 가까운 적에게 불덩이를 쏜다.', passive: '스킬 피해 +6%' },
+  bather: { name: '끓는 물결', from: '때밀이 구스타프', icon: 'soul_bather', color: '#7fd8e8', aim: 'dir', range: 10, radius: 2, cd: 10, mul: 2.6, taint: 0, desc: '조준한 쪽으로 끓는 물결이 밀려가 적을 밀어내고 화상을 입힌다.', passive: '이동 속도 +4%' },
+  sleep: { name: '깊은 잠', from: '잠의 군주 누메아', icon: 'soul_sleep', color: '#9a8cff', aim: 'self', range: 7.5, radius: 7.5, cd: 20, mul: 1, taint: 0, desc: '주변의 적을 3초 동안 재운다. 잠든 적이 처음 맞는 공격은 피해가 250% 더 들어간다.', passive: '재사용 대기시간 -4%' },
+  warden: { name: '되돌린 문', from: '문지기', icon: 'soul_warden', color: '#e6dcc0', aim: 'self', range: 4, radius: 4, cd: 18, mul: 3, taint: 0, desc: '3초 전에 있던 자리와 그때의 체력으로 돌아간다. 떠난 자리와 돌아온 자리가 함께 터진다.', passive: '최대 체력 +6%' },
+  echo: { name: '거인의 걸음', from: '기억 속의 모르반', icon: 'soul_echo', color: '#ff9a5a', aim: 'dir', range: 11, radius: 2.4, cd: 13, mul: 1.9, taint: 0, desc: '거인의 망치가 조준한 쪽으로 세 번 내려찍으며 나아간다. 맞은 적은 잠깐 기절한다.', passive: '피해 +6%' },
 };
 /** 이어 쓰면 터지는 조합. need의 앞 스킬을 쓴 뒤 4초 안에 뒤 스킬 */
-export const COMBOS = [{ need: ['digger', 'ringer'], name: '생매장', desc: '손아귀로 붙잡은 적 앞에서 심장을 터뜨리면, 심장이 붙잡힌 자리에서 뛰고 피해가 80% 커진다.' }];
+export const COMBOS = [
+  { need: ['digger', 'ringer'], name: '생매장', desc: '손아귀로 붙잡은 자리에서 심장이 뛰고, 심장의 피해가 80% 커진다.' },
+  { need: ['digger', 'embalm'], name: '합장', desc: '손아귀로 모은 적 위에 부으면 방부액의 피해가 80% 커진다.' },
+  { need: ['embalm', 'lamp'], name: '발화', desc: '방부액 위에 등불을 세우면 웅덩이가 폭발하고 등불의 피해가 80% 커진다.' },
+  { need: ['bather', 'lamp'], name: '김 서린 등', desc: '물결에 맞은 적이 있으면 등불의 피해가 80% 커진다.' },
+  { need: ['sleep', 'ringer'], name: '가위눌림', desc: '잠든 적 앞에서 심장을 뛰게 하면 심장의 피해가 80% 커진다.' },
+  { need: ['sleep', 'echo'], name: '깨우는 소리', desc: '잠든 적을 내려찍으면 망치의 피해가 80% 커진다.' },
+  { need: ['prior', 'echo'], name: '쇠사슬 망치', desc: '사슬이 적을 때리는 동안 내려찍으면 망치의 피해가 80% 커진다.' },
+  { need: ['warden', 'bather'], name: '두 번째 물결', desc: '되돌아온 직후의 물결은 피해가 80% 커진다.' },
+];
