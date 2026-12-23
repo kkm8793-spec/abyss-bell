@@ -10,7 +10,7 @@ const { CLASSES, COMMON_TALENTS, LEGENDS, DODGE } = await import('/home/claude/a
 const { makeItem } = await import('/home/claude/abyss-bell/js/items.js');
 const { hurtHero, tickStatus, addStatus } = await import('/home/claude/abyss-bell/js/combat.js');
 const { createHero } = await import('/home/claude/abyss-bell/js/player.js');
-let fails = 0; const T = (ok, msg) => { if (!ok) { fails++; if (fails < 40) console.log('  실패:', msg); } return ok; };
+const SID = Object.keys((await import('../js/data.js')).SOULS), ALLS = Object.fromEntries(SID.map((k, i) => [k, 1 + i % 3])), twoS = () => { const a = [...SID].sort(() => Math.random() - .5); return [a[0], a[1]]; }; let fails = 0; const T = (ok, msg) => { if (!ok) { fails++; if (fails < 40) console.log('  실패:', msg); } return ok; };
 process.on('uncaughtException', e => { console.log('예외:', e.stack); process.exit(1); }); const err0 = console.error; console.error = e => { T(false, '로그된 예외 ' + (e?.stack || e)); };
 
 // ── 가짜 모듈 ──
@@ -49,7 +49,7 @@ const run = (s, each) => { for (let i = 0, n = Math.round(s * 60); i < n; i++) {
 // ── 1. 무작위 조작 수천 프레임 ──
 const FR = +process.argv[2] || 30000;
 for (const cls of ['lancer']) for (const legs of [['thunder', 'ember', 'frost', 'skulls', 'comet'], ['oath', 'twin', 'bell', 'comet', 'ember']]) {
-  const h = fresh(cls, { level: 8, talents: talentsAll(cls), gear: gearAll(cls, legs), souls: { digger: 2, ringer: 3 }, equip: ['digger', 'ringer'] }); let actT = 0, lastAct = null, maxAct = 0, longest = '', deaths = 0, casts = [0, 0, 0, 0, 0, 0, 0], dodges = 0, moved = 0, stuck = 0, dead = 0, stealthT = 0, perfects = 0; let grant = 0, gN = h.dodgeN, ageP = 99, missed = 0; const off = [G.on('cast', i => { casts[i]++; grant = 0; }), G.on('perfect', () => { grant = 0; }), G.on('perfect', () => perfects++)];
+  const h = fresh(cls, { level: 8, talents: talentsAll(cls), gear: gearAll(cls, legs), souls: ALLS, equip: twoS() }); let actT = 0, lastAct = null, maxAct = 0, longest = '', deaths = 0, casts = [0, 0, 0, 0, 0, 0, 0], dodges = 0, moved = 0, stuck = 0, dead = 0, stealthT = 0, perfects = 0; let grant = 0, gN = h.dodgeN, ageP = 99, missed = 0; const off = [G.on('cast', i => { casts[i]++; grant = 0; }), G.on('perfect', () => { grant = 0; }), G.on('perfect', () => perfects++)];
   let mv = 0, chainT = 0, lastId = null; const ids = {}; const mood0 = { ...G.gfx.mood }; try {
     for (let i = 0; i < FR; i++) {
       const dt = chance(.05) ? rand(.02, .05) : 1 / 60; while (G.foes.length < 9) { const x = rand(-15, 15), z = rand(-15, 15); if (!L.blocked(x, z, .6)) foe(x, z, { hp: rand(40, 400), boss: chance(.06), mass: pick([.7, 1, 4]), yaw: rand(6.28), elite: chance(.1) ? ['fire'] : [], shield: chance(.1) ? 40 : 0, invuln: chance(.03) }); }

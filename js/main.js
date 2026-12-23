@@ -1,32 +1,43 @@
 // 게임 흐름: 부팅, 지역 이동, 만남, 진행, 저장, 메인 루프
 import * as T from 'three';
 import { G, chance, clamp, dist, pick, rand } from './core.js';
-import { AFFIX, AFFIXES, AREAS, CLASS_ORDER, CLASSES, DIFFS, FOES, MAX_LEVEL, ORDER, RARITY, SCALE, SLOTS, SOULS, UPGRADE } from './data.js';
+import { AFFIX, AFFIXES, AREAS, CLASS_ORDER, CLASSES, DIFFS, FOES, MAX_LEVEL, ORDER, RARITY, SCALE, SLOTS, SOULS, UPGRADE, BOONS, CHAPTERS, TOWER } from './data.js';
 import { calcStats, hasLegend, makeItem, power, sellPrice, talentOffer } from './items.js';
 import { createUI } from './ui.js';
-import { corpses } from './combat.js';
-import { DEMONS, ENDING, lines } from './story.js';
+import { corpses, healHero } from './combat.js';
+import * as STORY from './story.js';
+import { DEMONS, lines } from './story.js';
+import { BOSS } from './foes-boss.js';
 import { absorb, mendEquip, mendSouls, soulOf } from './pact.js';
 import { createDemon } from './demon.js';
 import { createInput } from './input.js';
 import { clearLoot, dropGold, dropItem, dropOrb, rollLoot, sweepLoot, updateLoot, weakSlot } from './loot.js';
 
 const root = document.getElementById('ui'), canvas = document.getElementById('c'), TEST = new URLSearchParams(location.search).has('test');
-const SAVE = 'abyss-bell-save'; let mods = {}, P = null, preview = null, booted = false;
+const OLD = 'abyss-bell-save', SAVES = 'abyss-bell-saves', SLOTN = 6; let book = null, slot = 0, run = null; /* 탑 도전 */ let mods = {}, P = null, preview = null, booted = false;
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 저장 불가 환경 */ } }, del(k) { try { localStorage.removeItem(k); } catch { /* 무시 */ } } };
 /** P: 진행 상황. done[area], flags, diff, open: 최고 도달 지역 index */
 const freshP = () => ({ v: 1, diff: 0, maxDiff: 0, done: {}, flags: {}, open: 1, time: 0, deaths: 0 });
 
 // ── 저장 ──
-function pack() { const h = G.hero; if (!h || !P) return null; const { cls, level, xp, gold, gear, bag, talents, potions, kills, souls, equip } = h; return { P, area: G.area, hero: { cls, level, xp, gold, gear, bag, talents, potions, kills, souls, equip, owed: h.owed || 0 }, at: Date.now() }; }
-const save = () => { const s = pack(); if (s) store.set(SAVE, s); };
-self.claude?.hot?.snapshot?.(() => pack() || {});
+/** 캐릭터 칸. { v:2, last, slots:{ 번호: 저장 } }. 칸이 하나뿐이던 때의 저장은 첫 칸으로 옮긴다 */
+function shelf() {
+  if (book) return book; const b = store.get(SAVES); book = { v: 2, last: 0, slots: {} }; if (b?.slots && typeof b.slots === 'object') { for (let i = 0; i < SLOTN; i++) { const m = mend(b.slots[i]); if (m) book.slots[i] = m; } book.last = Number.isInteger(b.last) ? b.last : 0; }
+  else { const o = mend(store.get(OLD)); if (o) { if (o.P.diff > 0) Object.assign(o.P, { diff: 0, maxDiff: 0, open: 5, done: { grave: true, abbey: true, crypt: true, belfry: true } }); /* 1장이 끝이던 때 다음 난이도로 넘어간 저장: 2장부터 잇는다 */ book.slots[0] = o; } if (o || !store.get(OLD)) { store.set(SAVES, book); if (o && store.get(SAVES)) store.del(OLD); } }
+  if (!book.slots[book.last]) book.last = +Object.keys(book.slots)[0] || 0; return book;
+}
+const brief = i => { const v = shelf().slots[i]; if (!v) return null; const { P: p, hero: h } = v, n = ORDER.slice(1).find(a => !p.done[a]) || 'mirror', c = AREAS[v.area]?.ch || AREAS[n].ch; return { slot: i, cls: h.cls, level: h.level, area: v.area, ch: c, diff: p.diff, tower: p.tower || 0, check: Math.max(1, Math.floor((p.tower || 0) / 10) * 10 + 1), time: Math.round(p.time), at: v.at || 0, souls: Object.keys(SOULS).filter(k => h.souls[k]) }; };
+const briefs = () => Object.keys(shelf().slots).map(i => brief(+i)).filter(Boolean).sort((a, b) => b.at - a.at);
+const wipe = async i => { delete shelf().slots[i]; if (book.last === i) book.last = briefs()[0]?.slot ?? 0; store.set(SAVES, book); return briefs(); };
+function pack() { const h = G.hero; if (!h || !P) return null; const { cls, level, xp, gold, gear, bag, talents, potions, kills, souls, equip } = h; return { P, area: G.area === 'tower' ? 'camp' : G.area, hero: { cls, level, xp, gold, gear, bag, talents, potions, kills, souls, equip, owed: h.owed || 0 }, at: Date.now() }; }
+const save = () => { const s = pack(); if (!s) return; shelf().slots[slot] = JSON.parse(JSON.stringify(s)); book.last = slot; store.set(SAVES, book); };
+self.claude?.hot?.snapshot?.(() => { const s = pack(); return s ? { ...s, slot } : {}; });
 /** 오래됐거나 깨진 저장을 고쳐서 돌려준다. 쓸 수 없으면 null */
 function mend(s) {
   const H = s?.hero; if (!H || !Object.hasOwn(CLASSES, H.cls)) return null; const num = (v, d, a = 0, b = 1e9) => Number.isFinite(v) ? clamp(v, a, b) : d, int = (...a) => Math.round(num(...a)), obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {}, p = obj(s.P);
   const item = i => i && Object.hasOwn(SLOTS, i.slot) && RARITY[i.rar] && Number.isFinite(i.ilvl) && Number.isFinite(i.main) ? { ...i, name: String(i.name || SLOTS[i.slot]), up: int(i.up, 0, 0, UPGRADE.max), aff: (Array.isArray(i.aff) ? i.aff : []).filter(a => Array.isArray(a) && Object.hasOwn(AFFIX, a[0]) && Number.isFinite(a[1])) } : null;
   const gear = {}, talents = {}, diff = int(p.diff, 0, 0, DIFFS.length - 1); for (const k in SLOTS) { const it = item(obj(H.gear)[k]); if (it?.slot === k) gear[k] = it; } for (const [k, v] of Object.entries(obj(H.talents))) if (v > 0) talents[k] = int(v, 1, 1, 9);
-  return { ...s, area: Object.hasOwn(AREAS, s.area) ? s.area : 'camp', P: { ...freshP(), ...p, diff, maxDiff: int(p.maxDiff, diff, diff, DIFFS.length - 1), done: obj(p.done), flags: obj(p.flags), open: int(p.open, 1, 1, ORDER.length - 1), time: num(p.time, 0), deaths: int(p.deaths, 0) }, hero: { cls: H.cls, level: int(H.level, 1, 1, MAX_LEVEL + DIFFS[DIFFS.length - 1].lv), xp: int(H.xp, 0), gold: int(H.gold, 0), gear, bag: (Array.isArray(H.bag) ? H.bag : []).map(item).filter(Boolean), talents, potions: int(H.potions, 3, 0, 9), kills: int(H.kills, 0), souls: mendSouls(H.souls, H.pacts), equip: mendEquip(H.equip, mendSouls(H.souls, H.pacts)), owed: int(H.owed, 0, 0, 30) } };
+  return { ...s, area: Object.hasOwn(AREAS, s.area) ? s.area : 'camp', P: { ...freshP(), ...p, diff, maxDiff: int(p.maxDiff, diff, diff, DIFFS.length - 1), done: obj(p.done), flags: obj(p.flags), open: int(p.open, 1, 1, ORDER.length - 1), time: num(p.time, 0), tower: int(p.tower, 0), deaths: int(p.deaths, 0) }, hero: { cls: H.cls, level: int(H.level, 1, 1, MAX_LEVEL + DIFFS[DIFFS.length - 1].lv), xp: int(H.xp, 0), gold: int(H.gold, 0), gear, bag: (Array.isArray(H.bag) ? H.bag : []).map(item).filter(Boolean), talents, potions: int(H.potions, 3, 0, 9), kills: int(H.kills, 0), souls: mendSouls(H.souls, H.pacts), equip: mendEquip(H.equip, mendSouls(H.souls, H.pacts)), owed: int(H.owed, 0, 0, 30) } };
 }
 
 // ── 부팅 ──
@@ -35,31 +46,42 @@ async function boot(hot) {
   const [gfxM, fxM, model, level, player, foes, audioM] = await Promise.all(['gfx', 'fx', 'model', 'level', 'player', 'foes', 'audio'].map((n, i) => import(`./${n}.js`).then(m => { G.ui.loading(.1 + i * .03, '등불에 불을 붙이는 중'); return m; })));
   mods = { gfxM, fxM, model, level, player, foes };
   G.gfx = gfxM.createGfx(canvas); G.scene = G.gfx.scene; G.camera = G.gfx.camera; G.fx = fxM.createFx(G.gfx); G.demon = createDemon(); G.audio = audioM.createAudio(); G.input = createInput(canvas);
-  G.ui.loading(.4, '망자들을 깨우는 중'); await nap(); const sv0 = hot?.hero ? hot : store.get(SAVE); heroJob = model.preload([CLASSES[sv0?.hero?.cls] ? sv0.hero.cls : CLASS_ORDER[0]]).catch(() => {});
+  G.ui.loading(.4, '망자들을 깨우는 중'); await nap(); const sv0 = hot?.hero ? hot : shelf().slots[shelf().last]; heroJob = model.preload([CLASSES[sv0?.hero?.cls] ? sv0.hero.cls : CLASS_ORDER[0]]).catch(() => {});
   addEventListener('resize', () => G.gfx.resize()); G.gfx.resize(); wire();
   const unlock = () => { G.audio.unlock(); }; for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, unlock, { capture: true });
   G.ui.loading(.6, '지옥문으로 내려가는 중'); const snd = G.audio.load(k => G.ui.loading(.6 + k * .4, '지옥문으로 내려가는 중')).catch(() => {}); await Promise.race([snd, nap(TEST ? 10 : 6000)]);
   booted = true; G.ui.loading(1, ''); requestAnimationFrame(loop);
-  const sv = mend(hot?.hero ? hot : store.get(SAVE)); if (sv && hot?.hero && !TEST) { await resume(sv); return; }
-  titleFlow(sv);
+  const sv = hot?.hero && mend(hot); if (sv && !TEST) { slot = clamp(hot.slot | 0, 0, SLOTN - 1); await resume(sv); return; }
+  let to = null; try { to = sessionStorage.getItem('abyss-go'); sessionStorage.removeItem('abyss-go'); } catch { /* 막힌 환경 */ } titleFlow(to);
 }
 const nap = (ms = 0) => new Promise(r => setTimeout(r, ms));
-async function titleFlow(sv) {
+/** 첫 화면 → 캐릭터 → 직업 고르기. to: 'chars'면 캐릭터 화면부터 */
+async function titleFlow(to) {
   G.mode = 'title'; G.ui.showHud(false); G.audio.music('title');
-  const ok = sv?.hero && CLASSES[sv.hero.cls], go = await G.ui.title({ hasSave: !!ok, saveInfo: ok ? `${CLASSES[sv.hero.cls].name} · 레벨 ${sv.hero.level} · ${AREAS[sv.area]?.name || AREAS.camp.name}${sv.P.diff ? ' · ' + DIFFS[sv.P.diff].name : ''}` : '' });
-  if (go === 'continue' && ok) return resume(sv);
-  G.ui.loading(.7, '사람들을 부르는 중'); await Promise.race([mods.model.preload([CLASS_ORDER[0]]), nap(20000)]); G.ui.loading(1, '');
-  G.mode = 'select'; G.gfx.setFloor(1.25); startPreview('knight'); const cls = await G.ui.classSelect(c => startPreview(c)); stopPreview(); await begin(cls);
+  for (;;) {
+    const L = briefs(); let go = to === 'chars' && L.length ? { go: 'chars' } : await G.ui.title({ slots: L, last: book.last }); to = null;
+    if (go.go === 'continue') { const i = go.slot ?? book.last; if (!book.slots[i]) continue; slot = i; return resume(book.slots[i]); }
+    if (go.go === 'chars' || go.go === 'tower') {
+      const c = await G.ui.chars({ slots: L, last: book.last, mode: go.go === 'tower' ? 'tower' : 'play', max: SLOTN, del: wipe }); if (c.act === 'back') continue;
+      if (c.act === 'play') { if (!book.slots[c.slot]) continue; slot = c.slot; return go.go === 'tower' ? resume(book.slots[slot], c.floor || 1) : resume(book.slots[slot]); }
+    }
+    const free = Array.from({ length: SLOTN }, (_, i) => i).find(i => !book.slots[i]); if (free === undefined) { G.ui.toast('빈 칸이 없어요. 캐릭터를 하나 지워 주세요', '#ff8a6a'); to = 'chars'; continue; }
+    G.ui.loading(.7, '사람들을 부르는 중'); await Promise.race([mods.model.preload([CLASS_ORDER[0]]), nap(20000)]); G.ui.loading(1, '');
+    G.mode = 'select'; G.gfx.setFloor(1.25); startPreview('knight'); const cls = await G.ui.classSelect(c => startPreview(c)); stopPreview(); if (cls) { slot = free; return begin(cls); } G.mode = 'title'; to = L.length ? 'chars' : null;
+  }
 }
 let heroJob = null;
 async function begin(cls) {
   await Promise.race([mods.model.preload([cls]), nap(20000)]); P = freshP(); makeHero(cls, { level: 1, xp: 0, gold: 30, gear: { weapon: makeItem(1, { slot: 'weapon', rar: 0, cls }), armor: makeItem(1, { slot: 'armor', rar: 0, cls }) }, bag: [], talents: {}, potions: 3, kills: 0 });
-  await travel('camp'); G.ui.banner('제1장', '가라앉은 수도원'); await wait(1.6); await talk('intro'); P.flags.intro = true; objective(); save();
+  await travel('camp'); G.ui.banner(CHAPTERS[1].name, CHAPTERS[1].title); await wait(1.6); await talk('intro'); P.flags.intro = true; objective(); save();
 }
-async function resume(sv) { P = { ...freshP(), ...sv.P }; if (P.done.grave && !P.flags.owe && !sv.hero.souls?.digger) P.flags.owe = 'digger'; /* 이야기가 바뀌기 전의 저장 */ await Promise.race([mods.model.preload([sv.hero.cls]), nap(20000)]); makeHero(sv.hero.cls, sv.hero); if (P.done.belfry && deeper()) { await travel('camp'); deepToast(); } else await travel(sv.area); }
-/** 다음 난이도로. 결말을 보다가 창을 닫아도 이어하기에서 넘어간다 */
-function deeper() { if (P.maxDiff <= P.diff) return false; P.diff = P.maxDiff; P.done = {}; P.open = 1; P.flags.end = P.flags.fresh = true; P.flags.seen = {}; return true; }
-const deepToast = () => G.ui.toast(P.diff ? `${DIFFS[P.diff].name} 난이도가 열렸어요. 적이 강해지고 전리품이 좋아져요` : '제1장을 마쳤어요', '#ffe08a');
+async function resume(sv, floor = 0) {
+  P = { ...freshP(), ...sv.P }; if (P.done.grave && !P.flags.owe && !sv.hero.souls?.digger) P.flags.owe = 'digger'; /* 이야기가 바뀌기 전의 저장 */ await Promise.race([mods.model.preload([sv.hero.cls]), nap(20000)]); makeHero(sv.hero.cls, sv.hero);
+  if (floor) return climb(floor); if (P.done.mirror && deeper()) { await travel('camp'); deepToast(); } else await travel(sv.area);
+}
+/** 3장까지 마치면 다음 난이도로. 결말을 보다가 창을 닫아도 이어하기에서 넘어간다 */
+function deeper() { if (P.maxDiff <= P.diff) return false; P.diff = P.maxDiff; P.done = {}; P.open = 1; P.flags.end = true; P.flags.seen = {}; return true; }
+const deepToast = () => G.ui.toast(`${DIFFS[P.diff].name} 난이도가 열렸어요. 적이 강해지고 전리품이 좋아져요`, '#ffe08a');
 function makeHero(cls, s) {
   G.hero?.dispose?.(); if (G.hero?.rig) G.scene.remove(G.hero.rig.object); const h = mods.player.createHero(cls, s); G.hero = h;
   Object.assign(h, { level: s.level, xp: s.xp, gold: s.gold, gear: s.gear || {}, bag: s.bag || [], talents: s.talents || {}, potions: s.potions ?? 3, potionMax: 4, kills: s.kills || 0, owed: s.owed || 0 }); h.xpNeed = SCALE.need(h.level); h.refresh?.(); if (!h.stats) calcStats(h); h.hp = h.stats.maxHp;
@@ -92,41 +114,45 @@ function stopPreview() { G.gfx.setFloor(.6); G.demon.clear(); if (!preview) retu
 
 // ── 지역 이동 ──
 let zone = null, moving = false;
-const lvOf = id => Math.max(1, AREAS[id].lv + DIFFS[P.diff].lv);
+const lvOf = id => id === 'tower' ? Math.max(1, Math.round(TOWER.lv(run.floor))) : Math.max(1, AREAS[id].lv + DIFFS[P.diff].lv);
 async function travel(id, seed = (Math.random() * 1e9) | 0) {
   if (moving) return; moving = true; const prev = G.mode; G.mode = 'load'; G.input.enabled = false; if (prev !== 'boot') G.audio.play('portal', { vol: .6 });
   for (let i = 0; i <= 8; i++) { G.gfx.fade(i / 8); await frame(); }
   disposeNpcs(); G.ui.boss(null); G.ui.prompt(null); G.ui.loot([]); G.clearTimers(); clearLoot(); corpses.length = 0; mods.foes.clearFoes(); G.fx.clear(); G.demon.clear(); G.level?.dispose(); G.level = null; G.gfx.gray(0); G.slowT = G.stopT = 0;
   const lv = lvOf(id), A = AREAS[id]; G.area = id; G.diff = P.diff; promptT = null; if (G.input.queue) G.input.queue.length = 0;
-  const need = [...new Set([G.hero.cls, ...(G.hero.cls === 'witch' ? ['skel', 'archer'] : []), ...(A.foes || []), ...(A.brutes ? ['brute'] : []), ...(A.boss ? [A.boss] : []), ...(id === 'camp' ? ['nun', 'smith', 'boy'] : [])])]; mods.model.evict?.(need); await Promise.all([mods.model.preload(need), Promise.race([G.demon.preload(G.hero.cls, { lord: A.boss === 'ringer' || P.flags.owe === 'ringer' }), nap(8000)])]).catch(e => console.warn(e));
-  for (let n = 0; !G.level; n++) try { G.level = await mods.level.buildLevel(id, { seed: seed + n * 101, diff: P.diff }); } catch (e) { if (n > 3) throw e; } if (!G.level.group.parent) G.scene.add(G.level.group);
+  const need = [...new Set([G.hero.cls, ...(G.hero.cls === 'witch' ? ['skel', 'archer'] : []), ...(A.foes || []), ...(A.brutes ? ['brute'] : []), ...(A.boss && A.boss !== 'self' ? [A.boss] : []), ...(A.mid ? [A.mid] : []), ...(id === 'tower' ? [...run.foes, ...(run.boss && run.boss !== 'self' ? [run.boss] : [])] : []), ...(id === 'camp' ? ['nun', 'smith', 'boy'] : [])])]; mods.model.evict?.(need); await Promise.all([mods.model.preload(need), Promise.race([G.demon.preload(G.hero.cls, { lord: !!FOES[A.boss]?.lord || A.boss === 'ringer' || !!P.flags.owe }), nap(8000)])]).catch(e => console.warn(e));
+  for (let n = 0; !G.level; n++) try { G.level = await mods.level.buildLevel(id, { seed: seed + n * 101, diff: id === 'tower' ? 0 : P.diff, theme: id === 'tower' ? run.theme : undefined }); } catch (e) { if (n > 3) throw e; } if (!G.level.group.parent) G.scene.add(G.level.group);
   zone = { id, lv, seen: new Set(), seals: 0, npcs: [], bossState: 0, foe: null, calm: 9, t: 0, exitOpen: false, kills: 0 };
-  const h = G.hero, s = G.level.start; if (!h.rig.object.parent) G.scene.add(h.rig.object); h.revive(); h.place(s.x, s.z, s.yaw ?? 0); if (id === 'camp') h.potions = h.potionMax; h.potions = Math.max(h.potions, 2);
+  const h = G.hero, s = G.level.start, was = h.hp / h.stats.maxHp; if (!h.rig.object.parent) G.scene.add(h.rig.object); h.revive(); if (id === 'tower' && run.floor > run.from) h.hp = Math.round(h.stats.maxHp * Math.min(1, Math.max(.05, was) + .3)); h.place(s.x, s.z, s.yaw ?? 0); if (id === 'camp') h.potions = h.potionMax; h.potions = id === 'tower' ? Math.min(h.potionMax, h.potions + (run.floor > run.from ? 1 : 9)) : Math.max(h.potions, 2);
   for (const t of G.level.things) if (t.type === 'npc') { const r = mods.model.createRig(t.npc, {}); r.object.name = t.npc; G.scene.add(r.object); zone.npcs.push({ rig: r, t, yaw: t.yaw ?? Math.PI / 4 }); if (t.npc === 'smith') r.play('hammer', { dur: 1.3, loop: true }); }
-  P.open = Math.max(P.open, ORDER.indexOf(id)); if (id === 'camp' || P.done[id]) unlockExit(true); objective(); G.gfx.hero(h.x, h.z); G.gfx.follow(h.x, h.z, .016, { snap: true }); G.gfx.warm?.(); G.level.updateFlow(h.x, h.z);
-  G.audio.music(A.boss === 'ringer' ? 'dark' : A.music, 1.5); G.ui.showHud(true); G.ui.refresh(); G.mode = 'play'; G.input.enabled = true; save(); moving = false;
+  P.open = Math.max(P.open, ORDER.indexOf(id)); if (id !== 'tower') G.ui.towerHud?.(null); if (id === 'camp' || P.done[id]) unlockExit(true); objective(); G.gfx.hero(h.x, h.z); G.gfx.follow(h.x, h.z, .016, { snap: true }); G.gfx.warm?.(); G.level.updateFlow(h.x, h.z);
+  G.audio.music(id === 'tower' ? run.boss ? 'boss' : 'battle' : A.arena ? 'dark' : A.music, 1.5); G.ui.showHud(true); G.ui.refresh(); G.mode = 'play'; G.input.enabled = true; save(); moving = false;
   for (let i = 8; i >= 0; i--) { G.gfx.fade(i / 8); await frame(); }
-  if (id !== 'camp') G.ui.banner(A.name, P.diff ? DIFFS[P.diff].name : `${ORDER.indexOf(id)} / 4 구역`);
+  if (id === 'tower') return floorIn(); if (id !== 'camp') { const C = CHAPTERS[A.ch]; G.ui.banner(A.name, P.diff ? `${C.name}, ${DIFFS[P.diff].name}` : `${C.name}  ${C.areas.indexOf(id) + 1} / ${C.areas.length}`); }
   G.demon.taint(h.taint); const D = DEMONS[h.cls], seen = P.flags.seen ||= {}; if (D.area[id] && !seen[id]) { seen[id] = true; const z = zone; G.after(3.2, () => { if (zone === z && G.mode === 'play') murmur(D.area[id]); }); }
-  if (P.flags.owe) { const k = P.flags.owe; await nap(TEST ? 0 : 700); if (G.area === id && !moving) { await take(k, h.x + 1.6, h.z - 1.6); if (zone?.id === id && !P.flags.owe && !P.done[k === 'digger' ? 'grave' : 'belfry']) await settle(k); } }
+  if (P.flags.owe) { const k = P.flags.owe; await nap(TEST ? 0 : 700); if (G.area === id && !moving) { await take(k, h.x + 1.6, h.z - 1.6); if (zone?.id === id && !P.flags.owe && !P.done[homeOf(k)]) await settle(k); } }
 }
 /** 싸움을 멈추지 않는 악마의 속삭임 */
 function murmur(t) { if (!t) return; G.ui.whisper?.(t); G.audio.play('whisper', { vol: .8 }); }
 /** 쓰러뜨린 보스의 악마를 흡수한다. 그 전에 창을 닫아도 다음에 이어진다(P.flags.owe) */
+const homeOf = k => ORDER.find(a => AREAS[a].boss === k || AREAS[a].mid === k);
 async function take(key, x, z) {
+  if (!SOULS[key]) { P.flags.owe = null; return; }
   const h = G.hero, D = DEMONS[h.cls], S = SOULS[key], run = zone, off = () => zone !== run || moving; G.mode = 'talk'; G.input.enabled = false; await G.ui.absorb({ key, cls: h.cls }); if (off()) return;
-  absorb(h, key); P.flags.owe = null; save(); G.mode = 'cut'; h.inv = Math.max(h.inv, 5); await Promise.race([Promise.resolve(G.demon.swallow(x, z, { lord: key === 'ringer', color: S.color })), real(5)]); if (off()) return;
-  G.demon.taint(h.taint); murmur(D.took); G.ui.banner(S.name, h.souls[key] > 1 ? `${h.souls[key]}단계로 강해졌다` : '새 힘을 흡수했다'); G.ui.refresh(); G.mode = 'play'; G.input.enabled = true; G.input.queue.length = 0; save();
+  absorb(h, key); P.flags.owe = null; save(); G.mode = 'cut'; h.inv = Math.max(h.inv, 5); await Promise.race([Promise.resolve(G.demon.swallow(x, z, { lord: key === 'ringer' || !!FOES[key].lord, color: S.color })), real(5)]); if (off()) return;
+  G.demon.taint(h.taint); murmur(Array.isArray(D.took) ? D.took[(P.flags.took = (P.flags.took ?? -1) + 1) % D.took.length] : D.took); G.ui.banner(S.name, h.souls[key] > 1 ? `${h.souls[key]}단계로 강해졌다` : '새 힘을 흡수했다'); G.ui.refresh(); G.mode = 'play'; G.input.enabled = true; G.input.queue.length = 0; save();
 }
 const frame = () => TEST ? nap() : new Promise(r => { let ok = false; const f = () => { if (!ok) { ok = true; r(); } }; requestAnimationFrame(f); setTimeout(f, 60); });
 function disposeNpcs() { zone?.npcs.forEach(n => { G.scene.remove(n.rig.object); n.rig.dispose(); }); if (zone) zone.npcs = []; }
 function objective() {
   const id = zone.id, A = AREAS[id]; let s;
-  if (id === 'camp') { const n = nextArea(); s = !P.flags.intro ? '엘리즈 수녀와 이야기하기' : P.done.belfry ? '더 깊은 악몽으로 떠나거나 쉬기' : n === 'grave' ? '북쪽 문으로 나가 안개 묘지로 가기' : `지도석으로 ${AREAS[n].name}에 가기`; }
-  else if (P.done[id] || zone.exitOpen) s = id === 'belfry' ? '야영지로 돌아가기' : '아래로 내려가는 문으로 가기'; else s = A.seals ? `봉인의 촛대 부수기 ${zone.seals}/${A.seals}` : A.goal; G.ui.objective(s);
+  if (id === 'camp') { const n = nextArea(); s = !P.flags.intro ? '엘리즈 수녀와 이야기하기' : P.done.mirror ? '탑에 오르거나 쉬기' : n === 'grave' ? '북쪽 문으로 나가 안개 묘지로 가기' : `지도석으로 ${AREAS[n].name}에 가기`; }
+  else if (P.done[id] || zone.exitOpen) s = A.next === 'camp' ? '야영지로 돌아가기' : '아래로 내려가는 문으로 가기'; else s = A.seals && zone.seals < A.seals ? `봉인의 촛대 부수기 ${zone.seals}/${A.seals}` : A.mid && !zone.midDown ? `${FOES[A.mid].name} 쓰러뜨리기` : A.goal; G.ui.objective(s);
 }
 /** 보스와 싸우는 중이거나, 쓰러뜨린 뒤 마무리(열쇠·결말)를 기다리는 중 */
-const bossBusy = () => zone.bossState > 0 && (zone.bossState < 3 || zone.id === 'belfry' || !P.done[zone.id]);
+const bossBusy = () => zone.id === 'tower' || zone.bossState > 0 && (zone.bossState < 3 || zone.settling);
+/** 지역의 할 일이 다 끝났으면 문을 연다 */
+function check(id) { const A = AREAS[id]; if ((!A.seals || zone.seals >= A.seals) && (!A.mid || zone.midDown)) finish(id); else objective(); }
 const nextArea = () => ORDER.slice(1).find(a => !P.done[a]) || 'grave';
 function unlockExit(quiet) { if (!zone || zone.exitOpen) return; zone.exitOpen = true; const e = G.level.things.find(t => t.type === 'exit'); e?.unlock?.(); if (!quiet) { G.audio.play('gate'); G.ui.toast('문이 열렸어요', '#ffe08a'); } }
 function finish(id) { P.done[id] = true; unlockExit(); objective(); G.audio.play('questDone'); save(); }
@@ -135,9 +161,9 @@ function finish(id) { P.done[id] = true; unlockExit(); objective(); G.audio.play
 async function talk(key, before = 'play') { G.mode = 'talk'; G.input.enabled = false; const L = lines(key, G.hero.cls); if (L.some(l => l[0] === 'demon' || l[0] === 'lord')) G.demon.rise('speak'); await G.ui.dialog(L); if (moving) return; G.mode = before; G.input.enabled = before === 'play'; if (G.input.queue) G.input.queue.length = 0; }
 async function npc(t) {
   const n = zone.npcs.find(q => q.t === t), h = G.hero; if (n) { n.yaw = Math.atan2(h.x - t.x, h.z - t.z); if (t.npc !== 'smith') n.rig.play('talk', { dur: 2, loop: true }); }
-  if (t.npc === 'smith') { if (!P.flags.smith) { P.flags.smith = true; await talk('smith'); } G.ui.smith(); }
-  else if (t.npc === 'boy') { const own = Object.values(h.souls).reduce((a, b) => a + b, 0); if (!own || P.flags.boy !== own) { P.flags.boy = own; await talk(h.taint > 1 ? 'boyLord' : own ? 'boyTook' : 'boy'); } if (own && !moving) G.ui.souls(); } // 이안은 몸속의 힘을 갈아 끼워 준다
-  else await talk(P.done.belfry || P.flags.fresh ? 'nunEnd' : P.done.crypt ? 'nunBoss' : P.done.abbey ? 'nunCrypt' : P.done.grave ? 'nunAbbey' : P.flags.intro ? 'nunGrave' : 'intro'), P.flags.intro = true, P.flags.fresh = false;
+  if (t.npc === 'smith') { if (!P.flags.smith) { P.flags.smith = true; await talk('smith'); } else { const c = AREAS[nextArea()].ch; if (c > 1 && P.flags.smith !== c) { P.flags.smith = c; await talk('smith' + c); } } G.ui.smith(); }
+  else if (t.npc === 'boy') { const own = Object.values(h.souls).reduce((a, b) => a + b, 0); if (!own || P.flags.boy !== own) { P.flags.boy = own; const c = AREAS[nextArea()].ch; await talk(c > 1 && P.flags.boyCh !== c ? 'boy' + (P.flags.boyCh = c) : h.taint > 1 ? 'boyLord' : own ? 'boyTook' : 'boy'); } if (own && !moving) G.ui.souls(); } // 이안은 몸속의 힘을 갈아 끼워 준다
+  else { const f = +P.flags.fresh || 0; P.flags.fresh = false; await talk(!P.flags.intro ? 'intro' : f ? ['', 'nunEnd', 'nunEnd2', 'nunEnd3'][f] : { grave: 'nunGrave', abbey: 'nunAbbey', crypt: 'nunCrypt', belfry: 'nunBoss', city: 'nunCity', bath: 'nunBath', bed: 'nunBed', regrave: 'nunRegrave', rehouse: 'nunRehouse', mirror: 'nunMirror' }[nextArea()]); P.flags.intro = true; }
   if (n && t.npc !== 'smith') n.rig.stop(); objective();
 }
 
@@ -147,10 +173,11 @@ async function use(t) {
   switch (t.type) {
     case 'npc': return npc(t);
     case 'anvil': return G.ui.smith();
+    case 'tower': return enterTower();
     case 'waystone': { if (bossBusy()) { G.ui.toast('지금은 돌아갈 수 없어요', '#ff8a6a'); return; } const list = ORDER.filter((a, i) => i === 0 ? zone.id !== 'camp' : i <= P.open || P.done[ORDER[i - 1]]).map(a => a); G.audio.play('seal', { vol: .5 }); const to = await chooseTravel(list); if (to) travel(to); return; }
     case 'chest': case 'bigchest': { if (t.used) return; t.used = true; t.open?.(); G.audio.play('chest', t); G.after(.35, () => { const big = t.type === 'bigchest', q = { cls: h.cls, luck: DIFFS[P.diff].loot * (big ? 2.2 : 1.3) }; G.fx.burst('holy', t.x, .8, t.z, { color: '#ffd27a', scale: .7 }); for (let i = 0; i < (big ? 4 : 2); i++) dropItem(makeItem(lv + (big ? 1 : 0), { ...q, rar: big && i === 0 ? (chance(.3) ? 3 : 2) : undefined, slot: i === 0 ? weakSlot(.7) : undefined }), t.x, t.z); dropGold(Math.round(rand(20, 35) * (1 + lv * .4) * (big ? 2.5 : 1) * h.stats.gold), t.x, t.z); if (big) dropOrb(t.x, t.z); }); return; }
     case 'shrine': { if (t.used) return; t.used = true; t.open?.(); G.audio.play('shrine', t); const k = pick(['heal', 'fury', 'haste']); G.fx.burst('holy', h.x, 1, h.z); G.fx.decal('ring', t.x, t.z, { size: 5, color: '#ffe08a', life: 1 }); if (k === 'heal') { h.hp = h.stats.maxHp; h.potions = h.potionMax; G.ui.toast('제단의 축복: 체력과 물약이 가득 찼어요', '#ffe08a'); } else if (k === 'fury') { h.buff.insight = 25; G.ui.toast('제단의 축복: 25초 동안 피해 +50%', '#ff9a5a'); } else { h.cds = h.cds.map(() => 0); h.res = h.maxRes; h.shield = Math.max(h.shield || 0, h.stats.maxHp * .5); G.ui.toast('제단의 축복: 보호막과 모든 스킬 준비', '#8fdcff'); } return; }
-    case 'exit': if (!zone.exitOpen) { G.ui.toast(AREAS[zone.id].seals ? '봉인이 문을 막고 있어요' : AREAS[zone.id].boss ? '열쇠가 필요해요' : '아직 잠겨 있어요', '#ff8a6a'); return; } return travel(zone.id === 'camp' ? (P.done.belfry ? 'grave' : nextArea()) : AREAS[zone.id].next);
+    case 'exit': if (!zone.exitOpen) { G.ui.toast(AREAS[zone.id].seals ? '봉인이 문을 막고 있어요' : AREAS[zone.id].boss ? '열쇠가 필요해요' : '아직 잠겨 있어요', '#ff8a6a'); return; } if (zone.id === 'tower') return climb(run.floor + 1); return travel(zone.id === 'camp' ? nextArea() : AREAS[zone.id].next);
   }
 }
 async function chooseTravel(list) { G.mode = 'talk'; G.input.enabled = false; const to = await G.ui.waystone(list); G.mode = 'play'; G.input.enabled = true; return to; }
@@ -160,16 +187,17 @@ function hitSeal(t) {
   const guards = G.foes.some(f => !f.dead && f.pack === t.packId); if ((t.cd || 0) > G.time) return; t.cd = G.time + .35;
   if (guards) { G.ui.number(t.x, 2.6, t.z, '지키는 자가 남았다', 'info'); G.fx.burst('shield', t.x, 1.2, t.z, { color: '#7fd4ff' }); return; }
   t.hits = (t.hits || 0) + 1; G.shake(.2); G.audio.play('hitHeavy', t); G.fx.burst('iceShatter', t.x, 1.4, t.z, { scale: .6 }); if (t.hits < 3) return;
-  t.used = true; t.break?.(); zone.seals++; G.audio.play('seal', t); G.audio.play('shatter', t); G.shake(.8); G.hitstop(.08); G.fx.burst('supernova', t.x, 1.4, t.z, { color: '#7fd4ff', scale: .45 }); G.fx.shock(t.x, 1.4, t.z, { radius: 6, strength: .8, life: .7 }); const n = AREAS[zone.id].seals; dropItem(makeItem(zone.lv + 1, { cls: G.hero.cls, rar: 2, slot: weakSlot(1) }), t.x, t.z); G.ui.banner('봉인이 깨졌다', `${zone.seals} / ${n}`); if (zone.seals >= n) finish(zone.id); else objective(); save();
+  t.used = true; t.break?.(); zone.seals++; G.audio.play('seal', t); G.audio.play('shatter', t); G.shake(.8); G.hitstop(.08); G.fx.burst('supernova', t.x, 1.4, t.z, { color: '#7fd4ff', scale: .45 }); G.fx.shock(t.x, 1.4, t.z, { radius: 6, strength: .8, life: .7 }); const n = AREAS[zone.id].seals; dropItem(makeItem(zone.lv + 1, { cls: G.hero.cls, rar: 2, slot: weakSlot(1) }), t.x, t.z); G.ui.banner('봉인이 깨졌다', `${zone.seals} / ${n}`); check(zone.id); save();
 }
 
 // ── 적 배치 ──
 function spawnPacks() {
-  const h = G.hero, A = AREAS[zone.id];
+  if (zone.id === 'tower') return; const h = G.hero, A = AREAS[zone.id];
   for (const p of G.level.packs) {
     if (zone.seen.has(p.id)) continue; const d = Math.hypot(p.x - h.x, p.z - h.z); if (d > (p.kind === 'ambush' ? 5.5 : 22)) continue; zone.seen.add(p.id);
     if (P.done[zone.id] && p.kind === 'boss' && zone.id !== 'belfry' && P.diff === 0 && false) continue;
     const lv = zone.lv + (P.done[zone.id] ? Math.min(2, Math.max(0, h.level - zone.lv - 2)) : Math.round(p.along ? p.along * 2 : 0)), at = r => G.level.near(p.x, p.z, 0, r) || p, put = (type, o = {}, r = Math.min(3.2, p.r || 3)) => { const q = at(r); return mods.foes.spawnFoe(type, q.x, q.z, { level: lv, pack: p.id, asleep: true, ...o }); };
+    if (p.kind === 'mid') { if (A.mid) { zone.foe = mods.foes.spawnFoe(A.mid, p.x, p.z, { level: lv, pack: p.id, asleep: true }); zone.foe.arena = p; } continue; }
     if (p.kind === 'boss') { zone.foe = mods.foes.spawnFoe(A.boss, p.x, p.z, { level: lv, pack: p.id, asleep: true }); zone.foe.arena = p; continue; }
     const affs = Object.keys(AFFIXES).sort(() => Math.random() - .5);
     if (p.kind === 'ambush') { const n = 4 + Math.floor(rand(3)); G.shake(.4); G.audio.play('skelRise', p); for (let i = 0; i < n; i++) G.after(i * .13, () => put(pick(['skel', 'zombie', 'skel']), { rise: true, asleep: false }, 5)); continue; }
@@ -182,33 +210,59 @@ function spawnPacks() {
 // ── 보스 ──
 const gates = () => G.level.things.filter(t => t.type === 'gate');
 /** 문을 완전히 지나 보스 방 안쪽에 들어왔을 때만 시작한다 */
-function inArena(f, h) { const gs = gates(); if (gs.some(g => dist(g, h) < 2.6)) return false; if (zone.id === 'belfry') return Math.hypot(h.x, h.z) < 11; const d = dist(f, h); return d < 10.5 && G.level.los(h.x, h.z, f.x, f.z) && gs.every(g => d < dist(g, f) - 1); }
+function inArena(f, h) { if (f.type === AREAS[zone.id].mid) return dist(f, h) < 8 && G.level.los(h.x, h.z, f.x, f.z); const gs = gates(); if (gs.some(g => dist(g, h) < 2.6)) return false; if (AREAS[zone.id].arena) return Math.hypot(h.x, h.z) < 11; const d = dist(f, h); return d < 10.5 && G.level.los(h.x, h.z, f.x, f.z) && gs.every(g => d < dist(g, f) - 1); }
 async function bossIntro(f) {
   gates().forEach(g => g.close?.());
-  zone.bossState = 1; const key = f.type === 'digger' ? 'diggerIn' : 'ringerIn'; G.mode = 'cut'; G.input.enabled = false; G.hero.vx = G.hero.vz = 0; zone.cam = { x: f.x, z: f.z, k: 0 }; G.audio.music(null, 1);
+  zone.bossState = 1; const key = f.type + 'In'; G.mode = 'cut'; G.input.enabled = false; G.hero.vx = G.hero.vz = 0; zone.cam = { x: f.x, z: f.z, k: 0 }; G.audio.music(null, 1);
   if (f.type === 'ringer') { zone.cam = { x: -5.5, z: -5.5, k: 0 }; await real(.9); for (let i = 0; i < 2; i++) { G.level.things.find(t => t.type === 'bell')?.ring?.(); G.audio.play('heart'); G.shake(.4); await real(1.15); } zone.cam = { x: f.x, z: f.z, k: 1 }; } // 매달린 심장을 먼저 비춘다
-  await real(1); G.audio.play(f.type === 'ringer' ? 'heart' : 'growl'); await talk(key, 'cut'); f.wake(); G.audio.play('bossRoar'); G.shake(1); G.fx.shock(f.x, 2, f.z, { radius: 9, strength: 1, life: .8 }); G.ui.banner(f.name, f.title); G.audio.music('boss', .3); await real(1.4); zone.cam = null; G.ui.boss(f); G.mode = 'play'; G.input.enabled = true; G.input.queue.length = 0; zone.bossState = 2;
+  await real(1); G.audio.play(f.type === 'ringer' ? 'heart' : f.type === 'self' ? 'whisper' : 'growl'); await talk(key, 'cut'); f.wake(); G.audio.play('bossRoar'); G.shake(1); G.fx.shock(f.x, 2, f.z, { radius: 9, strength: 1, life: .8 }); G.ui.banner(f.name, f.title); G.audio.music('boss', .3); await real(1.4); zone.cam = null; G.ui.boss(f); G.mode = 'play'; G.input.enabled = true; G.input.queue.length = 0; zone.bossState = 2;
 }
 const real = s => new Promise(r => { const t = G.real + s, k = () => G.real >= t ? r() : setTimeout(k, 16); k(); });
 async function bossDown(f) {
-  gates().forEach(g => g.open?.());
-  zone.bossState = 3; const run = zone; G.hero.inv = Math.max(G.hero.inv, 4); G.hitstop(.18); G.slowmo(.2, 1.6); G.shake(1.4); G.audio.music(null, 1); G.audio.play('bossDie'); for (const o of G.foes) if (!o.dead && o !== f) { o.hp = 0; o.dead = true; o.kill({ dir: { x: 0, z: 1 } }); }
-  await real(f.type === 'ringer' ? 4.2 : 2.6); while (G.hero.dead && zone === run) await nap(50); if (zone !== run || moving) return; G.ui.boss(null); P.flags.owe = f.type; await talk(f.type === 'digger' ? 'diggerOut' : 'ringerOut'); await take(f.type, f.x, f.z); if (zone !== run || moving) return;
-  await settle(f.type);
+  const mid = !!FOES[f.type].mid, big = !!FOES[f.type].lord || f.type === 'ringer'; if (!mid) gates().forEach(g => g.open?.());
+  zone.bossState = 3; zone.settling = true; const here = zone; G.hero.inv = Math.max(G.hero.inv, 4); G.hitstop(.18); G.slowmo(.2, 1.6); G.shake(1.4); G.audio.music(null, 1); G.audio.play('bossDie'); for (const o of G.foes) if (!o.dead && o !== f && (!mid || o.pack === f.pack || dist(o, f) < 12)) { o.hp = 0; o.dead = true; o.kill({ dir: { x: 0, z: 1 } }); }
+  await real(big ? 4.2 : 2.6); while (G.hero.dead && zone === here) await nap(50); if (zone !== here || moving) return; G.ui.boss(null); if (run) return floorDone(); P.flags.owe = f.type; await talk(f.type + 'Out'); if (zone !== here || moving) return; await take(f.type, f.x, f.z); if (zone !== here || moving) return;
+  await settle(f.type); if (zone === here) here.settling = false;
 }
-/** 흡수한 뒤의 마무리: 그롬은 열쇠, 모르반은 결말 */
+/** 흡수한 뒤의 마무리: 중간 보스는 문, 그롬은 열쇠, 장의 보스는 결말 */
 async function settle(key) {
-  const run = zone;
-  if (key === 'digger') { await real(1.6); if (zone !== run || moving) return; G.ui.toast('수도원 열쇠를 얻었어요', '#ffe08a'); G.audio.play('legend'); G.audio.music('dark', 2); finish('grave'); return; }
-  await real(1.6); G.audio.play('heart'); G.level.things.find(t => t.type === 'bell')?.ring?.(); await real(1.2); G.mode = 'talk'; G.input.enabled = false; P.done.belfry = true; sweepLoot(); if (P.diff === P.maxDiff && P.maxDiff < 2) P.maxDiff++; save();
-  const h = G.hero; await G.ui.ending(ENDING, { cls: CLASSES[h.cls].name, level: h.level, kills: h.kills, time: Math.round(P.time), deaths: P.deaths, diff: DIFFS[P.diff].name, nextDiff: P.maxDiff > P.diff ? DIFFS[P.maxDiff].name : null });
-  deeper(); G.mode = 'play'; G.input.enabled = true; await travel('camp'); deepToast();
+  const here = zone, home = homeOf(key), A = AREAS[home], off = () => zone !== here || moving;
+  if (!A.arena) { zone.midDown = true; await real(1.6); if (off()) return; if (key === 'digger') { G.ui.toast('수도원 열쇠를 얻었어요', '#ffe08a'); G.audio.play('legend'); } G.audio.music('dark', 2); if (A.mid) check(home); else finish(home); save(); return; }
+  const ch = A.ch, C = CHAPTERS[ch], h = G.hero, first = !P.done[home]; await real(1.6); if (off()) return; G.audio.play('heart'); G.level.things.find(t => t.type === 'bell')?.ring?.(); await real(1.2); if (off()) return; G.mode = 'talk'; G.input.enabled = false; P.done[home] = true; if (first) P.flags.fresh = ch; P.open = Math.max(P.open, ORDER.indexOf(home) + 1); sweepLoot(); if (ch === 3 && P.diff === P.maxDiff && P.maxDiff < 2) P.maxDiff++; save();
+  const E = STORY.ENDINGS?.[ch] || STORY.ENDING, own = ch === 3 ? STORY.ENDINGS3?.[h.cls] || [] : []; await G.ui.ending([...E, ...own], { cls: CLASSES[h.cls].name, level: h.level, kills: h.kills, time: Math.round(P.time), deaths: P.deaths, diff: DIFFS[P.diff].name, title: `${C.name}을 마쳤다`, next: ch < 3 ? `${CHAPTERS[ch + 1].name} 「${CHAPTERS[ch + 1].title}」 길이 열렸다. 야영지의 엘리즈 수녀에게 가 보자.` : P.maxDiff > P.diff ? `${DIFFS[P.maxDiff].name} 난이도가 열렸다. 적이 강해지고 전리품이 좋아진다.` : '무한의 탑이 기다린다.' });
+  const deep = ch === 3 && deeper(); G.mode = 'play'; G.input.enabled = true; await travel('camp'); if (deep) deepToast();
+}
+
+// ── 무한의 탑 ── run: { from 시작 층, floor, theme, foes, boss, wave, waves, kills, t0, loot, boons:[] }. 저장에는 최고 층만 남는다
+async function enterTower() { const c = await G.ui.chars({ slots: briefs().filter(b => b.slot === slot), last: slot, mode: 'tower', max: SLOTN, one: true, del: wipe }); if (c.act === 'play') climb(c.floor || 1); }
+async function climb(n) {
+  if (!run) { run = { from: n, floor: n, best0: P.tower || 0, kills: 0, t0: P.time, loot: 0, boons: [] }; G.hero.boons = null; } run.floor = n; const k = Math.floor((n - 1) / 10), F = TOWER.foes; run.theme = TOWER.themes[k % TOWER.themes.length]; run.foes = F[(n - 1) % F.length]; run.boss = n % 10 ? null : TOWER.bosses[(k) % TOWER.bosses.length]; run.waves = TOWER.waves(n); run.wave = 0; await travel('tower');
+}
+/** 층에 들어섰다 */
+function floorIn() { const h = G.hero; zone.calm = 0; G.demon.taint(h.taint); G.ui.towerFloor?.(run.floor, run.boss ? FOES[run.boss].name : run.floor % 5 ? '' : '정예'); if (run.floor === run.from) murmur(DEMONS[h.cls].tower); hudTower(); const z = zone; G.after(1.3, () => { if (zone === z) nextWave(); }); }
+const hudTower = () => run && G.ui.towerHud?.({ floor: run.floor, best: Math.max(P.tower || 0, 0), left: G.foes.filter(f => !f.dead).length, wave: run.wave, waves: run.waves });
+function nextWave() {
+  const h = G.hero, n = run.floor, lv = lvOf('tower'), spot = (d0, d1) => { for (let i = 0; i < 14; i++) { const p = G.level.near(0, 0, 1, 10.5); if (p && dist(p, h) > d0 && dist(p, h) < d1) return p; } return G.level.near(0, 0, 2, 9) || { x: 0, z: 0 }; }; run.wave++; zone.awaiting = false;
+  if (run.boss) { const f = mods.foes.spawnFoe(run.boss, 0, 0, { level: lv, pack: 'boss', asleep: true }); zone.foe = null; zone.bossState = 2; f.wake(); G.audio.play('bossRoar'); G.shake(.8); G.ui.banner(f.name, f.title); G.ui.boss(f); hudTower(); return; }
+  const el = n % 5 === 0 || n > 20 && run.wave === run.waves && chance(.5), affs = Object.keys(AFFIXES).sort(() => Math.random() - .5), N = Math.min(16, 5 + Math.floor(n * .3)); G.audio.play('skelRise'); for (let i = 0; i < N; i++) G.after(i * .07, () => { if (zone.id !== 'tower' || !run) return; const p = spot(4.5, 16); mods.foes.spawnFoe(pick(run.foes), p.x, p.z, { level: lv, pack: 't' + run.wave, asleep: false, rise: true }); });
+  if (el) for (let i = 0; i < 1 + Math.floor(n / 25); i++) { const p = spot(6, 16), t = pick(run.foes.filter(x => x !== 'bloater')); mods.foes.spawnFoe(t, p.x, p.z, { level: lv, pack: 't' + run.wave, asleep: false, elite: affs.slice(i, i + Math.min(3, 1 + Math.floor(n / 15))) }); } zone.spawning = N * .07 + .3;
+}
+/** 매 프레임: 다 잡았으면 다음 무리, 마지막이면 층 끝 */
+function towerTick(dt) { if (zone.done || !run.wave) return; if ((zone.spawning = (zone.spawning || 0) - dt) > 0) return; zone.hudT = (zone.hudT || 0) - dt; if (zone.hudT <= 0) { zone.hudT = .25; hudTower(); } if (run.boss || zone.awaiting || G.foes.some(f => !f.dead)) return; if (run.wave < run.waves) { zone.awaiting = true; G.after(.9, () => { if (zone.id === 'tower' && run && !G.hero.dead) nextWave(); }); } else floorDone(); }
+async function floorDone() {
+  if (zone.done || !run) return; const here = zone, h = G.hero, n = run.floor, best = n > (P.tower || 0); zone.done = true; if (best) P.tower = n; G.audio.play('questDone'); hudTower();
+  const lv = lvOf('tower'), q = { cls: h.cls, luck: 1 + n * .04 }, drop = (o = {}) => { run.loot++; const p = G.level.near(h.x, h.z, .8, 2.6) || h; dropItem(makeItem(lv + 1, { ...q, ...o }), p.x, p.z); }; if (run.boss) { drop({ rar: 3 }); drop({ rar: 2, slot: 'weapon' }); drop({ rar: 2 }); } else if (n % 5 === 0) { drop({ rar: 2, slot: weakSlot(1) }); drop(); } else if (chance(.5)) drop(); dropGold(Math.round((12 + n * 5) * h.stats.gold), h.x, h.z); unlockExit(true); G.ui.toast(best && n > 1 ? `${n}층, 새 기록이에요` : `${n}층을 비웠어요`, '#ffe08a'); save(); await real(1.1); if (zone !== here || moving || h.dead) return;
+  if (n % 5 === 0 && G.ui.boon) { const have = run.boons, L = BOONS.filter(b => have.filter(x => x.id === b.id).length < 4 && (b.id !== 'soul' || h.equip.some(Boolean))).sort(() => Math.random() - .5).slice(0, 3); G.mode = 'talk'; G.input.enabled = false; const b = await G.ui.boon(L); if (zone !== here) return; if (b) { have.push(b); const S = {}; for (const x of have) for (const k in x.fx) S[k] = (S[k] || 0) + x.fx[k]; h.boons = S; h.refresh(); G.audio.play('equip'); } G.mode = 'play'; G.input.enabled = true; G.input.queue.length = 0; }
+}
+async function towerOver() {
+  const h = G.hero, r = run, from = r.floor; const go = await G.ui.towerEnd({ floor: from, best: P.tower || 0, isBest: r.best0 !== undefined && (P.tower || 0) > r.best0, kills: r.kills, time: Math.round(P.time - r.t0), loot: r.loot, boons: r.boons }); run = null; h.boons = null; h.refresh(); G.ui.towerHud?.(null); save();
+  if (go === 'again') return climb(r.from); if (go === 'title') { try { sessionStorage.setItem('abyss-go', 'chars'); } catch { /* 막힌 환경 */ } location.reload(); return; } await travel('camp');
 }
 
 // ── 성장 ──
 G.on('kill', f => {
-  const h = G.hero; if (!zone || !h) return; zone.kills++; if (f.summoned) { if (chance(.12)) dropOrb(f.x, f.z); gainXp(f, .25); return; }
-  gainXp(f, 1); rollLoot(f, f.level, DIFFS[P.diff].loot); if (f.boss) bossDown(f);
+  const h = G.hero; if (!zone || !h) return; zone.kills++; if (run) run.kills++; if (h.boons?.leech) healHero(h.stats.maxHp * h.boons.leech, true); if (f.summoned) { if (chance(.12)) dropOrb(f.x, f.z); gainXp(f, .25); return; }
+  gainXp(f, 1); if (run) { if (chance(.06)) rollLoot(f, f.level, 1); else if (chance(.12)) dropOrb(f.x, f.z); } else rollLoot(f, f.level, DIFFS[P.diff].loot); if (f.boss) bossDown(f);
 });
 function gainXp(f, k) { const h = G.hero; if (h.level >= MAX_LEVEL + DIFFS[P.diff].lv) return; const gap = f.level - h.level, m = clamp(1 + gap * .12, .25, 1.4), x = (f.xpBase ?? xpOf(f)) * SCALE.xp(f.level) * (f.elite?.length ? 3.5 : 1) * m * k; h.xp += Math.round(x); while (h.xp >= h.xpNeed && h.level < MAX_LEVEL + DIFFS[P.diff].lv) { h.xp -= h.xpNeed; h.level++; h.xpNeed = SCALE.need(h.level); levelUp(); } }
 
@@ -225,13 +279,15 @@ function wire() {
   G.on('sell', it => { const g = sell(it); if (g) { G.audio.play('coin'); G.ui.refresh(); save(); } });
   G.on('sellAll', () => { let s = 0; for (const it of [...G.hero.bag]) if (it.rar < 2 && !(G.hero.gear[it.slot] && power(it) > power(G.hero.gear[it.slot]))) s += sell(it); if (s) { G.audio.play('coin'); G.ui.toast(`골드 +${s}`, '#ffd84a'); } G.ui.refresh(); save(); });
   G.on('upgrade', it => { const h = G.hero, c = UPGRADE.cost(it.ilvl, it.up); if (it.up >= UPGRADE.max || h.gold < c) { G.audio.play('close'); return; } h.gold -= c; it.up++; h.refresh(); G.audio.play('hammer'); G.ui.refresh(); save(); });
-  G.on('setting', ({ key, value }) => { if (key === 'music' || key === 'sfx') G.audio.set({ [key]: value }); else if (key === 'quality') G.gfx.setQuality(value); else if (key === 'shake') G.noShake = !value; else if (key === 'reset') { store.del(SAVE); P = null; location.reload(); } else if (key === 'title') location.reload(); });
+  G.on('setting', ({ key, value }) => { if (key === 'music' || key === 'sfx') G.audio.set({ [key]: value }); else if (key === 'quality') G.gfx.setQuality(value); else if (key === 'shake') G.noShake = !value; else if (key === 'reset') { P = null; G.hero = null; wipe(slot).then(() => location.reload()); } else if (key === 'title') location.reload(); });
   G.on('travelCamp', () => { if (!zone || moving) return; if (bossBusy() || G.hero.dead) { G.ui.toast('지금은 돌아갈 수 없어요', '#ff8a6a'); return; } if (G.mode === 'play' && zone.id !== 'camp' && !G.ui.blocking) travel('camp'); });
+  G.on('quit', () => { save(); P = null; try { sessionStorage.setItem('abyss-go', 'chars'); } catch { /* 막힌 환경 */ } location.reload(); });
+  G.on('souls', () => save());
   G.on('cast', i => { if (i === 4) G.demon.rise('ult'); });
   G.on('perfect', () => { G.input.vibrate?.(30); G.audio.muffle?.(true); clearTimeout(wire.m); wire.m = setTimeout(() => G.audio.muffle?.(false), 600); });
   G.on('heroHurt', k => { G.gfx.hurt(clamp(.35 + k * 2, 0, 1)); G.input.vibrate?.(k > .15 ? 60 : 25); });
-  G.on('heroDead', async () => { const h = G.hero, run = zone; P.deaths++; G.slowmo(.25, 1.2); G.audio.music(null, .8); G.audio.play('die'); const lost = Math.floor(h.gold * .1); await real(2.2); if (zone !== run || moving) return; if (run.bossState === 3 && !P.done[run.id]) { h.revive(); return; } /* 보스와 함께 쓰러졌으면 이긴 것으로 친다 */ G.ui.closeAll(); G.mode = 'talk'; G.input.enabled = false; await G.ui.death({ by: h.hurtBy || '어둠', gold: lost }); h.gold -= lost; await travel(zone.id); });
-  G.on('bossPhase', f => { G.ui.toast(f.type === 'ringer' ? ['', '', '심장이 든 쇠우리가 떨어진다', '바르낙이 모르반을 찢고 나오려 한다'][f.phase] || '' : '그롬의 뱃속에서 묻힌 자들이 기어 나온다', '#ff8a6a'); });
+  G.on('heroDead', async () => { const h = G.hero, here = zone; if (!run) P.deaths++; G.slowmo(.25, 1.2); G.audio.music(null, .8); G.audio.play('die'); const lost = Math.floor(h.gold * .1); await real(2.2); if (zone !== here || moving) return; if (here.bossState === 3 && (here.settling || run)) { h.revive(); return; } /* 보스와 함께 쓰러졌으면 이긴 것으로 친다 */ G.ui.closeAll(); G.ui.boss(null); G.mode = 'talk'; G.input.enabled = false; if (run) return towerOver(); await G.ui.death({ by: h.hurtBy || '어둠', gold: lost }); h.gold -= lost; await travel(zone.id); });
+  G.on('bossPhase', f => { const t = BOSS[f.type].say?.[f.phase] ?? { ringer: ['', '', '심장이 든 쇠우리가 떨어진다', '바르낙이 모르반을 찢고 나오려 한다'], digger: ['', '', '그롬의 뱃속에서 묻힌 자들이 기어 나온다'] }[f.type]?.[f.phase]; if (t) G.ui.toast(t, '#ff8a6a'); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); last = 0; }); addEventListener('pagehide', save);
 }
 
@@ -256,17 +312,16 @@ function world(dt) {
   for (let i = G.input.queue.length - 1; i >= 0; i--) if (G.input.queue[i].type === 'use') { G.input.queue.splice(i, 1); if (promptT && G.mode === 'play' && !h.dead) { const t = promptT; G.ui.prompt(null); promptT = null; use(t); return; } }
   // 상호작용 안내
   let best = null, bd = 9; if (G.mode === 'play' && !h.dead) for (const t of G.level.things) { if (t.used || t.type === 'urn' || t.type === 'seal' || t.type === 'bell' || t.type === 'gate' || t.hidden) continue; const d = Math.hypot(t.x - h.x, t.z - h.z) - (t.r || .5); if (d < 1.5 && d < bd) { bd = d; best = t; } }
-  if (best !== promptT) { promptT = best; G.ui.prompt(best ? { npc: `${best.label || '이야기'}`, chest: '상자 열기', bigchest: '큰 상자 열기', shrine: '제단에 기도하기', exit: best.type === 'exit' && !zone.exitOpen ? '문 살펴보기' : zone.id === 'camp' ? `${AREAS[P.done.belfry ? 'grave' : nextArea()].name}로` : `${AREAS[AREAS[zone.id].next].name}로`, waystone: '지도석', anvil: '장비 강화' }[best.type] || best.label : null); }
+  if (best !== promptT) { promptT = best; G.ui.prompt(best ? { npc: `${best.label || '이야기'}`, chest: '상자 열기', bigchest: '큰 상자 열기', shrine: '제단에 손 얹기', exit: best.type === 'exit' && !zone.exitOpen ? '문 살펴보기' : zone.id === 'tower' ? `${run?.floor + 1}층으로` : zone.id === 'camp' ? `${AREAS[nextArea()].name}로` : `${AREAS[AREAS[zone.id].next].name}로`, tower: '무한의 탑', waystone: '지도석', anvil: '장비 강화' }[best.type] || best.label : null); }
   // 전투 분위기
   let near = 0; for (const f of G.foes) if (!f.dead && f.awake && Math.hypot(f.x - h.x, f.z - h.z) < 14) near++;
-  zone.calm = near ? 0 : zone.calm + dt; if (zone.bossState !== 1 && zone.bossState !== 2 && zone.id !== 'camp' && zone.id !== 'belfry' && zone.bossState !== 3 || zone.id === 'grave' && zone.bossState === 3 && P.done.grave) { if (near >= 3 && !battle) { battle = true; G.audio.music('battle', 1); } else if (battle && zone.calm > 4) { battle = false; G.audio.music('dark', 3); } } else battle = false;
-  if (h.owed && zone.calm > .9 && !h.dead && G.mode === 'play' && zone.bossState !== 1 && !(zone.bossState === 3 && !P.done[zone.id])) talents();
+  zone.calm = near ? 0 : zone.calm + dt; if (zone.id !== 'camp' && zone.id !== 'tower' && !AREAS[zone.id].arena && zone.bossState !== 1 && zone.bossState !== 2 && !zone.settling) { if (near >= 3 && !battle) { battle = true; G.audio.music('battle', 1); } else if (battle && zone.calm > 4) { battle = false; G.audio.music('dark', 3); } } else battle = false;
+  if (h.owed && zone.calm > .9 && !h.dead && G.mode === 'play' && zone.bossState !== 1 && !zone.settling) talents(); if (zone.id === 'tower') towerTick(dt); if (moving) return;
   if (zone.foe && !zone.bossState && !h.dead && G.mode === 'play' && inArena(zone.foe, h)) bossIntro(zone.foe);
-  if (zone.id === 'crypt' && !zone.exitOpen) { const e = G.level.things.find(t => t.type === 'exit'); if (e && Math.hypot(e.x - h.x, e.z - h.z) < 7 && !G.foes.some(f => !f.dead && f.awake && dist(f, h) < 16)) finish('crypt'); }
   saveT += dt; if (saveT > 20) { saveT = 0; save(); }
 }
 
 G.travel = travel;
-if (TEST) { Object.defineProperty(self, 'zone', { get: () => zone }); Object.defineProperty(self, 'P', { get: () => P }); }
-if (TEST) Object.assign(self, { G, step, travel, begin, save, use, dropItem, makeItem, READY: () => booted });
+if (TEST) { Object.defineProperty(self, 'zone', { get: () => zone }); Object.defineProperty(self, 'P', { get: () => P }); Object.defineProperty(self, 'run', { get: () => run }); }
+if (TEST) Object.assign(self, { G, step, travel, begin, climb, briefs, wipe, setSlot: i => { slot = i; }, save, use, dropItem, makeItem, READY: () => booted });
 const hot = self.claude?.hot; hot?.ready ? hot.ready(boot) : boot(hot?.data);

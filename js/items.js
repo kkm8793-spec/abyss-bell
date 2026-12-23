@@ -22,13 +22,15 @@ export const power = it => !it ? 0 : Math.round(mainOf(it) * (it.slot === 'weapo
 export const sellPrice = it => Math.round((6 + it.ilvl * 3) * [1, 2, 5, 14][it.rar] * (1 + it.up * .5));
 export const talentRank = (h, id) => h.talents[id] || 0;
 export const hasLegend = (h, id) => Object.values(h.gear).some(i => i?.leg === id);
+const REST = { digger: { hp: .08 }, ringer: { dmg: .08 }, prior: { guard: .05 }, embalm: { crit: .04 }, lamp: { elem: .06 }, bather: { speed: .04 }, sleep: { cdr: .04 }, warden: { hp: .06 }, echo: { dmg: .06 } };
 /** hero.stats 재계산. hero: {cls, level, gear:{slot:item}, talents:{id:rank}} */
 export function calcStats(h) {
   const C = CLASSES[h.cls], s = { dmg: 0, crit: 5, critDmg: 50, hp: 0, armor: C.armor, speed: 0, cdr: 0, loh: 0, elem: 0, gold: 0 }; let atk = 9;
   for (const it of Object.values(h.gear)) { if (!it) continue; const m = mainOf(it); if (it.slot === 'weapon') atk += m; else if (it.slot === 'charm') s.elem += m; else s.armor += m; for (const [a, v] of it.aff) s[a] += v; }
   const t = id => talentRank(h, id); s.dmg += t('might') * 10; s.crit += t('precision') * 6; s.critDmg += t('precision') * 15; s.speed += t('haste') * 7; s.cdr += t('haste') * 8;
-  const lv = 1 + .055 * (h.level - 1), rest = id => h.souls?.[id] > 0 && !h.equip?.includes(id); // 끼우지 않은 힘은 작은 보너스를 준다(data.js의 SOULS.passive)
-  h.stats = { atk: atk * lv * (1 + s.dmg / 100) * (rest('ringer') ? 1.08 : 1), crit: Math.min(.75, s.crit / 100), critMul: 1 + s.critDmg / 100, maxHp: Math.round((C.hp + (h.level - 1) * 15 + s.hp) * (1 + t('vigor') * .15) * (rest('digger') ? 1.08 : 1)), armor: s.armor, speed: C.speed * (1 + Math.min(40, s.speed) / 100), cdr: Math.min(.45, s.cdr / 100), loh: s.loh, elem: 1 + s.elem / 100, gold: 1 + s.gold / 100 };
+  // 끼우지 않은 힘은 작은 보너스를 준다(글은 data.js의 SOULS.passive). 탑의 은총은 h.boons
+  const lv = 1 + .055 * (h.level - 1), R = {}, b = k => h.boons?.[k] || 0; for (const id in REST) if (h.souls?.[id] > 0 && !h.equip?.includes(id)) for (const k in REST[id]) R[k] = (R[k] || 0) + REST[id][k]; const r = k => R[k] || 0;
+  h.stats = { atk: atk * lv * (1 + s.dmg / 100) * (1 + r('dmg')) * (1 + b('dmg')), crit: Math.min(.75, s.crit / 100 + r('crit') + b('crit')), critMul: 1 + s.critDmg / 100, maxHp: Math.round((C.hp + (h.level - 1) * 15 + s.hp) * (1 + t('vigor') * .15) * (1 + r('hp')) * (1 + b('hp'))), armor: s.armor, speed: C.speed * (1 + Math.min(48, s.speed) / 100 + r('speed') + b('speed')), cdr: Math.min(.5, s.cdr / 100 + r('cdr') + b('cdr')), loh: s.loh, elem: 1 + s.elem / 100 + r('elem'), gold: 1 + s.gold / 100, guard: r('guard') };
   return h.stats;
 }
 /** 레벨업 특성 후보 3개 */

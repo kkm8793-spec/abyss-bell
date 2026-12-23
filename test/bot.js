@@ -1,4 +1,5 @@
 // 자동 플레이어: 실제 입력(이동/버튼)만으로 챕터를 진행한다. autoplay.py가 주입한다.
+let AREAS_ = {}; import('./js/data.js').then(m => { AREAS_ = m.AREAS; });
 window.Bot = (() => {
   let path = [], goal = null, repath = 0, dodgeCd = 0, stuck = 0, lx = 0, lz = 0, fk = 0; const fl = { x: 0, z: 0 };
   const C = 2, log = [], stat = { hurt: {}, areas: {}, dodges: 0, perfect: 0, deaths: 0, maxFoes: 0, errors: [] };
@@ -15,6 +16,8 @@ window.Bot = (() => {
     if (zone.exitOpen) { const e = th.find(t => t.type === 'exit'); if (e) return e; }
     const loot = th.filter(t => !t.used && ['chest', 'bigchest', 'shrine'].includes(t.type) && Math.hypot(t.x - h.x, t.z - h.z) < 14)[0]; if (loot && !loot.skip) return loot;
     const seal = th.filter(t => t.type === 'seal' && !t.used).sort((a, b) => Math.hypot(a.x - h.x, a.z - h.z) - Math.hypot(b.x - h.x, b.z - h.z))[0]; if (seal) return seal;
+    if (zone.id === 'tower') return zone.exitOpen ? th.find(t => t.type === 'exit') : { x: 0, z: 0, r: 3 };
+    if (AREAS_[zone.id]?.mid && !zone.midDown && zone.foe && !L.packs.some(q => q.kind !== 'mid' && !zone.seen.has(q.id))) return zone.foe;
     const packs = L.packs.filter(p => !zone.seen.has(p.id) || p.kind === 'boss').filter(p => p.kind !== 'boss' || !L.packs.some(q => q.kind !== 'boss' && !zone.seen.has(q.id))).sort((a, b) => Math.hypot(a.x - h.x, a.z - h.z) - Math.hypot(b.x - h.x, b.z - h.z));
     if (packs[0]) return packs[0]; return th.find(t => t.type === 'exit') || L.packs[0];
   }

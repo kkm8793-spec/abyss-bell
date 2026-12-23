@@ -35,7 +35,7 @@ export function hurtFoe(f, o) {
     n *= rand(.92, 1.08); crit = o.crit || chance(s.crit); if (crit) n *= s.critMul;
     if (h.buff.insight > 0) n *= 1.5; if (h.buff.resonance > 0) n *= 1 + .12 * h.buff.resonance; if (hasLegend(h, 'oath') && h.hp < h.stats.maxHp * .4) n *= 1.4; if (f.st.freeze && o.element === 'light') n *= 1.5;
   }
-  if (f.st.hunted) n *= 1.2;
+  if (f.st.hunted) n *= 1.2; if (f.st.asleep && !o.dot) { n *= f.boss ? 2 : 3.5; delete f.st.asleep; delete f.st.stun; G.fx?.burst('perfect', f.x, f.h * .6, f.z, { color: '#b9acff', scale: .8 }); } // 잠든 적의 첫 매
   if (f.guard) n *= f.guard(o) ?? 1; n = Math.max(1, Math.round(n));
   if (f.shield > 0) { const a = Math.min(f.shield, n); f.shield -= a; if (f.shield <= 0) { G.fx?.burst('shield', f.x, f.h * .6, f.z, { color: '#9dffb0' }); G.audio?.play('shatter'); } if (a >= n) { G.ui?.number(f.x, f.h + .3, f.z, n, 'info'); f.onHurt?.(0, o); return n; } n -= a; }
   f.hp -= n; f.lastHit = G.time; G.ui?.number(f.x + rand(-.3, .3), f.h + .2, f.z + rand(-.3, .3), n, o.dot ? 'dot' : crit ? 'crit' : 'hit', ELEM[o.element || 'phys']);
@@ -66,7 +66,7 @@ export function hurtHero(o) {
   const h = G.hero; if (!h || h.dead || G.mode !== 'play') return 'none';
   if (!o.sure && h.inv > 0) { if (h.dodgeAge !== undefined && h.dodgeAge < h.perfectWin && !h.perfectUsed) { h.perfectUsed = true; perfect(h); return 'perfect'; } return 'dodge'; }
   if (!o.sure && h.parry > 0) { h.onParry?.(o); return 'perfect'; }
-  const lv = o.level ?? 1, red = h.stats.armor / (h.stats.armor + 45 + 13 * lv); let n = o.dmg * rand(.92, 1.08) * (1 - red) * (1 - (h.dr || 0)); n = Math.max(1, Math.round(n));
+  const lv = o.level ?? 1, red = h.stats.armor / (h.stats.armor + 45 + 13 * lv); let n = o.dmg * rand(.92, 1.08) * (1 - red) * (1 - (h.dr || 0)) * (1 - (h.stats.guard || 0)); n = Math.max(1, Math.round(n));
   if (h.shield > 0) { const a = Math.min(h.shield, n); h.shield -= a; n -= a; }
   if (n > 0) { h.hp -= n; G.ui?.number(h.x, 2.1, h.z, n, 'hurt'); } h.lastHurt = G.time; h.hurtBy = o.name; if (o.slow) h.slowT = Math.max(h.slowT || 0, o.slow);
   if (h.hp <= 0) { h.hp = 0; h.dead = true; h.onDeath?.(o); G.emit('heroDead', o); return 'hit'; }

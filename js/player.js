@@ -19,7 +19,7 @@ const DS = {}, P2 = { x: 0, z: 0 };   // 매 프레임 재사용
 export function createHero(cls, save = {}) {
   const C = CLASSES[cls], K = KIT[cls]; save ||= {};
   const h = {
-    cls, name: C.name, C, kit: K, level: save.level || 1, xp: save.xp || 0, xpNeed: SCALE.need(save.level || 1), gold: save.gold || 0, souls: mendSouls(save.souls, save.pacts), equip: null, comboT5: 0, comboSlot: 0, comboBy: null, comboAt: null, taint: 0, gear: save.gear || {}, bag: save.bag || [], talents: save.talents || {}, kills: save.kills || 0,
+    cls, name: C.name, C, kit: K, level: save.level || 1, xp: save.xp || 0, xpNeed: SCALE.need(save.level || 1), gold: save.gold || 0, souls: mendSouls(save.souls, save.pacts), equip: null, comboT5: 0, comboSlot: 0, comboBy: null, comboAt: null, boons: null, ward: 0, /** 지난 3초의 자리(되돌린 문) */ past: [], taint: 0, gear: save.gear || {}, bag: save.bag || [], talents: save.talents || {}, kills: save.kills || 0,
     potions: save.potions ?? 3, potionMax: 4, potionCd: 0, hp: 1, stats: null, shield: 0, shieldT: 0, res: C.resStart, maxRes: C.resMax,
     x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, kx: 0, kz: 0, r: .4, look: null, height: 1.85,
     inv: 0, dodgeAge: 99, perfectWin: DODGE.perfect, perfectUsed: true, stealth: 0, lock: 0, dr: 0, slowT: 0, dead: false,
@@ -147,7 +147,7 @@ export function createHero(cls, save = {}) {
   // ── 조준 표시 ──
   function aimFx() {
     const A = G.input?.aiming, i = A?.slot; if (!A || h.dead || !(i > 0) || !skillOf(h, i)) { if (aim) { for (const d of aim.d) d.kill(); aim = null; } return; }
-    const S = skillOf(h, i), T = i > 4 ? { kind: S.aim === 'point' ? 'circle' : 'self' } : K.aim[i] || { kind: 'self' }, bad = A.cancel || h.res < costOf(i), AC = i > 4 ? S.color : K.aimColor || K.color, col = A.cancel ? '#5a6068' : bad ? '#9a8f86' : AC, F = G.fx, rad = S.radius || 1;
+    const S = skillOf(h, i), T = i > 4 ? { kind: S.aim === 'point' ? 'circle' : S.aim === 'dir' ? 'line' : 'self', w: (S.radius || 1) * 2 } : K.aim[i] || { kind: 'self' }, bad = A.cancel || h.res < costOf(i), AC = i > 4 ? S.color : K.aimColor || K.color, col = A.cancel ? '#5a6068' : bad ? '#9a8f86' : AC, F = G.fx, rad = S.radius || 1;
     if (!aim || aim.i !== i) {
       if (aim) for (const d of aim.d) d.kill(); const R = F.decal('range', h.x, h.z, { size: S.range, color: AC, intensity: .8 }), d = [R]; let m = null, m2 = null;
       if (T.kind === 'line') { m = F.decal('aimLine', h.x, h.z, { w: T.w, h: S.range, yaw: A.yaw, size: S.range, color: AC, intensity: 1.5 }); if (T.spot) m2 = F.decal('aimCircle', h.x, h.z, { size: T.spot, color: AC, intensity: 1.5 }); }
@@ -176,7 +176,7 @@ export function createHero(cls, save = {}) {
     if (h.dodgeN < h.dodgeMax && (h.dodgeCd -= dt) <= 0) { h.dodgeN++; h.dodgeCd = h.dodgeN < h.dodgeMax ? DODGE.recharge : 0; } else if (h.dodgeN >= h.dodgeMax) h.dodgeCd = 0;
     if (h.inv > 0) h.inv = Math.max(0, h.inv - dt); if (h.dodgeAge < 99) h.dodgeAge += dt; if (h.slowT > 0) h.slowT = Math.max(0, h.slowT - dt); if (h.comboT > 0 && (h.comboT -= dt) <= 0) { h.comboT = 0; h.combo = 0; }
     if (h.stealth > 0 && (h.stealth -= dt) <= 0) { h.stealth = 0; G.fx.burst('shadowPuff', h.x, 1, h.z, { color: K.color, scale: .5 }); } if (h.shieldT > 0 && (h.shieldT -= dt) <= 0) { h.shieldT = 0; h.shield = 0; }
-    const b = h.buff; if (b.insight > 0) b.insight = Math.max(0, b.insight - dt); if (b.iron > 0) b.iron = Math.max(0, b.iron - dt); h.dr = b.iron > 0 ? .4 : 0; if (h.fightT > 0) h.fightT -= dt; if (atkT > 0 && (atkT -= dt) <= 0) atkI = 0; if (denyT > 0) denyT -= dt; if (h.potionCd > 0) h.potionCd = Math.max(0, h.potionCd - dt);
+    const b = h.buff; if (b.insight > 0) b.insight = Math.max(0, b.insight - dt); if (b.iron > 0) b.iron = Math.max(0, b.iron - dt); h.dr = 1 - (b.iron > 0 ? .6 : 1) * (h.ward > 0 ? .75 : 1); if (h.ward > 0) h.ward -= dt; if ((h.pastT = (h.pastT || 0) - dt) <= 0) { h.pastT = .1; const p = h.past; p.push({ x: h.x, z: h.z, hp: h.hp }); if (p.length > 30) p.shift(); } if (h.fightT > 0) h.fightT -= dt; if (atkT > 0 && (atkT -= dt) <= 0) atkI = 0; if (denyT > 0) denyT -= dt; if (h.potionCd > 0) h.potionCd = Math.max(0, h.potionCd - dt);
     if (!h.dead) { if (potT > 0) { potT -= dt; healHero(potN * dt, true); if (Math.random() < dt * 14) puff('glow', h.x + rand(-.4, .4), rand(.1, .8), h.z + rand(-.4, .4), 0, 1.7, 0, .6, .13, .02, '#ff6a78', 4, 0, 0); } if (C.resRegen > 0 || h.fightT <= 0) h.res = clamp(h.res + C.resRegen * dt, 0, h.maxRes); }
     if (zoomT > 0 && (zoomT -= dt) <= 0) h.camZoom = 1; for (let i = trails.length - 1; i >= 0; i--) if ((trails[i].t -= dt) <= 0) { trails[i].h.stop(); trails.splice(i, 1); }
   }
@@ -234,13 +234,13 @@ export function createHero(cls, save = {}) {
   /** 특성·장비가 바뀐 뒤 능력치 다시 계산. 체력은 비율을 지키되 줄지는 않게 */
   h.refresh = () => {
     const old = h.stats?.maxHp; calcStats(h); h.xpNeed = SCALE.need(h.level); if (!old) h.hp = h.stats.maxHp; else if (!h.dead) h.hp = clamp(Math.round(h.hp * h.stats.maxHp / old), 1, h.stats.maxHp);
-    h.maxRes = C.resMax; h.res = clamp(h.res, 0, h.maxRes); const m = K.charges(h); for (let i = 5; i < 7; i++) m[i] = skillOf(h, i) ? 1 : 0; for (let i = 0; i < 7; i++) { h.cdMax[i] = i ? (i > 4 ? skillOf(h, i)?.cd || 0 : K.cdOf(h, i)) * (1 - h.stats.cdr) : 0; h.cds[i] = Math.min(h.cds[i], h.cdMax[i]); if (m[i] > h.chargeMax[i]) h.charges[i] += m[i] - h.chargeMax[i]; h.chargeMax[i] = m[i]; h.charges[i] = clamp(h.charges[i], 0, m[i]); }
+    h.maxRes = C.resMax; h.res = clamp(h.res, 0, h.maxRes); const m = K.charges(h); for (let i = 5; i < 7; i++) m[i] = skillOf(h, i) ? 1 : 0; for (let i = 0; i < 7; i++) { h.cdMax[i] = i ? (i > 4 ? (skillOf(h, i)?.cd || 0) * (1 - (h.boons?.soulCd || 0)) : K.cdOf(h, i)) * (1 - h.stats.cdr) : 0; h.cds[i] = Math.min(h.cds[i], h.cdMax[i]); if (m[i] > h.chargeMax[i]) h.charges[i] += m[i] - h.chargeMax[i]; h.chargeMax[i] = m[i]; h.charges[i] = clamp(h.charges[i], 0, m[i]); }
     h.taint = taintOf(h); h.potionMax = 4; const n = h.tal('dodge3') ? 3 : DODGE.charges; if (n > h.dodgeMax) h.dodgeN += n - h.dodgeMax; h.dodgeMax = n; h.dodgeN = clamp(h.dodgeN, 0, n); glow();
   };
   /** 진행 중인 모든 것을 지운다 */
   function reset() {
     h.finish(true); h.stopTrail(); const E = h.ents; h.ents = []; for (const e of E) { try { e.end?.(); } catch { /* 이미 지워진 이펙트 */ } } if (aim) { for (const d of aim.d) d.kill(); aim = null; } mark?.kill(); mark = markF = null; low?.stop(); low = null;
-    buf = null; dodgeBuf = atkBuf = atkT = chaseT = potT = zoomT = denyT = 0; atkI = 0; h.held.fill(false); h.target = h.chase = h.look = h.focus = null; h.y = h.vx = h.vz = h.kx = h.kz = 0; h.stealth = h.slowT = h.lock = h.dr = h.fightT = 0; h.dodgeAge = 99; h.perfectUsed = true; h.camZoom = 1; h.shieldT = 0; h.combo = h.comboT = h.comboT5 = h.comboSlot = 0; h.buff.iron = 0; skullT = 3; K.reset?.(h); h.rig?.stop(); if (h.rig && alpha !== 1) h.rig.alpha(1); alpha = 1; G.lure = null;
+    buf = null; dodgeBuf = atkBuf = atkT = chaseT = potT = zoomT = denyT = 0; atkI = 0; h.held.fill(false); h.target = h.chase = h.look = h.focus = null; h.y = h.vx = h.vz = h.kx = h.kz = 0; h.stealth = h.slowT = h.lock = h.dr = h.fightT = 0; h.dodgeAge = 99; h.perfectUsed = true; h.camZoom = 1; h.shieldT = 0; h.combo = h.comboT = h.comboT5 = h.comboSlot = h.ward = 0; h.past.length = 0; h.buff.iron = 0; skullT = 3; K.reset?.(h); h.rig?.stop(); if (h.rig && alpha !== 1) h.rig.alpha(1); alpha = 1; G.lure = null;
   }
   h.place = (x, z, yaw = 0) => { reset(); h.x = prevX = x; h.z = prevZ = z; h.yaw = yaw; h.inv = .8; h.rig.update(0, h); };
   h.revive = () => { reset(); if (h.died || h.dead || h.rig.deadT > 0) makeRig(); h.died = h.dead = false; h.hp = h.stats.maxHp; h.shield = 0; h.res = C.resStart; h.cds.fill(0); for (let i = 0; i < 7; i++) h.charges[i] = h.chargeMax[i]; h.dodgeN = h.dodgeMax; h.dodgeCd = 0; h.buff.insight = 0; h.inv = 1.2; };

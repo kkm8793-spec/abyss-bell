@@ -207,9 +207,11 @@ export const AFFIXES = {
   fire: { name: '불길', color: '#ff6a1f', desc: '지나간 자리에 불을 남긴다' }, frost: { name: '서리', color: '#7fd4ff', desc: '맞으면 느려진다' }, storm: { name: '뇌전', color: '#c9a0ff', desc: '번개를 튀긴다' },
   swift: { name: '신속', color: '#ffe27a', desc: '빠르다' }, ward: { name: '수호', color: '#9dffb0', desc: '보호막을 두른다' }, vamp: { name: '흡혈', color: '#ff4468', desc: '때리면 회복한다' },
 };
-export const SCALE = { hp: l => 1.75 * 1.19 ** (l - 1), dmg: l => 1.6 * 1.115 ** (l - 1), xp: l => 1.16 ** (l - 1), need: l => Math.round(85 * 1.3 ** (l - 1)) };
-/** 난이도(0 보통, 1 악몽, 2 지옥): 적 레벨 +10씩 */
-export const DIFFS = [{ name: '보통', lv: 0, loot: 1 }, { name: '악몽', lv: 9, loot: 1.6 }, { name: '지옥', lv: 18, loot: 2.4 }];
+/** 11레벨까지는 가파르게, 그 뒤로는 장비가 자라는 만큼만 */
+const grow = (a, b) => l => a ** Math.min(l - 1, 10) * b ** Math.max(0, l - 11);
+export const SCALE = { hp: l => 1.75 * grow(1.19, 1.1)(l), dmg: l => 1.6 * grow(1.115, 1.06)(l), xp: grow(1.16, 1.1), need: l => Math.round(85 * grow(1.3, 1.16)(l)) };
+/** 난이도(0 보통, 1 악몽, 2 지옥): 적 레벨 +20씩 */
+export const DIFFS = [{ name: '보통', lv: 0, loot: 1 }, { name: '악몽', lv: 20, loot: 1.6 }, { name: '지옥', lv: 40, loot: 2.4 }];
 
 // ── 지역 ── ch 장, mid 중간 보스(잡아야 문이 열린다), boss 끝 방의 보스, arena 원형 보스 방 하나짜리
 export const AREAS = {
@@ -254,7 +256,7 @@ export const SOULS = {
   lamp: { name: '꺼지지 않는 등불', from: '야경꾼 도로테', icon: 'soul_lamp', color: '#ffc45a', aim: 'point', range: 7, radius: 1.2, cd: 16, mul: .9, taint: 0, desc: '조준한 곳에 등불을 세운다. 7초 동안 가까운 적에게 불덩이를 쏜다.', passive: '스킬 피해 +6%' },
   bather: { name: '끓는 물결', from: '때밀이 구스타프', icon: 'soul_bather', color: '#7fd8e8', aim: 'dir', range: 10, radius: 2, cd: 10, mul: 2.6, taint: 0, desc: '조준한 쪽으로 끓는 물결이 밀려가 적을 밀어내고 화상을 입힌다.', passive: '이동 속도 +4%' },
   sleep: { name: '깊은 잠', from: '잠의 군주 누메아', icon: 'soul_sleep', color: '#9a8cff', aim: 'self', range: 7.5, radius: 7.5, cd: 20, mul: 1, taint: 0, desc: '주변의 적을 3초 동안 재운다. 잠든 적이 처음 맞는 공격은 피해가 250% 더 들어간다.', passive: '재사용 대기시간 -4%' },
-  warden: { name: '되돌린 문', from: '문지기', icon: 'soul_warden', color: '#e6dcc0', aim: 'self', range: 4, radius: 4, cd: 18, mul: 3, taint: 0, desc: '3초 전에 있던 자리와 그때의 체력으로 돌아간다. 떠난 자리와 돌아온 자리가 함께 터진다.', passive: '최대 체력 +6%' },
+  warden: { name: '되돌린 문', from: '문지기', icon: 'soul_warden', color: '#e6dcc0', aim: 'self', range: 4, radius: 4, cd: 18, mul: 3, taint: 0, desc: '3초 전에 있던 자리로 돌아간다. 그때 체력이 더 많았다면 되찾는다. 떠난 자리와 돌아온 자리가 함께 터진다.', passive: '최대 체력 +6%' },
   echo: { name: '거인의 걸음', from: '기억 속의 모르반', icon: 'soul_echo', color: '#ff9a5a', aim: 'dir', range: 11, radius: 2.4, cd: 13, mul: 1.9, taint: 0, desc: '거인의 망치가 조준한 쪽으로 세 번 내려찍으며 나아간다. 맞은 적은 잠깐 기절한다.', passive: '피해 +6%' },
 };
 /** 이어 쓰면 터지는 조합. need의 앞 스킬을 쓴 뒤 4초 안에 뒤 스킬 */
@@ -268,3 +270,5 @@ export const COMBOS = [
   { need: ['prior', 'echo'], name: '쇠사슬 망치', desc: '사슬이 적을 때리는 동안 내려찍으면 망치의 피해가 80% 커진다.' },
   { need: ['warden', 'bather'], name: '두 번째 물결', desc: '되돌아온 직후의 물결은 피해가 80% 커진다.' },
 ];
+import { NPC as WHO } from './story.js';
+for (const k in FOES) if (FOES[k].boss) WHO[k] ??= FOES[k].name; // 말하는 이 이름

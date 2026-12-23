@@ -3,7 +3,7 @@
 import { G, clamp, rand, yawTo } from './core.js';
 import { CLASSES, COMBOS, SOULS } from './data.js';
 import { addStatus, foesIn, healHero } from './combat.js';
-import { bestSpot, flashLight, halo, landing, later, live, puff, smash, snd, strike } from './player-common.js';
+import { bestSpot, flashLight, halo, landing, later, live, pickFoe, puff, shoot, smash, snd, strike } from './player-common.js';
 
 const IDS = Object.keys(SOULS), WINDOW = 4;
 export const soulOf = (h, id) => h?.souls?.[id] || 0;
@@ -27,16 +27,63 @@ export function absorb(h, id) { h.souls[id] = Math.min(3, soulOf(h, id) + 1); co
 const CAST = { knight: ['atk3', 'atk3'], mage: ['castUp', 'nova'], rogue: ['throw', 'channel'], gunner: ['plant', 'plant'], witch: ['raise', 'raise'], lancer: ['atk4', 'spin'] }, SPOT = { x: 0, z: 0 };
 /** 조합이 이어지는가. 이어지면 그 조합 */
 const comboFor = (h, id) => h.comboT5 > 0 && COMBOS.find(c => c.need[1] === id && c.need[0] === h.comboBy) || null;
-function link(h, id, x, z) { const c = COMBOS.find(c => c.need[0] === id && h.equip.includes(c.need[1])); if (!c) return; h.comboT5 = WINDOW; h.comboBy = id; h.comboAt = { x, z }; h.comboSlot = 5 + h.equip.indexOf(c.need[1]); }
+function link(h, id, x, z) { const c = COMBOS.find(c => c.need[0] === id && h.equip.includes(c.need[1])); if (c && h.cds[5 + h.equip.indexOf(c.need[1])] > WINDOW) return; if (!c) return; h.comboT5 = WINDOW; h.comboBy = id; h.comboAt = { x, z }; h.comboSlot = 5 + h.equip.indexOf(c.need[1]); }
+const at2 = (h, S, aim, far = 4) => { if (aim) { const d = S.range * clamp(aim.k ?? 1, 0, 1); return landing(h, h.x + Math.sin(aim.yaw) * d, h.z + Math.cos(aim.yaw) * d); } return bestSpot(h, S.range, S.radius, SPOT) ? SPOT : landing(h, h.x + Math.sin(h.yaw) * far, h.z + Math.cos(h.yaw) * far); };
+const yawOf = (h, S, aim) => { if (aim) return aim.yaw; const f = pickFoe(h, S.range + 1); return f ? yawTo(h.x, h.z, f.x, f.z) : h.yaw; };
+/** 제자리·한 점·방향 스킬의 몸짓 */
+function pose(h, clip, yaw, dur = .5, move = 0) { h.start({ id: 'soul', clip, dur, move, turn: yaw, cancelDodge: .12, cancelSkill: .3, cancelAtk: .36, cancelMove: .32 }); }
 export function castSoul(h, i, aim) {
-  const id = h.equip[i - 5], S = SOULS[id], c = comboFor(h, id); if (!S) return; const [far, self] = CAST[h.cls];
-  if (id === 'digger') {
-    const p = aim ? landing(h, h.x + Math.sin(aim.yaw) * S.range * clamp(aim.k ?? 1, 0, 1), h.z + Math.cos(aim.yaw) * S.range * clamp(aim.k ?? 1, 0, 1)) : bestSpot(h, S.range, S.radius, SPOT) ? SPOT : landing(h, h.x + Math.sin(h.yaw) * 4, h.z + Math.cos(h.yaw) * 4), x = p.x, z = p.z, yaw = Math.hypot(x - h.x, z - h.z) > .3 ? yawTo(h.x, h.z, x, z) : h.yaw;
-    h.start({ id: 'soul', clip: far, dur: .5, move: 0, turn: yaw, cancelDodge: .12, cancelSkill: .3, cancelAtk: .36, cancelMove: .32 }); G.fx.decal('rune', x, z, { size: S.radius, color: S.color, life: .8, intensity: .7 }); snd('dig', x, z, 1, .7); later(h, .2, () => grasp(h, S, power(soulOf(h, id)), x, z));
-  } else {
-    h.start({ id: 'soul', clip: self, dur: .55, move: .5, cancelDodge: .1, cancelSkill: .3, cancelAtk: .4, cancelMove: .4 }); const at = c ? h.comboAt : null, n = power(soulOf(h, id)) * (c ? 1.8 : 1);
-    if (c) { h.comboT5 = h.comboSlot = 0; G.ui?.number(at.x, 3, at.z, c.name, 'crit', '#ffb27a'); G.hitstop(.06); G.demon?.rise('ult'); G.emit('combo', c); } for (let k = 0; k < 3; k++) later(h, .12 + k * .42, () => beat(h, S, n, k, at));
-  }
+  const id = h.equip[i - 5], S = SOULS[id]; if (!S) return; const c = comboFor(h, id), at = c ? h.comboAt : null, n = power(soulOf(h, id)) * (c ? 1.8 : 1) * (1 + (h.boons?.soul || 0));
+  if (c) { h.comboT5 = h.comboSlot = 0; const p = at || h; G.ui?.number(p.x, 3, p.z, c.name, 'crit', S.color); G.hitstop(.06); G.demon?.rise('ult'); G.emit('combo', c); }
+  CASTS[id](h, S, n, aim, at, CAST[h.cls]);
+}
+const CASTS = {
+  digger(h, S, n, aim, at, [far]) { const p = at2(h, S, aim), x = p.x, z = p.z; pose(h, far, Math.hypot(x - h.x, z - h.z) > .3 ? yawTo(h.x, h.z, x, z) : h.yaw); G.fx.decal('rune', x, z, { size: S.radius, color: S.color, life: .8, intensity: .7 }); snd('dig', x, z, 1, .7); later(h, .2, () => grasp(h, S, n, x, z)); },
+  ringer(h, S, n, aim, at, [, self]) { pose(h, self, h.yaw, .55, .5); for (let k = 0; k < 3; k++) later(h, .12 + k * .42, () => beat(h, S, n, k, at)); },
+  // 쇠고리 셋이 몸 둘레를 돈다
+  prior(h, S, n, aim, at, [, self]) {
+    pose(h, self, h.yaw, .45, .6); snd('clang', h.x, h.z, .9, .8); h.ward = 5; const R = 2.3, P = [0, 1, 2].map(() => G.fx.prop('chain', { color: S.color, scale: 1.5 })), seen = new Map(); let t = 0, tick = 0;
+    h.add({ up(dt) {
+      t += dt; const r = R * Math.min(1, t / .25) * clamp((5 - t) / .3, 0, 1); for (let i = 0; i < 3; i++) { const a = t * 4.6 + i * 2.094, x = h.x + Math.sin(a) * r, z = h.z + Math.cos(a) * r; const b = a - .55; P[i]?.span ? P[i].span(h.x + Math.sin(b) * r, .95, h.z + Math.cos(b) * r, x, 1.05, z) : P[i]?.set(x, 1, z, a); if (Math.random() < dt * 40) puff('streak', x, 1, z, Math.cos(a) * 3, .3, -Math.sin(a) * 3, .22, .08, 0, S.color, 3, 0, 1, 1, 1.6); }
+      if ((tick -= dt) <= 0) { tick = .12; const F = foesIn(h.x, h.z, S.radius).filter(f => live(f) && (seen.get(f) || 0) < t); for (const f of F) seen.set(f, t + .55); if (F.length) { strike(h, F, { mul: S.mul * n, element: 'phys', skill: true, noProc: true, sneak: true, knock: 2.5, sound: 'clang', vol: .45, stop: .012, shake: .08, fx: 'spark', fxScale: .8, color: S.color }); link(h, 'prior', h.x, h.z); } smash(h.x, h.z, S.radius * .8); }
+      return t >= 5 || h.dead;
+    }, end() { for (const p of P) p?.kill(); h.ward = 0; } });
+  },
+  // 항아리를 던져 독 웅덩이
+  embalm(h, S, n, aim, at, [far]) {
+    const p = at || at2(h, S, aim), x = p.x, z = p.z, x0 = h.x, z0 = h.z, b = G.fx.prop('bomb', { color: S.color, scale: 1.4 }); pose(h, far, Math.hypot(x - x0, z - z0) > .3 ? yawTo(x0, z0, x, z) : h.yaw); snd('swing2', x0, z0, .7, .8); let t = 0;
+    h.add({ up(dt) { t += dt; const k = Math.min(1, t / .42); b?.set(x0 + (x - x0) * k, 1.4 + Math.sin(k * Math.PI) * 2.6 - k * 1.2, z0 + (z - z0) * k, t * 9, t * 7); if (k < 1) return false; pool(h, S, n, x, z); return true; }, end() { b?.kill(); } });
+  },
+  // 등불을 세운다
+  lamp(h, S, n, aim, at, [far]) {
+    const p = at || at2(h, S, aim, 3), x = p.x, z = p.z, c = S.color; pose(h, far, Math.hypot(x - h.x, z - h.z) > .3 ? yawTo(h.x, h.z, x, z) : h.yaw); snd('fire', x, z, .8); if (at) { G.fx.burst('explosion', x, .6, z, { color: '#c8e05a', scale: 1.5 }); smash(x, z, 4); snd('boom', x, z, .9); G.shake(.5); strike(h, foesIn(x, z, 4), { mul: 2 * n, element: 'fire', skill: true, noProc: true, sneak: true, ox: x, oz: z, knock: 6, sound: 'hitHeavy' }); }
+    const orb = G.fx.prop('orb', { color: c, scale: 1.1 }), ring = G.fx.decal('ring', x, z, { size: 1.4, color: c, life: .6 }); void ring; const glow = G.fx.decal('rune', x, z, { size: 1.3, color: c, life: 7, intensity: .8 }), li = G.fx.light(x, 2, z, { color: c, intensity: 16, dist: 9, life: 7 }); let t = 0, cd = .25;
+    h.add({ up(dt) { t += dt; orb?.set(x, 1.7 + Math.sin(t * 2.4) * .08, z, t); if (Math.random() < dt * 14) puff('flame', x + rand(-.1, .1), 1.8, z + rand(-.1, .1), 0, 1.2, 0, .4, .3, .05, c, 2.4, 0, 1); if ((cd -= dt) <= 0) { let f = null, bd = 8.5; for (const g of G.foes) { if (!live(g)) continue; const d = Math.hypot(g.x - x, g.z - z); if (d < bd && (!G.level || G.level.los(x, z, g.x, g.z))) { bd = d; f = g; } } cd = f ? .5 : .15; if (f) { snd('boltFire', x, z, .5, 1.15); shoot(h, { x, z, y: 1.7, yaw: yawTo(x, z, f.x, f.z), speed: 13, range: 10, r: .35, prop: 'firebolt', propOpt: { color: c }, homing: 3, seekR: 9, target: f, onHit: g => { strike(h, [g], { mul: S.mul * n, element: 'fire', skill: true, noProc: true, sneak: true, knock: 1.5, sound: null, fx: 'fireImpact', fxScale: .45, color: c }); addStatus(g, 'burn', 2, { dps: h.stats.atk * .2 }); return true; }, trail: (px, py, pz) => puff('flame', px, py, pz, 0, .4, 0, .3, .35, .05, c, 2, 0, 1) }); } } return t >= 7; }, end() { orb?.kill(); glow?.kill?.(); li?.kill?.(); } });
+  },
+  // 끓는 물결
+  bather(h, S, n, aim, at, [, self]) {
+    const yaw = yawOf(h, S, aim), s = Math.sin(yaw), c = Math.cos(yaw), hit = new Set(), P = [-1.25, 0, 1.25].map(o => [o, G.fx.prop('wave', { color: S.color, scale: 1.25 })]); pose(h, self, yaw); snd('nova', h.x, h.z, .9, .8); const x0 = h.x, z0 = h.z; let d = .8, any = false;
+    h.add({ up(dt) { const step = 15 * dt; d += step; const x = x0 + s * d, z = z0 + c * d; if (d > S.range || G.level?.blocked(x, z, .2)) return true; for (const [o, p] of P) p?.set(x + c * o, .7, z - s * o, yaw); for (let i = 0; i < 3; i++) { const o = rand(-2, 2); puff(i ? 'smoke' : 'drop', x + c * o, rand(.2, 1), z - s * o, s * 3, rand(1, 2.4), c * 3, .6, .35, .9, i ? '#bfe6ee' : S.color, i ? .9 : 2.5, i ? 0 : 6, 1, i ? 0 : 1); }
+      smash(x, z, 1.6); const F = G.foes.filter(f => live(f) && !hit.has(f) && Math.abs((f.x - x) * s + (f.z - z) * c) < 1 + f.r && Math.abs((f.x - x) * c - (f.z - z) * s) < S.radius + f.r); if (F.length) { for (const f of F) hit.add(f); strike(h, F, { mul: S.mul * n, element: 'ice', skill: true, noProc: true, sneak: true, dirX: s, dirZ: c, knock: 9, stagger: .35, sound: 'hitHeavy', vol: .7, stop: .03, shake: .2, fx: 'spark', color: S.color, each: f => addStatus(f, 'burn', 3, { dps: h.stats.atk * .5 }) }); if (!any) { any = true; link(h, 'bather', x, z); } } return false; }, end() { for (const [, p] of P) p?.kill(); } });
+  },
+  // 재운다
+  sleep(h, S, n, aim, at, [, self]) {
+    pose(h, self, h.yaw, .55, .3); const x = h.x, z = h.z; snd('whisper', x, z, 1, .7); snd('freeze', x, z, .5, .6); G.fx.decal('rune', x, z, { size: S.radius, color: S.color, life: 1.2, intensity: .8 }); for (let i = 0; i < 3; i++) later(h, .1 + i * .14, () => { G.fx.decal('ring', x, z, { size: S.radius, color: S.color, life: .9, intensity: 1.3 }); halo('feather', 14, x, 1.2, z, 2 + i * 1.5, 1.2, 1.6, .16, .05, '#d8d0ff', 1.6, .3, 1); });
+    later(h, .3, () => { const F = foesIn(x, z, S.radius).filter(live); strike(h, F, { mul: S.mul * n, element: 'shadow', skill: true, noProc: true, sneak: true, sound: null, fx: 'arcane', fxScale: .4, color: S.color }); for (const f of F) if (live(f)) { addStatus(f, 'stun', 3); addStatus(f, 'asleep', 3); G.ui?.number(f.x, (f.h || 1.8) + .5, f.z, '쿨쿨', 'info', '#cfc6ff'); } if (F.length) link(h, 'sleep', x, z); });
+  },
+  // 3초 전으로
+  warden(h, S, n, aim, at, [, self]) {
+    const old = h.past[0] || h, x0 = h.x, z0 = h.z, p = landing(h, old.x, old.z), x = p.x, z = p.z, gate = (gx, gz) => { G.fx.burst('arcane', gx, 1, gz, { color: S.color, scale: 1.2 }); G.fx.shock(gx, 1, gz, { radius: S.radius, strength: .5, life: .4 }); G.fx.decal('ring', gx, gz, { size: S.radius, color: S.color, life: .5, intensity: 2 }); G.fx.beam(gx, gz, { color: S.color, height: 6, width: .9, life: .5 }); flashLight(gx, 1.5, gz, S.color, 26, 9, .4); smash(gx, gz, S.radius); strike(h, foesIn(gx, gz, S.radius), { mul: S.mul * n, element: 'light', skill: true, noProc: true, sneak: true, ox: gx, oz: gz, knock: 7, sound: 'hitHeavy', stop: .04, shake: .25, fx: 'lightHit', color: S.color }); };
+    h.rig.afterimage(S.color, .8); snd('gate', x0, z0, .8, 1.4); snd('blink', x, z, .9, .8); h.inv = Math.max(h.inv, .45); h.setPos(x, z); if (old.hp > h.hp) healHero(old.hp - h.hp); gate(x0, z0); pose(h, self, h.yaw, .4, .4); later(h, .12, () => gate(h.x, h.z)); h.past.length = 0; link(h, 'warden', x, z);
+  },
+  // 거인의 망치가 세 번
+  echo(h, S, n, aim, at, [far]) {
+    const yaw = yawOf(h, S, aim), s = Math.sin(yaw), c = Math.cos(yaw), x0 = h.x, z0 = h.z; pose(h, far, yaw, .55); for (let k = 0; k < 3; k++) later(h, .16 + k * .26, () => { const d = 2.4 + k * 3.5, x = x0 + s * d, z = z0 + c * d; if (G.level && !G.level.los(x0, z0, x, z)) return; const R = S.radius + k * .25; G.fx.burst('slam', x, .05, z, { scale: 1.2 + k * .25 }); G.fx.decal('crack', x, z, { size: R, color: S.color, life: 2.5 }); G.fx.decal('ring', x, z, { size: R * 1.15, color: S.color, life: .4, intensity: 2 }); G.fx.shock(x, .6, z, { radius: R * 1.4, strength: .4, life: .35 }); G.fx.beam(x, z, { color: S.color, height: 7, width: .7, life: .22 }); flashLight(x, 1.4, z, S.color, 24, 9, .3); snd('slam', x, z, 1, .95 - k * .1); G.shake(.35 + k * .12); G.input?.vibrate?.(25); smash(x, z, R); strike(h, foesIn(x, z, R), { mul: S.mul * n * (1 + k * .15), element: 'phys', skill: true, noProc: true, sneak: true, ox: x, oz: z, knock: 5, stagger: .5, sound: 'hitHeavy', stop: .045, fx: 'dust', each: f => addStatus(f, 'stun', .7) }); });
+  },
+};
+function pool(h, S, n, x, z) {
+  const R = S.radius, c = S.color; smash(x, z, R); snd('shatter', x, z, .7, .8); snd('burst', x, z, .6, .8); G.fx.burst('smokeCloud', x, .3, z, { color: c, scale: .5 }); G.fx.decal('ring', x, z, { size: R, color: c, life: .5, intensity: 2 }); const D = [G.fx.decal('smoke', x, z, { size: R * 1.1, color: c, life: 5.2, intensity: .9 }), G.fx.decal('rune', x, z, { size: R, color: c, life: 5.2, intensity: .55 })]; let t = 0, tick = 0;
+  h.add({ up(dt) { t += dt; if (Math.random() < dt * 26) { const a = rand(6.28), r = Math.sqrt(Math.random()) * R; puff('glow', x + Math.sin(a) * r, .1, z + Math.cos(a) * r, 0, rand(.6, 1.6), 0, .7, .12, .03, c, 3, 0, 0); } if ((tick -= dt) <= 0) { tick = .5; const F = foesIn(x, z, R).filter(live); if (F.length) { strike(h, F, { mul: S.mul * n, element: 'shadow', skill: true, noProc: true, sneak: true, sound: null, color: c }); for (const f of F) { addStatus(f, 'hunted', .8); addStatus(f, 'poison', 2, { dps: h.stats.atk * .25 }); } if (t < 4.5) link(h, 'embalm', x, z); } } return t >= 5; }, end() { for (const d of D) d?.kill?.(); } });
 }
 
 // ── 무덤의 손아귀: 끌어모으고 붙잡는다 ──
