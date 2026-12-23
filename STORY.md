@@ -1,3 +1,5 @@
+> 흡수·장착·대본 구조는 **SOULS.md**가 우선이다. 아래에서 삼키기/태우기를 고르는 부분(devour, PACTS, h.pacts, ashburn, swallow의 kind)은 없어졌다.
+
 # 악마를 삼킨 자 — 이야기 개편 규약
 
 ## 한 줄

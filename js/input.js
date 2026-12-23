@@ -1,6 +1,7 @@
 // 입력: 떠다니는 조이스틱, 끌어서 조준하는 스킬 버튼, 키보드·마우스. 결과는 전부 월드 방향으로 바꿔 내보낸다.
 import { G, clamp } from './core.js';
 import { CLASSES } from './data.js';
+import { skillOf } from './pact.js';
 import { getControls, layout, setDevice } from './ui-controls.js';
 import { settings } from './ui-settings.js';
 
@@ -13,7 +14,7 @@ export function createInput(canvas) {
   const C = getControls(), host = document.getElementById('ui') || canvas?.parentNode || document.body; if (!C.el.isConnected) host.prepend(C.el);
   const ptr = new Map(), keys = new Set(), aim = { slot: 0, yaw: 0, k: 0, cancel: false }, tmp = { x: 0, z: 0 }, mouse = { x: innerWidth / 2, y: innerHeight / 3, on: false };
   let enabled = true, stick = null, mAttack = false, atk = null, latch = false, latchYaw = null, seen = true, lastTouch = -1e9, wantLand = innerWidth > innerHeight;
-  const cls = () => G.hero?.cls || C.cls || 'knight', skill = i => CLASSES[cls()].skills[i], live = () => enabled && !G.ui?.blocking;
+  const cls = () => G.hero?.cls || C.cls || 'knight', skill = i => i > 4 ? skillOf(G.hero || {}, i) : CLASSES[cls()].skills[i], live = () => enabled && !G.ui?.blocking;
   const push = o => { if (input.queue.length < 24) input.queue.push(o); };
 
   const input = {
@@ -46,7 +47,7 @@ export function createInput(canvas) {
     if (r === 'attack') { atk = p; p.yaw = null; seen = false; }
     else if (r === 'dodge') { push({ type: 'dodge' }); input.vibrate(8); } else if (r === 'potion') { push({ type: 'potion' }); input.vibrate(12); } else if (r === 'use') { push({ type: 'use' }); input.vibrate(12); }
     else if (i) {
-      const s = skill(i); if (s.hold) { p.hold = true; push({ type: 'down', slot: i }); input.vibrate(10); }
+      const s = skill(i); if (!s) { p.fired = true; return; } if (s.hold) { p.hold = true; push({ type: 'down', slot: i }); input.vibrate(10); }
       else if (s.aim === 'self' && !s.ult) { p.fired = true; push({ type: 'skill', slot: i, aim: null }); input.vibrate(10); } // 조준할 것이 없는 스킬은 누르는 순간 나간다
     }
   }
@@ -62,7 +63,7 @@ export function createInput(canvas) {
   }
   function showPad(p, dx, dy, d) {
     if (p.role === 'attack' && input.aiming) return; // 스킬 조준이 우선
-    if (!p.pad) { for (const q of ptr.values()) q.pad = null; const r = btnOf(p.role).getBoundingClientRect(); p.pad = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; C.pad.classList.add('on'); C.pad.classList.remove('no'); C.pad.style.setProperty('--r', C.aimR + 'px'); place(C.pad, p.pad.x, p.pad.y); }
+    if (!p.pad) { for (const q of ptr.values()) q.pad = null; const r = btnOf(p.role).getBoundingClientRect(); p.pad = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; C.pad.classList.add('on'); C.pad.classList.remove('no'); C.pad.style.setProperty('--r', C.aimR + 'px'); const q = slotOf(p.role), S = q > 4 && skill(q); S ? C.pad.style.setProperty('--ac', S.color) : C.pad.style.removeProperty('--ac'); place(C.pad, p.pad.x, p.pad.y); }
     const k = Math.min(1, C.aimR / d), l = d * k; place(C.dot, dx * k, dy * k); C.needle.style.transform = `rotate(${Math.atan2(dy, dx).toFixed(3)}rad) scaleX(${(l / 100).toFixed(3)})`;
   }
   function hidePad() { for (const p of ptr.values()) p.pad = null; C.pad.classList.remove('on', 'no'); C.cancel.classList.remove('on', 'hot'); }
@@ -105,13 +106,13 @@ export function createInput(canvas) {
     const h = G.hero; if (h && G.gfx?.ground) { const g = G.gfx.ground(mouse.x, mouse.y, tmp) || tmp, dx = g.x - h.x, dz = g.z - h.z; return { yaw: Math.atan2(dx, dz), k: clamp(Math.hypot(dx, dz) / range, 0, 1) }; }
     const dx = mouse.x - innerWidth / 2, dy = mouse.y - innerHeight / 2; toWorld(dx, dy, tmp); return { yaw: Math.atan2(tmp.x, tmp.z), k: clamp(Math.hypot(dx, dy) / (innerHeight * .4), 0, 1) };
   }
-  const cast = i => { const s = skill(i); if (s.hold) { held.add(i); push({ type: 'down', slot: i }); } else push({ type: 'skill', slot: i, aim: mouse.on ? mouseAim(s.range) : null }); btnOf('s' + i).classList.add('down'); };
-  const uncast = i => { btnOf('s' + i).classList.remove('down'); if (held.delete(i)) push({ type: 'up', slot: i }); }, held = new Set();
+  const cast = i => { const s = skill(i); if (!s) return; if (s.hold) { held.add(i); push({ type: 'down', slot: i }); } else push({ type: 'skill', slot: i, aim: mouse.on ? mouseAim(s.range) : null }); btnOf('s' + i)?.classList.add('down'); };
+  const uncast = i => { btnOf('s' + i)?.classList.remove('down'); if (held.delete(i)) push({ type: 'up', slot: i }); }, held = new Set();
   C.el.addEventListener('mousedown', e => { if (e.target.dataset.b !== 'pad' || performance.now() - lastTouch < 900) return; e.preventDefault(); moveMouse(e); mouse.on = true; if (!live()) return; if (e.button === 0) { mAttack = true; seen = false; C.b.attack.e.classList.add('down'); } else if (e.button === 2) cast(1); });
   addEventListener('mouseup', e => { if (e.button === 0 && mAttack) { mAttack = false; if (!seen) { latch = true; latchYaw = mouseAim(99).yaw; } C.b.attack.e.classList.remove('down'); } else if (e.button === 2) uncast(1); });
 
   // ── 키보드 ──
-  const MOVE = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] }, SLOT = { Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 4, Numpad1: 1, Numpad2: 2, Numpad3: 3, Numpad4: 4, KeyQ: 1, KeyE: 2, KeyR: 3, KeyF: 4 };
+  const MOVE = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] }, SLOT = { Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 4, Numpad1: 1, Numpad2: 2, Numpad3: 3, Numpad4: 4, KeyQ: 1, KeyE: 2, KeyR: 3, KeyF: 4, Digit5: 5, Digit6: 6, KeyZ: 5, KeyX: 6 };
   function keyMove() { if (stick) return; let x = 0, y = 0; for (const k of keys) if (MOVE[k]) { x += MOVE[k][0]; y += MOVE[k][1]; } x = Math.sign(x); y = Math.sign(y); if ((x || y) && live()) toWorld(x, y, input.move, true); else input.move.x = input.move.z = 0; } // 키는 격자(복도) 방향에 딱 맞게 45°만 돌린다
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; const c = e.code;

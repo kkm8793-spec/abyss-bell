@@ -9,12 +9,13 @@ import { createFloat } from './ui-float.js';
 import { createHud } from './ui-hud.js';
 import { createSheets, snd } from './ui-sheets.js';
 import { createMenus } from './ui-menus.js';
+import { createSouls } from './ui-souls.js';
 import { createStory } from './ui-story.js';
 import { demonOf, voice } from './ui-voice.js';
 import { emitSettings, setSetting, settings } from './ui-settings.js';
 
 export function createUI(root) {
-  skin(); mountTitle(root); const C = getControls(), sheets = createSheets(root), menus = createMenus(sheets), story = createStory(sheets), float = createFloat(); let titleOn = true, ready = false, told = false, hudOn = false, area = false;
+  skin(); mountTitle(root); const C = getControls(), sheets = createSheets(root), power = createSouls(sheets), menus = createMenus(sheets, power.leaf), story = createStory(sheets), float = createFloat(); let titleOn = true, ready = false, told = false, hudOn = false, area = false;
   const may = () => hudOn && !sheets.count && G.input?.enabled !== false && G.mode !== 'load', hud = createHud({ map: () => may() && menus.map(), bag: () => may() && menus.inventory(), set: () => may() && menus.settings() });
   const going = el('div.going', null, el('span', { svg: svg('heart') }), el('p')); root.prepend(float.el, C.el, hud.el); root.append(going); hud.show(false); const wh = el('div.whisper', { 'aria-live': 'polite' }); hud.el.append(wh); let wT = 0;
   addEventListener('keydown', e => {
@@ -36,7 +37,7 @@ export function createUI(root) {
         const menu = () => p.menu.replaceChildren(...(hasSave ? [el('button.plaque.wax', { tap: () => end('continue') }, '이어하기', info ? el('span.t-info', { text: info }) : ''), el('button.t-quiet', { tap: () => { snd('click'); fresh(); } }, '새로 시작')] : [el('button.plaque.wax', { tap: () => end('new') }, '모험 시작하기')])), key = e => { if (e.code === 'Enter' && document.activeElement?.tagName !== 'BUTTON') end(hasSave ? 'continue' : 'new'); }; menu(); addEventListener('keydown', key); p.box.classList.add('ready');
       });
     },
-    classSelect: story.classSelect, dialog: story.dialog, talents: story.talents, devour: story.devour, death: story.death, ending: story.ending,
+    classSelect: story.classSelect, dialog: story.dialog, talents: story.talents, absorb: power.absorb, souls: power.souls, death: story.death, ending: story.ending,
     /** 몸속 악마의 속삭임. 싸움을 멈추지 않는다. 새 말이 오면 앞의 말을 밀어낸다 */
     whisper(text) { if (!text) return; const D = demonOf(), e = el('div.wh', { style: { '--ac': D.color } }, el('span.wh-ic', { svg: svg(D.icon) }), el('p', null, voice(text))); clearTimeout(wT); for (const o of [...wh.children]) { o.classList.add('out'); setTimeout(() => o.remove(), 260); } wh.append(e); wT = setTimeout(() => { e.classList.add('out'); setTimeout(() => e.remove(), 700); }, 3000 + Math.min(1400, text.length * 40)); },
     showHud(on) { hudOn = !!on; if (hudOn && !told) { told = true; emitSettings(); } if (hudOn && titleOn) { titleOn = false; mountTitle(root).box.classList.add('out'); setTimeout(dropTitle, 750); } hud.show(hudOn); if (!on) { float.clear(); clearTimeout(wT); wh.replaceChildren(); } },

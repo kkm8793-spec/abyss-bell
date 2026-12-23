@@ -1,4 +1,4 @@
-// 몸속의 악마: 영웅 뒤에서 솟는 거대한 형상, 보스의 악마를 삼키거나 태우는 연출, 몸에 남는 타락의 흔적.
+// 몸속의 악마: 영웅 뒤에서 솟는 거대한 형상, 보스의 악마를 흡수하는 연출, 몸에 남는 타락의 흔적.
 // 조각은 sculpt/demon.cpp(몸 하나 + 머리 일곱)에서 나온다. 몸과 고른 머리만 읽어 한 메시로 합친다.
 // 그리기: 악마 하나 = 2번(깊이 → 색), 타락 = 최대 2번. 보이지 않을 때는 0번이고, 매 프레임 새로 만드는 것은 없다.
 import * as T from 'three';
@@ -53,8 +53,6 @@ const P = {
   scream: pose({ cp: -.3, np: -.3, hp: -.25, jaw: 1, L: { w: [1.3, 2.75, .0], e: [.6, -.5, -.8], f: [.4, .85, .1], n: [-.4, .1, .9], c: [.1, .7] }, R: { w: [1.5, 2.3, .4], e: [.5, -.9, -.4], f: [.6, .5, .5], n: [-.3, -.5, .8], c: [.2, .8] } }),
   scream2: pose({ cp: -.1, cw: .5, cr: .25, np: -.1, hp: -.35, hr: -.3, jaw: 1.1, L: { w: [1.5, 1.95, .5], e: [.5, -.8, -.5], f: [.5, .1, .8], n: [-.3, -.8, .3], c: [.0, .8] }, R: { w: [1.2, 2.8, .1], e: [.6, -.5, -.8], f: [.2, .9, .2], n: [-.4, -.1, .9], c: [.1, .7] } }),
   claw: pose({ pitch: -.35, cp: -.45, np: .35, hp: .1, jaw: 1.05, L: { w: [.85, 2.55, -.95], e: [1, .1, .1], f: [.15, .5, -.85], n: [-.2, -.85, -.4], c: [.3, .9] }, R: { w: [1.15, 2.1, -1.0], e: [1, .2, .2], f: [.2, -.05, -.95], n: [-.2, -.95, .05], c: [.25, .9] } }),
-  nailed: pose({ cp: -.12, np: -.35, hp: -.3, hr: .12, jaw: .95, L: { w: [1.8, 2.3, .06], e: [0, -1, -.2], f: [.9, .35, .15], n: [0, -.15, 1], c: [.7, .9] } }),
-  nailed2: pose({ cp: .1, cr: .1, np: .25, hp: .2, hr: -.25, jaw: .8, L: { w: [1.8, 2.25, .06], e: [0, -1, -.2], f: [.85, -.4, .25], n: [-.1, .15, 1], c: [1.1, 1] } }),
 };
 // 연출표. keys: [때, 자세], env: [때, 형체, 짙기, 크기, 높이, 불씨]
 const MODES = {
@@ -64,7 +62,6 @@ const MODES = {
   show: { dur: 4, back: .75, keys: [[0, P.coil], [.55, P.loom], [1.25, P.speak], [2.3, P.speak2], [3.3, P.speak], [4, P.settle]], env: [[0, 0, .9, .55, -.5, 2.6], [.5, 1, .9, 1.02, .03, 2.1], [.9, 1, .9, 1, 0, 1.35], [3.35, 1, .88, 1, 0, 1.35], [4, 0, .3, 1.05, .12, 2]] },
   devour: { dur: 2.2, back: .8, keys: [[0, P.coil], [.34, P.loom], [.62, P.reach], [.98, P.reach], [1.08, P.gulp], [1.3, P.gulp], [1.62, P.sated], [2.2, P.settle]], env: [[0, 0, .85, .45, -.8, 2.4], [.3, 1, .88, 1.08, .05, 2], [.95, 1, .88, 1.1, 0, 1.8], [1.1, 1, .92, 1.16, 0, 3.6], [1.6, 1, .8, 1.1, 0, 2.2], [2.2, 0, .3, 1.15, .3, 2.6]] },
   tear: { dur: 99, back: 0, keys: [[0, P.coil], [.3, P.scream], [.6, P.scream2], [.9, P.scream], [1.2, P.claw], [1.6, P.claw], [2.4, P.scream2]], env: [[0, 0, .85, .5, -1.5, 3], [.4, 1, .9, 1.05, .15, 2.2], [.9, 1, .9, 1, .3, 1.7], [99, 1, .9, 1, .3, 1.8]] },
-  nail: { dur: 99, back: 0, keys: [[0, P.coil], [.3, P.scream], [.62, P.scream2], [.86, P.nailed], [1.35, P.nailed2], [1.8, P.nailed], [2.3, P.nailed2], [2.9, P.nailed]], env: [[0, 0, .85, .5, -1.5, 3], [.4, 1, .92, 1.05, .1, 2.2], [.9, 1, .92, 1, .2, 1.8], [99, 1, .92, 1, .2, 2]] },
 };
 
 // ───────────────────────── 셰이더 ─────────────────────────
@@ -214,32 +211,25 @@ export function createDemon() {
     if (a.mode === 'show') { const c = G.camera, H = Math.tan(c.fov * Math.PI / 360), pit = Math.asin(clamp(-c.matrixWorld.elements[9], -1, 1)), top = c.position.y + a.far * Math.tan(pit + Math.atan(H)), w = H * c.aspect * a.far, room = top - heroTop(h), tall = TALL[h.cls] || 3.5; a.fit = clamp(Math.min((top - (h.y || 0) + .42) / tall, w / 1.45), .5, 1.05); a.lift = Math.min(.6, top - .06 - (h.y || 0) - tall * a.fit); const sd = .62 * a.fit * clamp(1.35 - room, 0, 1), ca = Math.atan2(c.position.x - h.x, c.position.z - h.z); a.x += Math.cos(ca) * sd; a.z -= Math.sin(ca) * sd; } else if (a.mode === 'speak') a.lift = .35;
   }
 
-  // ── 삼키기 / 태우기 ──
-  /** 쓰러진 보스의 악마를 삼키거나(eat) 태운다(burn). opt: color, lord. 끝나면 풀리는 약속 */
-  async function swallow(x, z, kind = 'eat', opt = {}) {
+  // ── 흡수 ──
+  /** 쓰러진 보스의 악마를 흡수한다. opt: color, lord. 끝나면 풀리는 약속 */
+  async function swallow(x, z, opt = {}) {
     if (sw) sw.end(); const h = opt.host || G.hero; if (!okHost(h) || !G.scene) return; let load = false; await Promise.race([Promise.all([skin('lord'), skin(h.cls)]).then(() => { load = true; }, () => {}), new Promise(r => setTimeout(r, 4000))]); if (!load || h.dead && h === G.hero) return; if (sw) sw.end();
     return new Promise(ok => {
-      const lord = !!opt.lord, eat = kind !== 'burn', a = actor(1), c = opt.color || (lord ? colorOf('lord') : '#9ed06a'), k = lord ? 1.22 : .95; mine?.stop(); req++; a.setHex(c); a.start(eat ? 'tear' : 'nail', skins.get('lord'), c, k); a.host = h;
-      sw = { t: 0, x, z, y: opt.y || 0, h, eat, lord, c, own: !opt.host, hc: colorOf(h.cls), dur: eat ? 3.35 : 3.15, st: 0, zap: 0, id: 0, end() { if (!sw) return; clearInterval(this.id); sw = null; prey?.stop(); ok(); } };
+      const lord = !!opt.lord, a = actor(1), c = opt.color || (lord ? colorOf('lord') : '#9ed06a'), k = lord ? 1.22 : .95; mine?.stop(); req++; a.setHex(c); a.start('tear', skins.get('lord'), c, k); a.host = h;
+      sw = { t: 0, x, z, y: opt.y || 0, h, lord, c, own: !opt.host, hc: colorOf(h.cls), dur: 3.35, st: 0, zap: 0, id: 0, end() { if (!sw) return; clearInterval(this.id); sw = null; prey?.stop(); ok(); } };
       const me = sw; lastT = performance.now(); me.id = setInterval(() => { if (performance.now() - lastT > 5000) me.end(); }, 1000); /* 게임이 멈춰도 약속은 풀린다 */
-      const f = fx(); snd(eat ? 'devour' : 'ashburn', { x, z }); if (f) { f.decal('crack', x, z, { size: 2.6 * k, color: c, life: 3 }); f.decal('ring', x, z, { size: 5 * k, color: c, life: .7 }); f.shock(x, 1, z, { radius: 7, strength: .9, life: .6 }); f.burst('slam', x, .1, z, { scale: .8 }); f.light(x, 2, z, { color: c, intensity: 50, dist: 10, life: 1.6 }); } G.shake?.(.8);
+      const f = fx(); snd('devour', { x, z }); if (f) { f.decal('crack', x, z, { size: 2.6 * k, color: c, life: 3 }); f.decal('ring', x, z, { size: 5 * k, color: c, life: .7 }); f.shock(x, 1, z, { radius: 7, strength: .9, life: .6 }); f.burst('slam', x, .1, z, { scale: .8 }); f.light(x, 2, z, { color: c, intensity: 50, dist: 10, life: 1.6 }); } G.shake?.(.8);
     });
   }
   const chest = (o, h) => { o.set(h.x, (h.y || 0) + (h.rig?.height || 1.8) * .68, h.z); return o; };
   function swStep(dt) {
     const s = sw, h = s.h, a = prey, f = fx(); s.t += dt; const t = s.t; if (gone(h) || s.own && h !== G.hero) { s.end(); mine?.stop(); return; } const u = a.u, dx = h.x - s.x, dz = h.z - s.z, D = Math.hypot(dx, dz) || 1, face = Math.atan2(dx, dz);
-    if (s.eat) {
-      const drag = smooth(.95, 2.2, t), near = Math.max(0, 1 - 1.25 / D), k = drag * near; a.stand(s.x + dx * k, s.y, s.z + dz * k, face, 0, .8); chest(v3, h); if (mine?.on) { mine.at(v2, HEAD, MOUTH[0], MOUTH[1], MOUTH[2]); v3.lerp(v2, smooth(1.5, 1.95, t) * .9); } const w = smooth(.75, 2.36, t); u.uSuck.value.set(v3.x, v3.y, v3.z, D > 4 ? w * w * 1.1 : w * w); a.wob = .02 + .05 * smooth(.6, 1.6, t); a.step(dt);
-      // 가슴에서 뻗은 사슬 같은 번개가 악마를 끌어당긴다
-      s.zap -= dt; if (f && t > .55 && t < 2.35 && s.zap <= 0) { s.zap = .085; const e = EMIT[(R() * EMIT.length) | 0]; a.at(v1, e[0], e[1], e[2], e[3]); v1.lerp(v3, w * .8); if (R() < .72) f.lightning(v3, v1, { color: s.hc, width: .10, life: .16, jag: .35, branches: 0, intensity: 2.6 }); for (let i = 0; i < 3; i++) { const q = R(); S.sprite = 'streak'; S.x = v1.x + rr(-.4, .4); S.y = v1.y + rr(-.4, .4); S.z = v1.z + rr(-.4, .4); const L = rr(.22, .4); S.vx = (v3.x - S.x) / L; S.vy = (v3.y - S.y) / L; S.vz = (v3.z - S.z) / L; S.life = L; S.size = .07; S.size1 = .03; S.color = q < .6 ? s.c : s.hc; S.intensity = 4; S.grav = S.drag = 0; S.stretch = 2.4; S.add = 1; S.spin = 0; S.floor = undefined; f.spawn(S); } }
-      if (s.st < 1 && t > 1.28) { s.st = 1; const m = actor(0), sk = skins.get(h.cls); if (sk) { m.setHex(s.hc); m.start('devour', sk, s.hc, 1.08); m.host = h; m.own = s.own; follow(m); snd('demonRise', { vol: .8 }); f?.decal('crack', h.x, h.z, { size: 2.2, color: s.hc, life: 2.4 }); f?.light(h.x, 2.4, h.z, { color: s.hc, intensity: 40, dist: 9, life: 1.2 }); } }
-      if (s.st < 2 && t > 2.36) { s.st = 2; a.stop(); G.shake?.(1.1); if (mine?.on) mine.boost = 1.35; if (f) { f.shock(v3.x, v3.y, v3.z, { radius: 6, strength: 1.1, life: .5 }); S.sprite = 'flare'; S.x = v3.x; S.y = v3.y; S.z = v3.z; S.vx = S.vy = S.vz = 0; S.life = .34; S.size = 2.6; S.size1 = .5; S.color = s.hc; S.intensity = 3; S.grav = S.drag = S.stretch = S.spin = 0; S.add = 1; S.floor = undefined; f.spawn(S); S.sprite = 'ring'; S.size = .4; S.size1 = 3.4; S.life = .4; S.intensity = 1.6; f.spawn(S); f.burst('embers', v3.x, v3.y, v3.z, { color: s.hc }); f.decal('ring', h.x, h.z, { size: 5.5, color: s.hc, life: .6 }); f.light(v3.x, v3.y + .6, v3.z, { color: s.hc, intensity: 42, dist: 10, life: .8 }); f.burst('souls', v3.x, v3.y, v3.z, { color: s.c }); } }
-    } else {
-      a.stand(s.x, s.y, s.z, face, 0, .4); a.wob = .015 + .05 * smooth(.8, 1.4, t); a.step(dt); const b = smooth(1.15, 2.85, t); u.uBurn.value = b * 1.02;
-      if (s.st < 1 && t > .84) { s.st = 1; G.shake?.(.9); if (f) { const L = '#ffe3a0'; for (let i = 0; i < 5; i++) { const n = NAIL[i]; a.at(v1, n[0], n[1], n[2], n[3]); v2.set(v1.x + rr(-.5, .5) - .6, v1.y + 7, v1.z + rr(-.5, .5) - .6); f.lightning(v2, v1, { color: L, width: i ? .10 : .17, life: 1.5 + i * .06, jag: 0, branches: 0, intensity: 2.2, delay: i * .045 }); f.spawn({ sprite: 'flare', x: v1.x, y: v1.y, z: v1.z, size: .9, size1: .4, life: .5, color: L, intensity: 2.6, delay: i * .045 }); } f.beam(s.x, s.z, { color: L, height: 9, width: .8 * a.scale, life: 2 }); f.burst('holy', s.x, .3, s.z, { color: L, scale: .7 }); f.decal('rune', s.x, s.z, { size: 2.4 * a.scale, color: L, life: 2.2, intensity: .8 }); f.shock(s.x, 1.6, s.z, { radius: 7, strength: 1, life: .5 }); f.light(s.x, 3, s.z, { color: L, intensity: 22, dist: 10, life: 2.4 }); } }
-      s.zap -= dt; if (f && t > 1.1 && t < 2.95 && s.zap <= 0) { s.zap = .022; for (let i = 0; i < 2; i++) { const e = EMIT[(R() * EMIT.length) | 0], y = b * 3 + rr(-.5, .4); a.at(v1, e[0], e[1] + rr(-.2, .2), clamp(y, .3, 2.9), e[3]); S.x = v1.x; S.y = v1.y; S.z = v1.z; S.vx = rr(-.5, .5); S.vz = rr(-.5, .5); S.floor = undefined; S.stretch = 0; if (R() < .5) { S.sprite = 'smoke'; S.color = '#4a4642'; S.vy = rr(.7, 1.8); S.life = rr(.8, 1.6); S.size = .16; S.size1 = .7; S.intensity = .8; S.add = 0; S.grav = 0; S.drag = .7; S.spin = 1; } else { S.sprite = R() < .5 ? 'flame' : 'glow'; S.color = '#ff8a3a'; S.vy = rr(1, 2.8); S.life = rr(.35, .9); S.size = S.sprite === 'flame' ? .34 : .06; S.size1 = 0; S.intensity = S.sprite === 'flame' ? 1.4 : 5; S.add = 1; S.grav = 0; S.drag = .4; S.spin = 0; } f.spawn(S); } }
-      if (s.st < 2 && t > 2.82) { s.st = 2; a.stop(); if (f) { f.decal('scorch', s.x, s.z, { size: 2, life: 9, color: '#ff8a4a', intensity: .5 }); for (let i = 0; i < 34; i++) { S.sprite = i % 3 ? 'feather' : 'glow'; S.x = s.x + rr(-1, 1); S.y = rr(1.2, 3.4); S.z = s.z + rr(-1, 1); S.vx = rr(-.5, .5); S.vy = rr(-.1, .8); S.vz = rr(-.5, .5); S.life = rr(1.1, 2.4); S.size = i % 3 ? rr(.06, .12) : .05; S.size1 = i % 3 ? S.size * .7 : 0; S.color = i % 3 ? '#6b6560' : '#ff9a4a'; S.intensity = i % 3 ? .9 : 4; S.grav = -.55; S.drag = 1.2; S.add = i % 3 ? 0 : 1; S.spin = rr(-3, 3); S.stretch = 0; S.floor = .04; f.spawn(S); } } }
-    }
+    const drag = smooth(.95, 2.2, t), near = Math.max(0, 1 - 1.25 / D), k = drag * near; a.stand(s.x + dx * k, s.y, s.z + dz * k, face, 0, .8); chest(v3, h); if (mine?.on) { mine.at(v2, HEAD, MOUTH[0], MOUTH[1], MOUTH[2]); v3.lerp(v2, smooth(1.5, 1.95, t) * .9); } const w = smooth(.75, 2.36, t); u.uSuck.value.set(v3.x, v3.y, v3.z, D > 4 ? w * w * 1.1 : w * w); a.wob = .02 + .05 * smooth(.6, 1.6, t); a.step(dt);
+    // 가슴에서 뻗은 사슬 같은 번개가 악마를 끌어당긴다
+    s.zap -= dt; if (f && t > .55 && t < 2.35 && s.zap <= 0) { s.zap = .085; const e = EMIT[(R() * EMIT.length) | 0]; a.at(v1, e[0], e[1], e[2], e[3]); v1.lerp(v3, w * .8); if (R() < .72) f.lightning(v3, v1, { color: s.hc, width: .10, life: .16, jag: .35, branches: 0, intensity: 2.6 }); for (let i = 0; i < 3; i++) { const q = R(); S.sprite = 'streak'; S.x = v1.x + rr(-.4, .4); S.y = v1.y + rr(-.4, .4); S.z = v1.z + rr(-.4, .4); const L = rr(.22, .4); S.vx = (v3.x - S.x) / L; S.vy = (v3.y - S.y) / L; S.vz = (v3.z - S.z) / L; S.life = L; S.size = .07; S.size1 = .03; S.color = q < .6 ? s.c : s.hc; S.intensity = 4; S.grav = S.drag = 0; S.stretch = 2.4; S.add = 1; S.spin = 0; S.floor = undefined; f.spawn(S); } }
+    if (s.st < 1 && t > 1.28) { s.st = 1; const m = actor(0), sk = skins.get(h.cls); if (sk) { m.setHex(s.hc); m.start('devour', sk, s.hc, 1.08); m.host = h; m.own = s.own; follow(m); snd('demonRise', { vol: .8 }); f?.decal('crack', h.x, h.z, { size: 2.2, color: s.hc, life: 2.4 }); f?.light(h.x, 2.4, h.z, { color: s.hc, intensity: 40, dist: 9, life: 1.2 }); } }
+    if (s.st < 2 && t > 2.36) { s.st = 2; a.stop(); G.shake?.(1.1); if (mine?.on) mine.boost = 1.35; if (f) { f.shock(v3.x, v3.y, v3.z, { radius: 6, strength: 1.1, life: .5 }); S.sprite = 'flare'; S.x = v3.x; S.y = v3.y; S.z = v3.z; S.vx = S.vy = S.vz = 0; S.life = .34; S.size = 2.6; S.size1 = .5; S.color = s.hc; S.intensity = 3; S.grav = S.drag = S.stretch = S.spin = 0; S.add = 1; S.floor = undefined; f.spawn(S); S.sprite = 'ring'; S.size = .4; S.size1 = 3.4; S.life = .4; S.intensity = 1.6; f.spawn(S); f.burst('embers', v3.x, v3.y, v3.z, { color: s.hc }); f.decal('ring', h.x, h.z, { size: 5.5, color: s.hc, life: .6 }); f.light(v3.x, v3.y + .6, v3.z, { color: s.hc, intensity: 42, dist: 10, life: .8 }); f.burst('souls', v3.x, v3.y, v3.z, { color: s.c }); } }
     if (sw === s && t >= s.dur) s.end();
   }
 
@@ -272,9 +262,9 @@ export function createDemon() {
     rise, swallow, taint, preload,
     /** 지금 솟아 있는 연출('ult' …) 또는 null */ get busy() { return sw ? 'swallow' : mine?.on ? mine.mode : null; },
     update(dt) { lastT = performance.now(); if (!(dt >= 0)) return; dt = Math.min(dt, .06); if (sw) swStep(dt); if (mine?.on) { const h = mine.host; if (gone(h) || mine.own && h !== G.hero) mine.stop(); else { follow(mine); mine.step(dt); } } taStep(dt); },
-    /** 지역 이동·죽음·직업 바꾸기: 솟은 형상과 삼키기 연출을 바로 거둔다. 타락 단계는 남는다 */
+    /** 지역 이동·죽음·직업 바꾸기: 솟은 형상과 흡수 연출을 바로 거둔다. 타락 단계는 남는다 */
     clear() { req++; if (sw) sw.end(); mine?.stop(); prey?.stop(); if (ta.host) { ta.host = null; ta.n = 0; } hideTaint(); ta.pool = 0; },
   };
 }
-const NAIL = [[CHEST, 0, 1.75, .2], [HD, 1.4, .85, .12], [HD + 1, -1.4, .85, .12], [CHEST, .3, 2.05, .1], [CHEST, -.3, 2.05, .1]], HK = { knight: .34, mage: .4, rogue: .36, gunner: .4, witch: .4, lancer: .42 };
+const HK = { knight: .34, mage: .4, rogue: .36, gunner: .4, witch: .4, lancer: .42 };
 const IDM = new T.Matrix4(), BIG = new T.Sphere(new T.Vector3(), 1e4), BOX = new T.Box3(new T.Vector3(-1e3, -1e3, -1e3), new T.Vector3(1e3, 1e3, 1e3));

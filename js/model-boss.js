@@ -1,4 +1,4 @@
-// 우두머리(묘지기 그롬, 첫 그릇 모르반)와 야영지 사람들
+// 우두머리(묘지기 그롬, 거인 모르반)와 야영지 사람들
 import { ball, blade, box, chain, curve, extrude, horn, loft, mix, mul, noise, ring, shell, ss, tube } from './model-geo.js';
 import { B, S2, U, armTube, armW, band, boot, claw, drape, eyes, fist, jag, legTube, legW, torsoW } from './model-parts.js';
 import { C, V, Q, damp, eul, pose } from './model-rig.js';
@@ -71,7 +71,7 @@ const digger = {
   }, alias: { atk2: 'slam', cast: 'summon' },
 };
 
-// ═════════════════════ 첫 그릇 모르반 ═════════════════════
+// ═════════════════════ 거인 모르반 ═════════════════════
 const BRONZE = '#7a5c34', FLESH = '#6a1a16', FLESHD = '#2a0808', ROBE = '#38313a', ROBED = '#141014', YOKE = V(0, 1.62, -.4), HEART = V(0, 1.4, -.66), EMB = [1, .102, .023];
 /** 박동 하나: 재빨리 부풀고 천천히 가라앉는다 */
 const thump = t => t < 0 ? 0 : t < .05 ? t / .05 : Math.exp((.05 - t) * 8.5), dudum = t => thump(t) + .72 * thump(t - .2);

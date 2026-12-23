@@ -1,4 +1,4 @@
-// 보스 둘: 묘지기 그롬(digger), 첫 그릇 모르반(ringer: 등에 멘 우리 속에서 군주 바르낙의 심장이 뛴다). 모든 공격은 예고 → 판정 → 숨 고르기 순서의 대본이다.
+// 보스 둘: 묘지기 그롬(digger), 거인 모르반(ringer: 등에 멘 우리 속에서 군주 바르낙의 심장이 뛴다). 모든 공격은 예고 → 판정 → 숨 고르기 순서의 대본이다.
 import * as T from 'three';
 import { G, chance, clamp, pick, rand, wrap, yawTo } from './core.js';
 import { K, addHaz, ahead, aim, blast, contact, go, hit, inside, killTele, lob, lunge, mark, orbit, reach, run, snd, stepAct, strike, swing, tele, till, turn, warmRings, wave } from './foes-kit.js';
@@ -83,7 +83,7 @@ const dg = {
 const _a = [0, 0, 0]; function at(f, d, y = .1) { const p = ahead(f, d); _a[0] = p.x; _a[1] = y; _a[2] = p.z; return _a; }
 function summon(f, type, a, b) { const c = G.level.near(G.hero.x, G.hero.z, a, b) || f; K.spawn(type, c.x, c.z, { level: f.level, pack: f.pack, asleep: false, rise: true, summoned: true }); }
 
-// ══ 첫 그릇 모르반 ══
+// ══ 거인 모르반 ══
 const RG = [[1.1, 1.6], [.8, 1.2], [.55, .9]];
 const SPIN = [.95, .74, .64], levelHeart = () => G.level.things?.find(t => t.type === 'bell')?.ring?.(), RATE = [.85, 1.1, 1.45];
 /** 두근: 큰 박동이 울리고 .2초 뒤 작은 박동이 따른다(모양뿐, 판정은 없다). 검붉은 고리가 퍼지고 등의 심장이 함께 부푼다 */

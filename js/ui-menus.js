@@ -7,8 +7,6 @@ import { AREA_ICON, slotIcon, svg } from './ui-icons.js';
 import { KEYS } from './ui-controls.js';
 import { setSetting, settings } from './ui-settings.js';
 import { snd } from './ui-sheets.js';
-import { PACTS } from './story.js';
-import { demonOf, taintMeter } from './ui-voice.js';
 
 const BAG = 24, COMMON_ICON = { vigor: 'vigor', might: 'might', precision: 'precision', haste: 'haste', dodge3: 'dodge3', insight: 'insight' };
 /** 특성 아이콘: 스킬 특성은 그 스킬 그림, 공통은 전용 그림 */
@@ -32,7 +30,8 @@ export function itemCard(h, it, cmp) {
 /** 한 번 더 눌러야 실행되는 버튼 */
 function sure(e, label, ask, fn) { let t = 0; const back = () => { t = 0; e.classList.remove('arm'); e.replaceChildren(label); }; back(); return tap(e, () => { if (t) { clearTimeout(t); back(); fn(); } else { snd('click'); e.classList.add('arm'); e.replaceChildren(ask()); t = setTimeout(back, 3200); } }); }
 
-export function createMenus(sheets) {
+/** leaf(h): 인물 탭에 넣을 악마와 흡수한 힘(ui-souls.js) */
+export function createMenus(sheets, leaf) {
   // ── 가방 ──
   function inventory() {
     const o = sheets.find('bag'); if (o) return o.close(); const h = G.hero; if (!h) return; snd('open'); let tab = 'gear', sel = null, top = ''; const tabs = el('div.tabs', { role: 'tablist' }), s = sheets.open('bag', { title: '가방', cls: 'bag', key: 'KeyI', extra: tabs, onClose() { for (const i of h.bag) i.fresh = false; } });
@@ -50,9 +49,7 @@ export function createMenus(sheets) {
     }
     function stat() {
       const t = h.stats, C = CLASSES[h.cls], p = v => Math.round(v * 100) + '%', red = t.armor / (t.armor + 45 + 13 * h.level), R = [['공격력', num(t.atk)], ['치명타 확률', p(t.crit)], ['치명타 피해', p(t.critMul)], ['스킬 피해', p(t.elem)], ['최대 체력', num(t.maxHp)], ['방어력', `${num(t.armor)} (피해 ${p(red)} 감소)`], ['적중할 때 회복', num(t.loh || 0)], ['이동 속도', p(t.speed / C.speed)], ['재사용 대기시간 감소', p(t.cdr)], ['골드 획득', p(t.gold)]], legs = Object.values(h.gear).filter(i => i?.leg).map(legend);
-      const D = demonOf(h.cls), took = Object.entries(PACTS).flatMap(([k, P]) => ['eat', 'burn'].map(w => [P, w, h.pacts?.[k]?.[w] || 0])).filter(x => x[2] > 0);
-      const vessel = el('div.leaf.vessel', { style: { '--ac': D.color } }, el('div.vs-h', null, el('span', { svg: svg(D.icon) }), el('div', null, el('h3', { text: D.name }), el('p', { text: `몸속에 든 ${D.title}` }))), el('div.vs-t', null, el('span', { text: '타락' }), taintMeter()), took.length ? el('ul', null, took.map(([P, w, n]) => el('li.' + w, null, el('span.vs-i', { svg: svg(w) }), el('div', null, el('b', { text: P[w].name + (n > 1 ? `, ${n}겹` : '') }), el('small', { text: `${P.what}, ${w === 'eat' ? '삼켰다' : '태웠다'}` }), el('p', { text: P[w].desc }))))) : el('p.vs-n', { text: '아직 다른 악마를 만나지 않았다. 보스를 쓰러뜨리면 그 악마를 삼킬지 태울지 고른다.' }));
-      return [vessel, el('div.leaf', null, el('h3', { text: `${C.name}, 레벨 ${h.level}` }), el('ul.stats', null, R.map(([a, b]) => el('li', null, el('span', { text: a }), el('b', { text: b })))), h.kills ? el('p.leaf-n', { text: `지금까지 ${num(h.kills)}마리를 쓰러뜨렸다.` }) : ''), el('div.leaf', null, el('h3', { text: '전설 효과' }), legs.length ? el('ul.legs', null, legs.map(l => el('li', null, el('b', { text: l.name }), el('span', { text: l.desc })))) : el('p.leaf-n', { text: '전설 장비를 착용하면 여기에 효과가 적힌다. 보스와 큰 상자에서 잘 나온다.' }))];
+      return [leaf(h), el('div.leaf', null, el('h3', { text: `${C.name}, 레벨 ${h.level}` }), el('ul.stats', null, R.map(([a, b]) => el('li', null, el('span', { text: a }), el('b', { text: b })))), h.kills ? el('p.leaf-n', { text: `지금까지 ${num(h.kills)}마리를 쓰러뜨렸다.` }) : ''), el('div.leaf', null, el('h3', { text: '전설 효과' }), legs.length ? el('ul.legs', null, legs.map(l => el('li', null, el('b', { text: l.name }), el('span', { text: l.desc })))) : el('p.leaf-n', { text: '전설 장비를 착용하면 여기에 효과가 적힌다. 보스와 큰 상자에서 잘 나온다.' }))];
     }
     function tal() {
       const C = CLASSES[h.cls], row = t => { const r = h.talents[t.id] || 0; return el('li' + (r ? '.on' : ''), null, el('span.t-ic', { svg: svg(talentIcon(h.cls, t)) }), el('div', null, el('b', { text: t.name + (t.max > 1 ? ` ${r}/${t.max}` : '') }), el('span', { text: t.desc })), r ? el('i.t-ok', { svg: svg('check') }) : ''); };
@@ -97,7 +94,7 @@ export function createMenus(sheets) {
     const o = sheets.find('set'); if (o) return o.close(); snd('open'); const s = sheets.open('set', { title: '설정', cls: 'set' }), YN = [[true, '켬'], [false, '끔']], ingame = G.mode === 'play' && G.hero, foot = el('div.set-foot');
     const ask = (msg, yes, fn) => foot.replaceChildren(el('p', { text: msg }), el('div.acts', null, el('button.plaque.wax', { tap: fn }, yes), el('button.plaque.iron', { tap: () => { snd('click'); base(); } }, '그만두기')));
     const base = () => foot.replaceChildren(ingame && G.area && G.area !== 'camp' ? el('button.plaque.iron.wide', { tap: () => { s.close(); G.emit('travelCamp'); } }, '야영지로 돌아가기') : '', el('div.acts', null, el('button.plaque.iron.small', { tap: () => { snd('click'); setSetting('title', true); } }, '첫 화면으로'), el('button.plaque.iron.small', { tap: () => { snd('click'); ask('지금까지의 모험이 모두 지워지고 되돌릴 수 없어요. 처음부터 다시 할까요?', '모두 지우고 다시', () => setSetting('reset', true)); } }, '처음부터 다시'))); base();
-    s.body.append(el('div.set-col', null, slider('music', '음악'), slider('sfx', '효과음'), seg('quality', '화질', [['auto', '자동'], ['low', '낮음'], ['mid', '보통'], ['high', '높음']]), seg('shake', '화면 흔들림', YN), seg('vibration', '진동', YN)), el('div.set-col', null, seg('size', '버튼 크기', [['small', '작게'], ['normal', '보통'], ['large', '크게']]), seg('swap', '조이스틱 위치', [[false, '왼쪽'], [true, '오른쪽']]), el('div.keys', null, el('h3', { text: '키보드와 마우스' }), el('ul', null, [['WASD', '이동'], ['마우스', '조준'], [KEYS.attack, '공격'], ['1 2 3 4 또는 Q E R F', '스킬'], ['우클릭', '첫 번째 스킬'], ['Space', '회피'], ['C', '물약'], ['G', '열기, 말 걸기'], ['I  M  Esc', '가방, 지도, 설정']].map(([k, t]) => el('li', null, el('b', { text: k }), el('span', { text: t }))))), el('div.touchhelp', null, el('h3', { text: '손가락 조작' }), el('p', { text: '스킬을 톡 누르면 알아서 조준하고, 누른 채 끌면 직접 겨눌 수 있어요. 취소 표시 위에서 떼면 쓰지 않아요.' }))), foot);
+    s.body.append(el('div.set-col', null, slider('music', '음악'), slider('sfx', '효과음'), seg('quality', '화질', [['auto', '자동'], ['low', '낮음'], ['mid', '보통'], ['high', '높음']]), seg('shake', '화면 흔들림', YN), seg('vibration', '진동', YN)), el('div.set-col', null, seg('size', '버튼 크기', [['small', '작게'], ['normal', '보통'], ['large', '크게']]), seg('swap', '조이스틱 위치', [[false, '왼쪽'], [true, '오른쪽']]), el('div.keys', null, el('h3', { text: '키보드와 마우스' }), el('ul', null, [['WASD', '이동'], ['마우스', '조준'], [KEYS.attack, '공격'], ['1 2 3 4 또는 Q E R F', '스킬'], ['우클릭', '첫 번째 스킬'], [`${KEYS.s5} ${KEYS.s6}`, '흡수한 힘'], ['Space', '회피'], ['C', '물약'], ['G', '열기, 말 걸기'], ['I  M  Esc', '가방, 지도, 설정']].map(([k, t]) => el('li', null, el('b', { text: k }), el('span', { text: t }))))), el('div.touchhelp', null, el('h3', { text: '손가락 조작' }), el('p', { text: '스킬을 톡 누르면 알아서 조준하고, 누른 채 끌면 직접 겨눌 수 있어요. 취소 표시 위에서 떼면 쓰지 않아요.' }))), foot);
   }
   return { inventory, smith, map, waystone, settings: settingsSheet };
 }

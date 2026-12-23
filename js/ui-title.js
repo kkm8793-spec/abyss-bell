@@ -50,7 +50,7 @@ const poly = (g, pts, f) => { g.fillStyle = f; g.beginPath(); pts.forEach(p => g
 /** 삐져나온 가시·이빨 */
 const fang = (g, x, y, w, l, a, h) => { g.save(); g.translate(x, y); g.rotate(a); const q = g.createLinearGradient(-w, 0, w, 0); q.addColorStop(0, ht(h * .55)); q.addColorStop(.45, ht(h)); q.addColorStop(1, ht(h * .5)); g.fillStyle = q; g.beginPath(); g.moveTo(-w, 0); g.quadraticCurveTo(-w * .55, l * .6, w * .15, l); g.quadraticCurveTo(w * .85, l * .5, w, 0); g.closePath(); g.fill(); g.restore(); };
 
-// ── 악마: 삼켜지지 않으려고 버티는 연기 ── 좌표는 그림 너비를 1로 본다. 입은 M
+// ── 악마: 빨려 들지 않으려고 버티는 연기 ── 좌표는 그림 너비를 1로 본다. 입은 M
 const M = [.0, .72];
 function demonHeight(g) {
   for (const s of [-1, 1]) {
@@ -77,9 +77,9 @@ function demonLight(g) {
   g.lineCap = 'round'; for (const [r0, c, w] of [[.075, '#ff4a1a30', 1], [.045, '#ff6a2a50', 1.4], [.02, '#ffb070a0', 2]]) { g.fillStyle = c; g.beginPath(); for (let k = -20; k <= 20; k++) { const t = 1 - abs(k) / 20, z = r0 * (1 - t) ** w + .003; g.lineTo(M[0] + (k < 0 ? -z : z) + sin(t * 7) * .012 * (1 - t), .52 + (M[1] - .52) * t); } g.fill(); }
   for (let i = 0; i < 7; i++) { g.beginPath(); for (let k = 0; k <= 20; k++) { const t = k / 20; g.lineTo(M[0] + sin(i * 2.4 + t * 3.4) * (1 - t) ** 1.3 * .085, .5 + i % 3 * .02 + (M[1] - .5 - i % 3 * .02) * t); } g.lineWidth = .0035 - i % 3 * .001; g.strokeStyle = i % 2 ? '#ff8a4a80' : '#ffd9a8b0'; g.stroke(); }
 }
-// ── 그릇: 사슬에 묶여 무릎 꿇은 사람. 원점은 입, 1은 입에서 땅까지 ──
+// ── 사람: 사슬에 묶여 무릎 꿇은 사람. 원점은 입, 1은 입에서 땅까지 ──
 const FS = .43;
-function vesselHeight(g) {
+function manHeight(g) {
   g.save(); g.translate(...M); g.scale(FS, FS); const T = (p, r0, r1, h, o) => tube(g, p, r0, r1, h, 1, o);
   // 뒤로 끌리는 망토. 자락은 찢겨 있다
   poly(g, [[-.1, .2], [-.22, .3], [-.27, .5], [-.36, .72], [-.52, .9], [-.74, 1.03], [.1, 1.03], [.02, .6], [.0, .3]], ht(.26)); for (const [p, r, h, b] of [[[[-.17, .28], [-.24, .66], [-.64, 1.02]], .035, .42, .9], [[[-.13, .3], [-.18, .66], [-.44, 1.03]], .03, .5, .8], [[[-.08, .34], [-.1, .7], [-.25, 1.03]], .03, .46, .9], [[[-.02, .4], [.0, .75], [-.09, 1.03]], .03, .4, .8]]) T(p, r, r * 1.2, h, { belly: b });
@@ -99,7 +99,7 @@ function vesselHeight(g) {
   T([[-.05, .32], [-.17, .42], [-.27, .54]], .07, .045, .84); T([[-.265, .535], [-.37, .6], [-.46, .52]], .043, .022, .9, { belly: .22 }); for (const a of [-1.35, -.9, -.4, .15]) T([[-.465, .515], [-.465 + sin(a) * .075, .515 - cos(a) * .055], [-.465 + sin(a - .5) * .125, .515 - cos(a - .5) * .105]], .0125, .003, .95, { n: 10 }); T([[-.405, .6], [-.42, .575], [-.44, .55]], .036, .034, 1, { n: 6 }); T([[.345, .225], [.36, .2], [.372, .175]], .032, .03, .7, { n: 6 });
   g.restore();
 }
-function vesselLight(g) {
+function manLight(g) {
   g.save(); g.translate(...M); g.scale(FS, FS); g.lineCap = 'round'; g.lineJoin = 'round';
   // 목을 타고 내려가 가슴에서 갈라지는 불빛
   const L = [[[.012, .075], [.018, .11], [.008, .14], [.03, .18], [.028, .22], [.055, .26], [.075, .31]], [[.075, .31], [.1, .29], [.115, .26], [.15, .245]], [[.075, .31], [.07, .35], [.095, .39], [.08, .43], [.1, .48], [.075, .54]], [[.075, .31], [.03, .315], [.0, .29], [-.04, .3]], [[.075, .31], [.11, .33], [.13, .37], [.165, .385]], [[.095, .39], [.05, .4], [.02, .44]], [[.08, .43], [.12, .45], [.13, .49]]];
@@ -174,7 +174,7 @@ function startArt(cv, lg) {
   /** 한 장씩 나눠 그려 게임 준비를 오래 막지 않는다 */
   let turn = 0; const nap = () => new Promise(ok => setTimeout(ok, 0)), layout = async () => {
     const w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight; if (!w || !h || stop) return; const d = min(1.75, devicePixelRatio || 1), my = ++turn; noise(); drawLogo(min(2, devicePixelRatio || 1)); const nw = round(w * d), nh = round(h * d); if (nw === W && nh === H && L) return;
-    const wide = w > h * 1.05, s = wide ? min(nw * .46, nh / 1.255) : min(nw * .97, nh * .455), P = { wide, s, cx: wide ? nw * .27 : nw * .5, oy: wide ? (nh - s * 1.24) / 2 + s * .082 : nh * .03 + s * .045 }, N = { P }, step = [() => { N.back = paintBack(nw, nh, P); }, () => { N.demon = relief(-.64, -.075, 1.28, .96, min(430, s * .66), demonHeight, demonLight, { at: M, warp: .085, vein: .85, reach: .3, fire: 2.7, cold: .62, deep: .24 }); }, () => { N.man = relief(M[0] - .36, M[1] - .06, .72, .54, min(640, s * .95), vesselHeight, vesselLight, { at: [M[0] + .01, M[1] - .1], reach: .34, fire: 3, cold: .16, deep: .1, soft: .008, base: .8 }); }, () => { N.ground = paintGround(nw, nh, P); N.front = paintFront(nw, nh, P); }];
+    const wide = w > h * 1.05, s = wide ? min(nw * .46, nh / 1.255) : min(nw * .97, nh * .455), P = { wide, s, cx: wide ? nw * .27 : nw * .5, oy: wide ? (nh - s * 1.24) / 2 + s * .082 : nh * .03 + s * .045 }, N = { P }, step = [() => { N.back = paintBack(nw, nh, P); }, () => { N.demon = relief(-.64, -.075, 1.28, .96, min(430, s * .66), demonHeight, demonLight, { at: M, warp: .085, vein: .85, reach: .3, fire: 2.7, cold: .62, deep: .24 }); }, () => { N.man = relief(M[0] - .36, M[1] - .06, .72, .54, min(640, s * .95), manHeight, manLight, { at: [M[0] + .01, M[1] - .1], reach: .34, fire: 3, cold: .16, deep: .1, soft: .008, base: .8 }); }, () => { N.ground = paintGround(nw, nh, P); N.front = paintFront(nw, nh, P); }];
     for (const f of step) { f(); await nap(); if (stop || my !== turn) return; }
     L = N; W = nw; H = nh; cv.width = W; cv.height = H; draw(0); cv.classList.add('on');
   };
@@ -205,7 +205,7 @@ let box = null, parts = null;
 export function mountTitle(root = document.getElementById('ui')) {
   if (box) { if (root && box.parentNode !== root) root.append(box); return parts; }
   skin(); fonts(); root.querySelector('.boot')?.remove(); const cv = el('canvas.t-art'), lg = el('canvas.logo', { 'aria-hidden': 'true' }), menu = el('div.t-menu'), bar = el('i'), text = el('p.t-text', { text: '불러오는 중' }), load = el('div.t-load', { role: 'progressbar', 'aria-label': '불러오는 중' }, el('div.t-bar', null, bar), text);
-  box = el('div.title', null, cv, el('div.t-stack', null, el('h1.t-logo', { 'aria-label': '악마를 삼킨 자' }, lg), el('p.t-sub', { text: '악마는 죽지 않는다. 삼켜야 끝난다.' }), load, menu)); try { if (Object.keys(localStorage).some(k => /^abyss-bell/.test(k) && !/setting/.test(k))) box.classList.add('has-save'); } catch { /* 저장소 없음 */ } root.append(box);
+  box = el('div.title', null, cv, el('div.t-stack', null, el('h1.t-logo', { 'aria-label': '악마를 삼킨 자' }, lg), el('p.t-sub', { text: '베어도 죽지 않는다. 흡수해야 끝난다.' }), load, menu)); try { if (Object.keys(localStorage).some(k => /^abyss-bell/.test(k) && !/setting/.test(k))) box.classList.add('has-save'); } catch { /* 저장소 없음 */ } root.append(box);
   parts = { box, menu, load, bar, text, k: 0 }; art = startArt(cv, lg);
   // 본 게임 파일을 못 받으면 멈춘 화면 대신 이유와 할 일을 보여 준다
   const main = document.querySelector('script[data-main]'); main?.addEventListener('error', () => fail()); return parts;

@@ -7,7 +7,7 @@ for a in list(sys.argv):
 limit = float(sys.argv[2]) if len(sys.argv) > 2 else 30; skilled = len(sys.argv) > 3
 SETUP = """async (a)=>{const [cls,sk]=a;const D=await import('./js/data.js'),I=await import('./js/items.js');window.SK={};for(const c in D.CLASSES)SK[c]=D.CLASSES[c].skills;window.POWER=I.power;window.SKILLED=sk;G.halt=true;Object.defineProperty(G.input,'attack',{value:false,writable:true,configurable:true});Object.defineProperty(G.input,'attackAim',{value:null,writable:true,configurable:true});
  // UI 대화·선택은 즉시 넘긴다
- G.ui.dialog=async()=>{};G.ui.devour=async()=>Math.random()<.5?"eat":"burn";G.ui.talents=async o=>o[Math.floor(Math.random()*o.length)];G.ui.death=async()=>'retry';G.ui.ending=async(l,s)=>{window.ENDED=s};G.ui.waystone=async()=>null;
+ G.ui.dialog=async()=>{};G.ui.absorb=async()=>{};G.ui.souls=()=>{};G.ui.talents=async o=>o[Math.floor(Math.random()*o.length)];G.ui.death=async()=>'retry';G.ui.ending=async(l,s)=>{window.ENDED=s};G.ui.waystone=async()=>null;
  G.on('kill',f=>{const s=Bot.stat.areas[G.area]??={kills:0};s.kills++;});G.on('perfect',()=>Bot.stat.perfect++);G.on('heroDead',o=>{(Bot.stat.deathBy??=[]).push(G.area+':'+(G.hero.hurtBy||'?')+' Lv'+G.hero.level)});
  const d0=G.fx.decal.bind(G.fx);G.fx.decal=(t,...r)=>{if(/^warn/.test(t)){window.warned=true;clearTimeout(window.wt);window.wt=setTimeout(()=>window.warned=false,40)}return d0(t,...r)};
  window.HURTLOG={};const hh=G.on('heroHurt',k=>{const n=G.hero.hurtBy||'?';HURTLOG[n]=(HURTLOG[n]||0)+k});

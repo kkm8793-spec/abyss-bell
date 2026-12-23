@@ -158,7 +158,7 @@ ui.prompt(text|null)              // '문 열기' 같은 상호작용 버튼(누
 ui.loot(list)                     // [{x,y,z,name,color}] 바닥 아이템 이름표(가까운 것 10개)
 ui.death({by, gold}) -> Promise<'retry'>; ui.ending(lines, stats) -> Promise; ui.refresh(); ui.blocking (메뉴 열림 여부)
 ```
-hero 필드(읽기 전용): cls level xp xpNeed hp stats.maxHp shield res maxRes gold potions potionMax cds[5] cdMax[5] charges[5] dodgeN dodgeMax dodgeCd buff{insight,resonance} combo comboT gear{} bag[] talents{} dead. 스킬 아이콘은 data.js의 icon 이름마다 **직접 그린 인라인 SVG**(15종 + 회피/물약/가방/지도/설정). 아이템 칸 아이콘도 SVG 5종.
+hero 필드(읽기 전용): cls level xp xpNeed hp stats.maxHp shield res maxRes gold potions potionMax souls{} equip[2] comboT5 comboSlot cds[7] cdMax[7] charges[7](5·6은 흡수한 힘, SOULS.md) dodgeN dodgeMax dodgeCd buff{insight,resonance} combo comboT gear{} bag[] talents{} dead. 스킬 아이콘은 data.js의 icon 이름마다 **직접 그린 인라인 SVG**(15종 + 회피/물약/가방/지도/설정). 아이템 칸 아이콘도 SVG 5종.
 
 ## player.js (담당 5)
 ```js

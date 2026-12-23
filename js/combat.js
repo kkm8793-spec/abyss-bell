@@ -2,7 +2,6 @@
 import { G, chance, clamp, dist, rand, wrap } from './core.js';
 import { FOES } from './data.js';
 import { hasLegend, talentRank } from './items.js';
-import { guard, onStrike } from './pact.js';
 export const ELEM = { phys: '#ffe9c9', fire: '#ff7a22', ice: '#8fdcff', light: '#b9a2ff', shadow: '#3df0c4', blood: '#ff2f3d', holy: '#ffe08a', soul: '#d3a2ff', moon: '#cfdcff' };
 const live = f => !f.dead && !f.hidden;
 // ── 대상 찾기 ──
@@ -43,7 +42,7 @@ export function hurtFoe(f, o) {
   if (!o.dot) {
     const heal = (s.loh || 0) * Math.min(1, (o.mul ?? 1)) + (hasLegend(h, 'oath') ? n * .04 : 0); if (heal) healHero(heal, true);
     if (o.knock && o.dir) { const k = o.knock / Math.sqrt(f.mass); f.vx += o.dir.x * k; f.vz += o.dir.z * k; }
-    if (!o.noProc) { onStrike(f); if (crit && hasLegend(h, 'thunder') && chance(.25)) G.after(.05, () => bolt(f)); if (hasLegend(h, 'frost')) { f.frostN = (f.frostN || 0) + 1; addStatus(f, 'chill', 2); if (f.frostN >= 5) { f.frostN = 0; addStatus(f, 'freeze', 1.4); } } }
+    if (!o.noProc) { if (crit && hasLegend(h, 'thunder') && chance(.25)) G.after(.05, () => bolt(f)); if (hasLegend(h, 'frost')) { f.frostN = (f.frostN || 0) + 1; addStatus(f, 'chill', 2); if (f.frostN >= 5) { f.frostN = 0; addStatus(f, 'freeze', 1.4); } } }
     h.combo = (h.comboT > 0 ? h.combo : 0) + 1; h.comboT = 2.5;
   }
   if (f.hp <= 0) { if (f.undying?.()) { f.hp = 1; return n; } f.hp = 0; f.dead = true; killed(f, o, crit); f.kill(o, crit); } else f.onHurt?.(n, o, crit);
@@ -67,7 +66,7 @@ export function hurtHero(o) {
   const h = G.hero; if (!h || h.dead || G.mode !== 'play') return 'none';
   if (!o.sure && h.inv > 0) { if (h.dodgeAge !== undefined && h.dodgeAge < h.perfectWin && !h.perfectUsed) { h.perfectUsed = true; perfect(h); return 'perfect'; } return 'dodge'; }
   if (!o.sure && h.parry > 0) { h.onParry?.(o); return 'perfect'; }
-  const lv = o.level ?? 1, red = h.stats.armor / (h.stats.armor + 45 + 13 * lv); let n = o.dmg * rand(.92, 1.08) * (1 - red) * (1 - (h.dr || 0)) * guard(h); n = Math.max(1, Math.round(n));
+  const lv = o.level ?? 1, red = h.stats.armor / (h.stats.armor + 45 + 13 * lv); let n = o.dmg * rand(.92, 1.08) * (1 - red) * (1 - (h.dr || 0)); n = Math.max(1, Math.round(n));
   if (h.shield > 0) { const a = Math.min(h.shield, n); h.shield -= a; n -= a; }
   if (n > 0) { h.hp -= n; G.ui?.number(h.x, 2.1, h.z, n, 'hurt'); } h.lastHurt = G.time; h.hurtBy = o.name; if (o.slow) h.slowT = Math.max(h.slowT || 0, o.slow);
   if (h.hp <= 0) { h.hp = 0; h.dead = true; h.onDeath?.(o); G.emit('heroDead', o); return 'hit'; }
