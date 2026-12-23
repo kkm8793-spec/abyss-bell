@@ -23,7 +23,7 @@ export function onStrike(f) { const h = G.hero; if (!pact(h, 'digger', 'eat')) r
 // ── 굶주린 심장 ──
 function beat(i) {
   const h = G.hero; if (!h || h.dead || G.mode !== 'play') return; const n = stack(pact(h, 'ringer', 'eat')), x = h.x, z = h.z, R = 5.5, c = '#ff5a2a';
-  G.audio.play('heart', { x, z, vol: .9, rate: 1 + i * .06 }); G.shake(.5); G.input?.vibrate?.(35); G.fx.shock(x, 1, z, { radius: R + 1, strength: .7, life: .5 }); G.fx.decal('ring', x, z, { size: R, color: c, life: .5 }); G.fx.burst('embers', x, 1, z, { color: c, scale: 1.4 }); G.fx.light(x, 1.6, z, { color: c, intensity: 45, dist: 11, life: .35 });
+  G.audio.play('heart', { x, z, vol: .9, rate: 1 + i * .06 }); G.shake(.5); G.input?.vibrate?.(35); G.fx.shock(x, 1, z, { radius: R, strength: .3, life: .45 }); G.fx.decal('ring', x, z, { size: R, color: c, life: .5 }); G.fx.decal('crack', x, z, { size: R * .55, color: '#7a1408', life: 1.1 }); G.fx.burst('embers', x, .6, z, { color: '#c23a18', scale: .8 }); G.fx.light(x, 1.6, z, { color: '#ff3a1a', intensity: 14, dist: 9, life: .3 });
   for (const e of foesIn(x, z, R)) { const d = Math.hypot(e.x - x, e.z - z) || 1; hurtFoe(e, { mul: 2.5 * n, element: 'blood', noProc: true, dir: { x: (e.x - x) / d, z: (e.z - z) / d }, knock: 6 }); } healHero(h.stats.maxHp * .08);
 }
 export function onUlt() { if (pact(G.hero, 'ringer', 'eat')) for (let i = 0; i < 3; i++) G.after(.55 + i * .62, () => beat(i)); }

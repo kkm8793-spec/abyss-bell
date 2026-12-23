@@ -74,7 +74,7 @@ async function startPreview(cls) {
     preview = { g, rig: null, t: 0, cls: null }; G.gfx.setLightmap(null, 0, 0, 1, 1); G.gfx.hero(0, 0);
     G.gfx.setMood({ ambient: '#5b6c92', ambientI: .7, sun: '#ffe2bd', sunI: 2.6, fog: '#07080d', dark: [5, 15], lamp: '#ffb066', lampI: 9, bloom: .8, exposure: 1.15, tint: '#ffffff' }); G.fx.clear();
   }
-  preview.want = cls; if (preview.cls === cls) return; const p = preview; await Promise.race([mods.model.preload([cls]), nap(15000)]); if (preview !== p || p.want !== cls) return; // 불러오는 사이 다른 직업으로 넘어갔으면 그만
+  preview.want = cls; if (preview.cls === cls) return; const p = preview; G.demon.preload(cls)?.catch?.(() => {}); await Promise.race([mods.model.preload([cls]), nap(15000)]); if (preview !== p || p.want !== cls) return; // 불러오는 사이 다른 직업으로 넘어갔으면 그만
   if (preview.rig) { G.scene.remove(preview.rig.object); preview.rig.dispose(); } mods.model.evict?.([cls]);
   preview.cls = cls; preview.rig = mods.model.createRig(cls, {}); G.scene.add(preview.rig.object); preview.t = 0; preview.yaw = Math.PI / 4; preview.next = 1.1; const c = CLASSES[cls].color;
   preview.rune?.kill(); preview.rune = G.fx.decal('rune', 0, 0, { size: 1.6, color: c, intensity: 1.3 }); G.fx.burst({ rogue: 'shadowPuff', mage: 'arcane', witch: 'souls', lancer: 'arcane' }[cls] || 'embers', 0, .8, 0, { color: c }); G.audio.play({ knight: 'sword', mage: 'nova', rogue: 'shadow', gunner: 'bow', witch: 'wail', lancer: 'clang' }[cls] || 'click', { vol: .7 });
@@ -98,7 +98,7 @@ async function travel(id, seed = (Math.random() * 1e9) | 0) {
   for (let i = 0; i <= 8; i++) { G.gfx.fade(i / 8); await frame(); }
   disposeNpcs(); G.ui.boss(null); G.ui.prompt(null); G.ui.loot([]); G.clearTimers(); clearLoot(); corpses.length = 0; mods.foes.clearFoes(); G.fx.clear(); G.demon.clear(); G.level?.dispose(); G.level = null; G.gfx.gray(0); G.slowT = G.stopT = 0;
   const lv = lvOf(id), A = AREAS[id]; G.area = id; G.diff = P.diff; promptT = null; if (G.input.queue) G.input.queue.length = 0;
-  const need = [...new Set([G.hero.cls, ...(G.hero.cls === 'witch' ? ['skel', 'archer'] : []), ...(A.foes || []), ...(A.brutes ? ['brute'] : []), ...(A.boss ? [A.boss] : []), ...(id === 'camp' ? ['nun', 'smith', 'boy'] : [])])]; mods.model.evict?.(need); await mods.model.preload(need).catch(e => console.warn(e));
+  const need = [...new Set([G.hero.cls, ...(G.hero.cls === 'witch' ? ['skel', 'archer'] : []), ...(A.foes || []), ...(A.brutes ? ['brute'] : []), ...(A.boss ? [A.boss] : []), ...(id === 'camp' ? ['nun', 'smith', 'boy'] : [])])]; mods.model.evict?.(need); await Promise.all([mods.model.preload(need), Promise.race([G.demon.preload(G.hero.cls, { lord: A.boss === 'ringer' || P.flags.owe === 'ringer' }), nap(8000)])]).catch(e => console.warn(e));
   for (let n = 0; !G.level; n++) try { G.level = await mods.level.buildLevel(id, { seed: seed + n * 101, diff: P.diff }); } catch (e) { if (n > 3) throw e; } if (!G.level.group.parent) G.scene.add(G.level.group);
   zone = { id, lv, seen: new Set(), seals: 0, npcs: [], bossState: 0, foe: null, calm: 9, t: 0, exitOpen: false, kills: 0 };
   const h = G.hero, s = G.level.start; if (!h.rig.object.parent) G.scene.add(h.rig.object); h.revive(); h.place(s.x, s.z, s.yaw ?? 0); if (id === 'camp') h.potions = h.potionMax; h.potions = Math.max(h.potions, 2);
