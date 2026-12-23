@@ -9,7 +9,7 @@ import { BOSS, bossDeath, bossInit } from './foes-boss.js';
 import './registry.js';
 
 /** 실제 영웅(player.js)의 화력에 맞춘 체력 배율. data.js의 hp에 곱한다(시험: test/foes_test.mjs only=real) */
-export const HPK = { zombie: 2.6, skel: 2.5, archer: 2.3, hound: 2.2, cultist: 2.4, bloater: 2, wraith: 2.4, brute: 2.4, digger: 4, ringer: 2.9, prior: 3.6, embalm: 3.6, sleeper: 2.5, lampman: 2.4, lamp: 3.6, bather: 3.6, sleep: 3, warden: 3.4, echo: 3.4, self: 2.7 };
+export const HPK = { zombie: 2.6, skel: 2.5, archer: 2.3, hound: 2.2, cultist: 2.4, bloater: 2, wraith: 2.4, brute: 2.4, digger: 4, ringer: 2.9, prior: 3.6, embalm: 3.6, sleeper: 2.5, lampman: 2.4, lamp: 3.3, bather: 3, sleep: 3, warden: 3.4, echo: 3.4, self: 2.7 };
 const TALL = { zombie: 1.75, skel: 1.8, archer: 1.78, hound: 1.05, cultist: 1.9, bloater: 1.8, wraith: 2, brute: 2.7, digger: 3, ringer: 4, prior: 2.7, embalm: 2.8, sleeper: 1.8, lampman: 1.9, lamp: 2.8, bather: 3, sleep: 3.6, warden: 3, echo: 3.8, self: 1.9 };
 const GORE = { zombie: 'blood', hound: 'blood', bloater: 'blood', brute: 'blood', cultist: 'blood', digger: 'blood', skel: 'bone', archer: 'bone', wraith: 'souls', ringer: 'spark', prior: 'blood', embalm: 'blood', sleeper: 'blood', lampman: 'blood', lamp: 'blood', bather: 'blood', sleep: 'souls', warden: 'spark', echo: 'souls', self: 'blood' };
 const ELEMC = { fire: '#ff7a22', ice: '#8fdcff', light: '#b9a2ff', shadow: '#3df0c4', blood: '#ff2f3d', holy: '#ffe08a' };

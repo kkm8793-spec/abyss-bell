@@ -64,7 +64,7 @@ const bD = {
   extra(R, dt) { const s = sway(R, dt, 34, 3); eul(q1, -s.z * .8 + .03 * Math.sin(R.time * 1.9) + R.P[C.k1], R.yaw + R.P[C.yo], s.x * .8 + .03 * Math.cos(R.time * 1.5) + R.P[C.k2]); R.bq(B.x0, R.wp[0], q1, null); },
 };
 const bather = {
-  height: 2.9, rim: ['#a8c8f2', .4], reach: 2.4, spd: 2.2, flinch: .15, death: 'boss', deathDur: 2.1, D: bD, bake: { cell: .045 },
+  height: 2.9, rim: ['#a8c8f2', .2], reach: 2.4, spd: 2.2, flinch: .15, death: 'boss', deathDur: 2.1, D: bD, bake: { cell: .045 },
   cloth: [
     { cols: 10, rows: 4, closed: true, anchor: 'pelvis', legs: true, drag: 2.2, grav: 13, r: .03, stiff: 1.4, hstiff: .3, rest: (u, v) => { const a = u * 6.2832; return [Math.sin(a) * (.285 + .07 * v), .9 - v * .46, Math.cos(a) * (.255 + .08 * v) + .015]; } },
     { cols: 3, rows: 5, anchor: 'pelvis', legs: true, drag: 1.8, grav: 14, r: .06, rest: (u, v) => [-.07 + (u - .5) * (.2 + .03 * v), .9 - v * .6, .3 + .09 * v] }],

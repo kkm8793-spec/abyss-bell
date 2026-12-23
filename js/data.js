@@ -99,8 +99,8 @@ export const CLASSES = {
     skills: [
       { id: 'soul', name: '원혼 화살', icon: 'soul', aim: 'dir', range: 10.5, cd: 0, cost: 0, mul: .74, desc: '적을 쫓는 원혼을 날린다. 맞히면 영혼을 얻고, 세 번째는 큰 원혼이 관통한다.' },
       { id: 'raise', name: '망자 소환', icon: 'raise', aim: 'self', range: 6, cd: 7, cost: 28, mul: .55, desc: '해골 전사 2명을 일으킨다(최대 4명, 22초). 근처에 시체가 있으면 그 자리에서 더 강하게 일어난다.' },
-      { id: 'spear', name: '뼈창', icon: 'spear', aim: 'dir', range: 12, cd: 4, cost: 20, mul: 2.5, desc: '적을 꿰뚫는 거대한 뼈창. 끝에서 부서지며 파편이 튄다.' },
-      { id: 'corpse', name: '시체 폭발', icon: 'corpse', aim: 'point', range: 10.5, radius: 3.4, cd: 2.2, cost: 16, mul: 2.4, desc: '조준한 곳의 시체를 최대 4구까지 터뜨린다. 시체가 없으면 해골 전사 하나를 터뜨린다.' },
+      { id: 'spear', name: '뼈창', icon: 'spear', aim: 'dir', range: 12, cd: 4, cost: 20, mul: 3, desc: '적을 꿰뚫는 거대한 뼈창. 끝에서 부서지며 파편이 튄다.' },
+      { id: 'corpse', name: '시체 폭발', icon: 'corpse', aim: 'point', range: 10.5, radius: 3.4, cd: 2.2, cost: 16, mul: 2.4, desc: '조준한 곳의 시체를 최대 4구까지 터뜨린다. 시체가 없으면 해골 전사 하나를 터뜨린다. 보스는 맞을 때마다 시체로 쓸 뼛조각을 흘린다.' },
       { id: 'giant', name: '백골 거인', icon: 'giant', aim: 'point', range: 8, radius: 4.2, cd: 45, cost: 0, mul: 3.4, ult: true, desc: '땅을 찢고 백골 거인을 부른다. 14초 동안 앞장서서 적을 내려찍는다.' },
     ],
     talents: [

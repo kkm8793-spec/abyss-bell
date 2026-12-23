@@ -1,8 +1,8 @@
 // 지역 생성·이동 논리 시험. 사용: node test/level_test.mjs [지역당 씨앗 수=200] [지역이름] [full]
 // full: 항아리까지 모두 걸어서 확인. 기본은 항아리 3개만 걷고 나머지는 거리장으로 확인.
 import { generate, CELL } from '../js/level-gen.js';
-import { AREAS } from '../js/data.js';
-const N = +(process.argv[2] || 200), only = process.argv[3] && process.argv[3] !== 'all' ? [process.argv[3]] : ['camp', 'grave', 'abbey', 'crypt', 'belfry'], FULL = process.argv.includes('full');
+import { AREAS, ORDER, TOWER } from '../js/data.js';
+const N = +(process.argv[2] || 200), only = process.argv[3] && process.argv[3] !== 'all' ? [process.argv[3]] : [...ORDER, 'tower'], FULL = process.argv.includes('full');
 const fails = [], T0 = performance.now(); let checks = 0; const ok = (c, msg) => { checks++; if (!c) { fails.push(msg); if (fails.length < 40) console.log('  실패:', msg); } return c; };
 let sd = 12345; const rnd = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
 /** Nav와 따로 구현한 정확한 여유 거리(교차 검증용) */
@@ -19,9 +19,11 @@ function walk(g, from, tx, tz, r, stop, sp = 6, dt = 1 / 30) { const n = g.nav, 
 for (const id of only) {
   const A = AREAS[id]; let walks = 0, gen = 0, worst = 0, tries = 0, urns = 0, rooms = [99, 0]; const t0 = performance.now();
   for (let s = 1; s <= N; s++) {
-    const tg = performance.now(), g = generate(id, s * 31 + 7), n = g.nav, tag = `${id}#${s}`; const d = performance.now() - tg; gen += d; worst = Math.max(worst, d); tries += g.tries; rooms = [Math.min(rooms[0], g.rooms.length), Math.max(rooms[1], g.rooms.length)];
+    const tg = performance.now(), g = generate(id, s * 31 + 7, A.tower ? { theme: TOWER.themes[s % TOWER.themes.length] } : {}), n = g.nav, tag = `${id}#${s}`; const d = performance.now() - tg; gen += d; worst = Math.max(worst, d); tries += g.tries; rooms = [Math.min(rooms[0], g.rooms.length), Math.max(rooms[1], g.rooms.length)];
     // 개수
-    const kind = k => g.packs.filter(p => p.kind === k).length, type = k => g.things.filter(t => t.type === k).length; ok(kind('normal') + kind('ambush') === (A.packs || 0), tag + ' 무리 수'); ok(kind('elite') === (A.elites || 0), tag + ' 정예 수'); ok(kind('brute') === (A.brutes || 0), tag + ' 도살꾼 수'); ok(kind('seal') === (A.seals || 0) && type('seal') === (A.seals || 0), tag + ' 봉인 수'); ok(kind('boss') === (A.boss ? 1 : 0), tag + ' 보스 수');
+    const kind = k => g.packs.filter(p => p.kind === k).length, type = k => g.things.filter(t => t.type === k).length; ok(kind('normal') + kind('ambush') === (A.packs || 0), tag + ' 무리 수'); ok(kind('elite') === (A.elites || 0), tag + ' 정예 수'); ok(kind('brute') === (A.brutes || 0), tag + ' 도살꾼 수'); ok(kind('seal') === (A.seals || 0) && type('seal') === (A.seals || 0), tag + ' 봉인 수'); ok(kind('boss') === (A.boss ? 1 : 0), tag + ' 보스 수'); ok(kind('mid') === (A.mid ? 1 : 0), tag + ' 중간 보스 수');
+    if (A.mid) { const m = g.packs.find(p => p.id === 'mid'), R = g.rooms.find(r => r.id === m.room); ok(R.role === 'main', tag + ' 중간 보스 방 자리'); ok(!g.packs.some(p => p !== m && p.room === m.room), tag + ' 중간 보스 방에 다른 무리'); for (let a = 0; a < 24; a++) for (const d of [1.5, 3, 4]) ok(gapExact(g, m.x + Math.sin(a / 3.82) * d, m.z + Math.cos(a / 3.82) * d) >= .5, tag + ' 중간 보스 방 빈 바닥'); }
+    if (A.tower) ok(!g.packs.length && !type('bell') && !type('gate') && !type('waystone'), tag + ' 탑에 있으면 안 되는 물체'); else ok(type('bell') === (g.theme === 'belfry' ? 1 : 0) && type('waystone') === 1, tag + ' 심장·지도석'); if (A.arena) ok(type('gate') === (A.tower ? 0 : 1), tag + ' 보스 문'); if (id === 'camp') ok(type('tower') === 1, tag + ' 탑 입구');
     ok(type('exit') === 1 && g.exit, tag + ' 출구'); const u = type('urn'); urns += u; if (id !== 'camp') ok(u >= 25 && u <= 40, tag + ' 항아리 ' + u); else ok(type('npc') === 3 && type('anvil') === 1 && type('waystone') === 1, tag + ' 야영지 물체'); if (A.packs) { ok(g.rooms.length >= 8 && g.rooms.length <= 11, tag + ' 방 수 ' + g.rooms.length); ok(type('bigchest') >= 1 && type('chest') >= 3 && type('shrine') >= 1, tag + ' 상자·성소'); }
     ok(new Set(g.things.map(t => t.id)).size === g.things.length && new Set(g.packs.map(p => p.id)).size === g.packs.length, tag + ' id 중복');
     // 자리가 비어 있는지(독립 계산)와 거리장 일치

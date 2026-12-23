@@ -39,6 +39,7 @@ export function hurtFoe(f, o) {
   if (f.guard) n *= f.guard(o) ?? 1; n = Math.max(1, Math.round(n));
   if (f.shield > 0) { const a = Math.min(f.shield, n); f.shield -= a; if (f.shield <= 0) { G.fx?.burst('shield', f.x, f.h * .6, f.z, { color: '#9dffb0' }); G.audio?.play('shatter'); } if (a >= n) { G.ui?.number(f.x, f.h + .3, f.z, n, 'info'); f.onHurt?.(0, o); return n; } n -= a; }
   f.hp -= n; f.lastHit = G.time; G.ui?.number(f.x + rand(-.3, .3), f.h + .2, f.z + rand(-.3, .3), n, o.dot ? 'dot' : crit ? 'crit' : 'hit', ELEM[o.element || 'phys']);
+  if (f.boss && h.cls === 'witch' && f.maxHp) { f.shed = (f.shed || 0) + n / f.maxHp; if (f.shed >= .042) { f.shed = 0; const a = rand(6.28), x = f.x + Math.sin(a) * (f.r + 1), z = f.z + Math.cos(a) * (f.r + 1), ok = !G.level || !G.level.blocked(x, z, .3); corpses.push({ x: ok ? x : f.x, z: ok ? z : f.z, t: G.time, r: .5, type: 'shed' }); if (corpses.length > 24) corpses.shift(); G.fx?.burst('boneRise', ok ? x : f.x, 0, ok ? z : f.z, { color: '#a94dff', scale: .5 }); } } // 뼈무녀에게는 보스가 맞을 때마다 뼛조각을 흘린다(시체로 친다)
   if (!o.dot) {
     const heal = (s.loh || 0) * Math.min(1, (o.mul ?? 1)) + (hasLegend(h, 'oath') ? n * .04 : 0); if (heal) healHero(heal, true);
     if (o.knock && o.dir) { const k = o.knock / Math.sqrt(f.mass); f.vx += o.dir.x * k; f.vz += o.dir.z * k; }

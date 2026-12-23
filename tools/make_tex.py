@@ -549,6 +549,13 @@ def house_floor():
     t = .47 + A(.08) + G * .055 + G2 * .06 + mac * .03; col = ramp(t, (0, '#1d1a1a'), (.35, '#443b38'), (.6, '#6a5d55'), (1, '#9a8c7e')); tint(col, '#7e8188', (.25 + .3 * cdf(mac + mid * .4))); mul(col, .25 + .75 * ins); mul(col, 1 - crk * .5); col = mix(col, hexc('#1e1c1e')[None, None], (nail * .85)[..., None]); dustm = ss(.6, .92, cdf(spec(529, 2, 14, 1.2) + fin * .1)); tint(col, '#9a968e', dustm * .3); mul(col, 1 - ss(.72, .95, cdf(spec(530, 2, 12, 1.2))) * .35)
     finish('house_floor', col, H, np.clip(mix(.9, .56 + G * .04 + A(.04) + dustm * .2, ins), 0, 1), 1.05, cav=(.55, .24), q=(78, 76), ex=1.0)
 
+def faded(src, name, tone, seed):
+    """기억 속의 색: 이미 만든 색 그림을 바랜 청회로 빼고 재처럼 희끗하게(노멀은 원래 것을 그대로 쓴다)"""
+    a = cv2.imread(os.path.join(OUT, src + '_a.jpg'))[..., ::-1].astype(f4) / 255; l = (a @ np.array([.3, .55, .15], f4)); ash = cv2.resize(ss(.55, .9, cdf(spec(seed, 2, 26, 1.2))), (1024, 1024), interpolation=cv2.INTER_AREA); w = hexc(tone); g = np.clip(l * 1.18 + .03, 0, 1)[..., None] * (w / w.mean())
+    c = mix(g, a, .16); c = mix(c, np.array([.60, .63, .68], f4) * (l * .9 + .45)[..., None], (ash * .42)[..., None]); cv2.imwrite(os.path.join(OUT, name + '_a.jpg'), np.clip(c[..., ::-1] * 255 + .5, 0, 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 80, cv2.IMWRITE_JPEG_OPTIMIZE, 1, cv2.IMWRITE_JPEG_PROGRESSIVE, 1]); print(name, '바랜 색')
+def fade_floor(): faded('grave_floor', 'fade_floor', '#8e98a8', 531)
+def fade_wall(): faded('grave_wall', 'fade_wall', '#98a0ac', 532)
+
 def city_wall():
     """집 벽: 아래는 다듬은 돌 굽, 위는 회칠. 떨어진 자리에 벽돌이 드러난다. 색은 집마다 곱하도록 바랜 흰빛"""
     rng = np.random.default_rng(421); yb = 8 - YY / PX; mac, mid, fin, gr = spec(422, 1, 6, 1.2), spec(423, 8, 50, 1.4), spec(424, 40, 260, 1.2), spec(425, 160, 700, .5); br = courses(np.full(64, .125), .24, .29, rng, .07); nb = len(br); D, ID, U, V = slabs(br, rng, .004, .014, .012, .008, .006, 426, .1); A = lambda s, m=0: (rng.normal(m, s, nb).astype(f4))[ID]; pm = pick(mid, ID, rng, nb); ib = ss(0, .003, D)
@@ -606,6 +613,6 @@ def noise():
 
 if __name__ == '__main__':
     av = sys.argv[1:]; pv = '--preview' in av; av = [a for a in av if a[0] != '-']; os.makedirs(OUT, exist_ok=True); g = globals()
-    for nm in av or [t + '_' + s for s in ('floor', 'wall') for t in ('grave', 'abbey', 'crypt', 'belfry', 'camp', 'city', 'bath', 'bed', 'mirror')] + ['house_floor', 'noise']:
+    for nm in av or [t + '_' + s for s in ('floor', 'wall') for t in ('grave', 'abbey', 'crypt', 'belfry', 'camp', 'city', 'bath', 'bed', 'mirror')] + ['house_floor', 'fade_floor', 'fade_wall', 'noise']:
         t0 = time.time(); g[nm](); print(f'  {nm} {time.time() - t0:.1f}s', flush=True)
-        if pv and nm != 'noise': preview(nm); preview(nm, mode='zoom')
+        if pv and nm != 'noise' and nm[:4] != 'fade': preview(nm); preview(nm, mode='zoom')

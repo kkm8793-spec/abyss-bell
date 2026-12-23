@@ -67,12 +67,13 @@ export function createHud(act) {
   }
   // ── 알림 ──
   const seen = new Map();
-  function toast(t, color) { if (!t) return; const old = seen.get(t); if (old?.isConnected) { old._n = (old._n || 1) + 1; old.lastChild.textContent = ' ×' + old._n; clearTimeout(old._t); old._t = setTimeout(() => gone(old, t), 2600); return; } const e = el('div.toast', { style: { '--c': color || '#ebdfc4' } }, el('span', { text: t }), el('b')); toasts.append(e); seen.set(t, e); while (toasts.children.length > 4) toasts.firstChild.remove(); e._t = setTimeout(() => gone(e, t), 2800); }
+  const later = []; // 큰 이름이 떠 있는 동안의 긴 안내는 이름이 사라진 뒤에 띄운다
+  function toast(t, color) { if (!t) return; if (t.length > 16 && banner.classList.contains('on')) { if (later.length < 3 && !later.some(q => q[0] === t)) later.push([t, color]); return; } const old = seen.get(t); if (old?.isConnected) { old._n = (old._n || 1) + 1; old.lastChild.textContent = ' ×' + old._n; clearTimeout(old._t); old._t = setTimeout(() => gone(old, t), 2600); return; } const e = el('div.toast', { style: { '--c': color || '#ebdfc4' } }, el('span', { text: t }), el('b')); toasts.append(e); seen.set(t, e); while (toasts.children.length > 4) toasts.firstChild.remove(); e._t = setTimeout(() => gone(e, t), 2800); }
   const gone = (e, t) => { e.classList.add('out'); if (seen.get(t) === e) seen.delete(t); setTimeout(() => e.remove(), 420); }; let bT = 0;
   return {
     el: root, update, toast, measure,
     show(on) { root.hidden = !on; C.el.hidden = !on; if (on) { last.clear(); requestAnimationFrame(measure); } },
-    banner(t, s) { clearTimeout(bT); banner.className = 'banner'; void banner.offsetWidth; banner.replaceChildren(el('div', { svg: ORN }), el('h2', { text: t || '' }), s ? el('p', { text: s }) : ''); banner.classList.add('on'); bT = setTimeout(() => banner.classList.remove('on'), 3200); },
+    banner(t, s) { clearTimeout(bT); banner.className = 'banner'; void banner.offsetWidth; banner.replaceChildren(el('div', { svg: ORN }), el('h2', { text: t || '' }), s ? el('p', { text: s }) : ''); banner.classList.add('on'); bT = setTimeout(() => { banner.classList.remove('on'); for (const q of later.splice(0)) toast(...q); }, 3200); },
     objective(t) { if (cur === t) return; cur = t; obj.replaceChildren(...(t ? [el('i'), el('span', { text: t })] : [])); obj.classList.toggle('on', !!t); obj.classList.remove('new'); void obj.offsetWidth; obj.classList.add('new'); },
     boss(f) { bossF = f; ghost = 1; for (const k of ['bsh', 'bsg', 'bst', 'bsinv', 'bsph']) last.delete(k); boss.classList.toggle('on', !!f); root.classList.toggle('fight', !!f); boss.classList.remove('rage'); if (!f) return; bn.textContent = f.name || ''; bt.textContent = f.title || ''; ticks.replaceChildren(...(f.phases || []).map(p => el('i', { style: { left: p * 100 + '%' } }))); },
     prompt(t) { put('pr', 't', t || '', v => { C.use.classList.toggle('on', !!v); if (v) C.useText.textContent = v; }); }, deny: i => flash(C.b['s' + i], 'nope'),
