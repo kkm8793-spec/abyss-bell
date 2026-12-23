@@ -211,10 +211,11 @@ const gates = () => G.level.things.filter(t => t.type === 'gate');
 /** 문을 완전히 지나 보스 방 안쪽에 들어왔을 때만 시작한다 */
 function inArena(f, h) { if (f.type === AREAS[zone.id].mid) return dist(f, h) < 8 && G.level.los(h.x, h.z, f.x, f.z); const gs = gates(); if (gs.some(g => dist(g, h) < 2.6)) return false; if (AREAS[zone.id].arena) return Math.hypot(h.x, h.z) < 11; const d = dist(f, h); return d < 10.5 && G.level.los(h.x, h.z, f.x, f.z) && gs.every(g => d < dist(g, f) - 1); }
 async function bossIntro(f) {
+  const here = zone, off = () => zone !== here || moving; // 그사이 다른 지역으로 갔으면 멈춘다
   const mid = !!FOES[f.type].mid; if (!mid) gates().forEach(g => g.close?.()); // 중간 보스는 문을 닫지 않는다
   zone.bossState = 1; const key = f.type + 'In'; G.mode = 'cut'; G.input.enabled = false; G.hero.vx = G.hero.vz = 0; zone.cam = { x: f.x, z: f.z, k: 0 }; G.audio.music(null, 1);
-  if (f.type === 'ringer') { zone.cam = { x: -5.5, z: -5.5, k: 0 }; await real(.9); for (let i = 0; i < 2; i++) { G.level.things.find(t => t.type === 'bell')?.ring?.(); G.audio.play('heart'); G.shake(.4); await real(1.15); } zone.cam = { x: f.x, z: f.z, k: 1 }; } // 매달린 심장을 먼저 비춘다
-  await real(1); G.audio.play(f.type === 'ringer' ? 'heart' : f.type === 'self' ? 'whisper' : 'growl'); await talk(key, 'cut'); f.wake(); G.audio.play('bossRoar'); G.shake(1); G.fx.shock(f.x, 2, f.z, { radius: 9, strength: 1, life: .8 }); G.ui.banner(f.name, f.title); G.audio.music('boss', .3); await real(1.4); zone.cam = null; G.ui.boss(f); G.mode = 'play'; G.input.enabled = true; G.input.queue.length = 0; zone.bossState = 2;
+  if (f.type === 'ringer') { zone.cam = { x: -5.5, z: -5.5, k: 0 }; await real(.9); if (off()) return; for (let i = 0; i < 2; i++) { G.level.things.find(t => t.type === 'bell')?.ring?.(); G.audio.play('heart'); G.shake(.4); await real(1.15); if (off()) return; } zone.cam = { x: f.x, z: f.z, k: 1 }; } // 매달린 심장을 먼저 비춘다
+  await real(1); if (off()) return; G.audio.play(f.type === 'ringer' ? 'heart' : f.type === 'self' ? 'whisper' : 'growl'); await talk(key, 'cut'); if (off()) return; f.wake(); G.audio.play('bossRoar'); G.shake(1); G.fx.shock(f.x, 2, f.z, { radius: 9, strength: 1, life: .8 }); G.ui.banner(f.name, f.title); G.audio.music('boss', .3); await real(1.4); if (off()) return; zone.cam = null; G.ui.boss(f); G.mode = 'play'; G.input.enabled = true; G.input.queue.length = 0; zone.bossState = 2;
 }
 const real = s => new Promise(r => { const t = G.real + s, k = () => G.real >= t ? r() : setTimeout(k, 16); k(); });
 async function bossDown(f) {
