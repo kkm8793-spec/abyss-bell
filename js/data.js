@@ -187,8 +187,8 @@ export const FOES = {
   bloater: { name: '부푼 시체', hp: 62, dmg: 26, speed: 1.9, r: .62, mass: 1.5, xp: 13 },
   wraith: { name: '흐느끼는 망령', hp: 42, dmg: 16, speed: 3.3, r: .42, mass: .6, xp: 14 },
   brute: { name: '도살꾼', hp: 190, dmg: 27, speed: 2.3, r: .85, mass: 4, xp: 40 },
-  digger: { name: '묘지기 그롬', title: '무덤을 삼킨 자', hp: 760, dmg: 18, speed: 2.6, r: 1, mass: 12, xp: 220, boss: true },
-  ringer: { name: '첫 그릇 모르반', title: '군주를 삼킨 자', hp: 2150, dmg: 18, speed: 2.5, r: 1.4, mass: 30, xp: 900, boss: true },
+  digger: { name: '묘지기 그롬', title: '무덤에 먹힌 자', hp: 760, dmg: 18, speed: 2.6, r: 1, mass: 12, xp: 220, boss: true },
+  ringer: { name: '거인 모르반', title: '군주에게 먹힌 자', hp: 2150, dmg: 18, speed: 2.5, r: 1.4, mass: 30, xp: 900, boss: true },
 };
 export const AFFIXES = {
   fire: { name: '불길', color: '#ff6a1f', desc: '지나간 자리에 불을 남긴다' }, frost: { name: '서리', color: '#7fd4ff', desc: '맞으면 느려진다' }, storm: { name: '뇌전', color: '#c9a0ff', desc: '번개를 튀긴다' },
@@ -204,9 +204,17 @@ export const AREAS = {
   grave: { name: '안개 묘지', theme: 'grave', music: 'dark', lv: 1, foes: ['zombie', 'zombie', 'skel', 'hound'], packs: 9, elites: 2, next: 'abbey', boss: 'digger', goal: '묘지기 그롬에게서 수도원 열쇠를 빼앗기' },
   abbey: { name: '가라앉은 수도원', theme: 'abbey', music: 'dark', lv: 4, foes: ['skel', 'skel', 'archer', 'cultist', 'zombie'], packs: 10, elites: 1, seals: 3, next: 'crypt', goal: '봉인의 촛대 3개를 부수기' },
   crypt: { name: '숨죽인 납골당', theme: 'crypt', music: 'dark', lv: 7, foes: ['wraith', 'bloater', 'skel', 'cultist', 'hound', 'archer'], brutes: 3, packs: 10, elites: 3, next: 'belfry', goal: '거꾸로 선 탑으로 내려가는 문을 찾기' },
-  belfry: { name: '거꾸로 선 탑', theme: 'belfry', music: 'boss', lv: 10, boss: 'ringer', next: 'camp', goal: '첫 그릇 모르반을 쓰러뜨리기' },
+  belfry: { name: '거꾸로 선 탑', theme: 'belfry', music: 'boss', lv: 10, boss: 'ringer', next: 'camp', goal: '거인 모르반을 쓰러뜨리기' },
 };
 export const ORDER = ['camp', 'grave', 'abbey', 'crypt', 'belfry'];
 
 // ── 이야기 ── who: nun 엘리즈 수녀, smith 대장장이 브람, boy 눈먼 소년 이안
 export { NPC, TALK } from './story.js';
+
+/** 보스에게서 흡수한 힘. 두 개를 골라 s5·s6 버튼에 끼운다. 안 낀 것은 passive만 준다. 챕터가 늘면 여기에 더한다 */
+export const SOULS = {
+  digger: { name: '무덤의 손아귀', from: '묘지기 그롬', icon: 'soul_digger', color: '#d79a62', aim: 'point', range: 9, radius: 4.2, cd: 11, mul: 1.8, taint: 1, desc: '조준한 곳의 땅에서 손들이 솟아 넓은 범위의 적을 한가운데로 끌어모으고 1.2초 동안 붙잡는다.', passive: '최대 체력 +8%' },
+  ringer: { name: '굶주린 심장', from: '거인 모르반', icon: 'soul_ringer', color: '#ff5a2a', aim: 'self', range: 5.5, radius: 5.5, cd: 16, mul: 2, taint: 2, desc: '심장이 세 번 뛰며 주변을 터뜨린다. 맞힌 적이 있으면 박동마다 체력을 6% 회복한다.', passive: '피해 +8%' },
+};
+/** 이어 쓰면 터지는 조합. need의 앞 스킬을 쓴 뒤 4초 안에 뒤 스킬 */
+export const COMBOS = [{ need: ['digger', 'ringer'], name: '생매장', desc: '손아귀로 붙잡은 적 앞에서 심장을 터뜨리면, 심장이 붙잡힌 자리에서 뛰고 피해가 80% 커진다.' }];
