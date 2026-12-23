@@ -476,6 +476,115 @@ def camp_wall():
     low = ss(.9, 0, np.minimum(8 - YY / PX, YY / PX) + mid * .1); tint(col, '#2f2a21', low * .6); mm = ss(.70, .93, cdf(mac * .9 + mid * .5 + low * 1.1 - .5)); tint(col, '#39422c', mm * (.28 + .3 * cdf(fin + G))); mul(col, 1 - ss(.6, .95, cdf(runs(220))) * .25)
     finish('camp_wall', col, H, R, .9, cav=(.5, .22), q=(76, 72), ex=1.0)
 
+# ───────── 2·3장 ─────────
+def city_floor():
+    """가라앉은 도시의 포석: 맞물린 네모 돌 띠와, 수레가 다니던 길쭉한 판석 두 줄"""
+    rng = np.random.default_rng(411); rects = []; typ = []; prev = 0
+    for y0, h, k, lo, hi in ((0, .46, 1, .8, 1.35), (.46, 3.54, 13, .22, .36), (4., .46, 1, .8, 1.35), (4.46, 3.54, 13, .22, .36)):
+        for r in range(k):
+            m = int(round(M / rng.uniform(lo, hi))); w = rng.uniform(lo, hi, m); w *= M / w.sum(); x = np.cumsum(w) + prev + rng.uniform(.08, .2); prev = x[0] % M
+            for i in range(m): rects.append((x[i] - w[i], y0 + r * h / k, x[i], y0 + (r + 1) * h / k)); typ.append(k == 1)
+    n = len(rects); big = np.array(typ)
+    mac = spec(412, 1, 6, 1.2); mid = spec(413, 8, 50, 1.4); fin = spec(414, 40, 260, 1.2); gr = spec(415, 160, 700, .5); chip = spec(416, 14, 90, 1.2)
+    D, ID, U, V = slabs(rects, rng, .008, .026, .045, .03, .014, 417, .06); De = D - np.maximum(chip - .4, 0) * .012; B = big[ID]; crk, side = cracks(D, ID, rects, rng, .16)
+    A = lambda s, m=0: (rng.normal(m, s, n).astype(f4))[ID]; pm = pick(mid, ID, rng, n); pf = pick(fin, ID, rng, n); inside = ss(0, .005, De)
+    q = np.clip(De / .09, 0, 1); dome = np.sqrt(np.clip(1 - (1 - q) ** 2.4, 0, 1)); H = np.where(De > 0, np.where(B, .030 * (1 - np.exp(-np.clip(De, 0, 1) / .016)), dome * .034) + np.minimum(A(.006), .008) + A(.03) * U + A(.03) * V + pm * .0022 + pf * .0012 + gr * .0003, -.004 + mid * .002 + fin * .0014)
+    rut = sum(np.exp(-((((YY / PX) - c + 4) % 8 - 4) / .13) ** 2) for c in (1.45, 2.95)); H -= rut * .010 * cdf(mac + 1.2); H += mac * .005 - crk * .010 * inside
+    silt = ss(.002, -.004, H - (.006 + mac * .006 + mid * .003)); H = mix(H, np.maximum(H, .004 + mac * .005 + fin * .001), silt)
+    st, stt = stones(420, rng, H, .006, .02, .6, 418, field=np.clip(1.05 - inside, .03, 1))
+    tn = .44 + np.clip(A(.10), -.2, .2) + pm * .05 + pf * .045 + gr * .025 + (dome - .7) * .1 + B * .07
+    col = ramp(tn, (0, '#171b26'), (.3, '#323949'), (.55, '#515a6a'), (.8, '#747c88'), (1, '#989ea4')); tint(col, '#6a5648', (rng.random(n) > .84)[ID] * .4); tint(col, '#3d5560', (rng.random(n) > .8)[ID] * .4)
+    gc = ramp(.42 + fin * .12 + mid * .08, (0, '#0c0e13'), (.5, '#23262b'), (1, '#3f3f3c')); col = mix(gc, col, (inside * (1 - silt * .8))[..., None]); mul(col, 1 - np.clip(crk * 1.3, 0, 1) * .6 * inside); col = mix(col, ramp(.25 + stt * .5, (0, '#262a31'), (1, '#777d84')), st[..., None])
+    mul(col, 1 - rut * .22); wax = ss(.86, .97, cdf(spec(419, 6, 40, 1.) + fin * .2)) * inside; tint(col, '#b5a98a', wax * .38)                  # 백 년 동안 떨어진 촛농
+    low = ss(.62, .9, cdf(-mac + mid * .35)); mul(col, 1 - low * .3); R = mix(.62, .56 + A(.05) + pf * .05 - (dome - .6) * .16, inside) - low * .26 - rut * .08; R = mix(R, .45, wax)
+    finish('city_floor', col, H, R, 1.1, cav=(.62, .26), q=(79, 78), ex=1.02)
+
+def bath_floor():
+    """욕탕 바닥: 모서리 딴 흰 타일과 청록 마름모, 깨져 나간 자리의 줄눈 바닥, 물때"""
+    rng = np.random.default_rng(431); u = .4; k = 20; mac = spec(432, 1, 6, 1.2); mid = spec(433, 8, 50, 1.4); fin = spec(434, 40, 260, 1.2); gr = spec(435, 160, 700, .5); chip = spec(436, 10, 80, 1.2)
+    wx = spec(437, 6, 60, 1.2) * .0022; wy = spec(438, 6, 60, 1.2) * .0022; X = XX / PX + wx; Y = YY / PX + wy; ix, iy = np.floor(X / u).astype(int) % k, np.floor(Y / u).astype(int) % k; fx, fy = (X / u) % 1 - .5, (Y / u) % 1 - .5
+    c = .23; dx, dy = .5 - np.abs(fx), .5 - np.abs(fy); oct_ = np.minimum(np.minimum(dx, dy), (dx + dy - c) * .7071) * u; dia = (c - dx - dy) * .7071 * u; isd = dia > oct_
+    jx, jy = np.round(X / u).astype(int) % k, np.round(Y / u).astype(int) % k; ID = np.where(isd, k * k + jy * k + jx, iy * k + ix); n = 2 * k * k; D = np.maximum(oct_, dia) - .007 - np.maximum(chip - .9, 0) * .010
+    fr = np.isin(iy, (0, 10)) | np.isin(ix, (0, 10)); A = lambda s, m=0: (rng.normal(m, s, n).astype(f4))[ID]; pm = pick(mid, ID, rng, n); pf = pick(fin, ID, rng, n)
+    fld = cdf(spec(439, 1, 7, 1.) * 1.1)[(np.arange(n) % k * PX * u + 60).astype(int) % N, ((np.arange(n) // k) % k * PX * u + 60).astype(int) % N]; gone = (rng.random(n) < .015 + .20 * ss(.62, .95, fld))[ID]; ins = ss(0, .003, D) * ~gone
+    lu, lv = np.where(isd, fx - np.sign(fx) * .5, fx) * u, np.where(isd, fy - np.sign(fy) * .5, fy) * u; sp = (rng.random(n) < .13)[ID] & ~isd; an = rng.uniform(0, 3.14, n)[ID]; o = rng.normal(0, .05, n)[ID]; cl = np.abs(np.cos(an) * lu + np.sin(an) * lv - o + mid * .004); crk = sp * np.exp(-(cl / .0022) ** 2) * ins
+    H = np.where(ins > .5, .013 * (1 - np.exp(-np.clip(D, 0, 1) / .004)) + A(.0014) + A(.010) * lu + A(.010) * lv + pm * .0003, -.003 + mid * .0022 + fin * .0018 + gr * .0005) - crk * .004 + mac * .003
+    st, stt = stones(260, rng, H, .006, .024, .5, 440, field=np.clip(gone * 1. + .02, 0, 1))
+    tn = .62 + A(.06) + pm * .035 + pf * .02; col = ramp(tn, (0, '#4d5450'), (.4, '#8d938a'), (.65, '#b9b9a8'), (1, '#dcd8c4')); teal = ramp(.45 + A(.10) + pm * .06, (0, '#0c2a30'), (.5, '#1f5a60'), (1, '#4c9490')); col = np.where((isd | (fr & ~isd))[..., None], teal, col)
+    rust = ramp(.5 + A(.1) + pm * .06, (0, '#4a2018'), (1, '#96503a')); col = np.where((fr & isd)[..., None], rust, col)
+    gc = ramp(.42 + fin * .12 + mid * .09, (0, '#141a18'), (.5, '#34403a'), (1, '#5a6258')); col = mix(gc, col, ins[..., None]); mul(col, 1 - np.clip(crk, 0, 1) * .7); col = mix(col, ramp(.3 + stt * .5, (0, '#3a4240'), (1, '#b0b0a0')), st[..., None])
+    grime = ss(.45, .9, cdf(-mac * .8 + spec(441, 3, 18, 1.2) * .8 + fin * .15)); mul(col, 1 - grime * .42); tint(col, '#3e4a2c', ss(.62, .95, cdf(spec(442, 2, 14, 1.2) + pf * .3 + (1 - ins) * .8)) * .5); lime = ss(.78, .96, cdf(spec(443, 3, 26, 1.))); tint(col, '#a9ada0', lime * .3)
+    R = mix(.72, .24 + A(.03) + pm * .02, ins) + grime * .16 + lime * .2 + crk * .3; R = np.where(st > .5, .7, R); finish('bath_floor', col, H, R, 1.1, cav=(.6, .22), q=(80, 79), ex=.92)
+
+def bed_floor():
+    """군주의 이불: 백 년 동안 기워 이은 조각보. 조각마다 다른 천, 폭신한 부풂, 굵은 땀"""
+    rng = np.random.default_rng(451); rects = ashlar(10, [(1, 1), (2, 1), (1, 2), (2, 2)], [.5, .18, .18, .14], rng); n = len(rects); mac = spec(452, 1, 6, 1.2); mid = spec(453, 6, 40, 1.4); fin = spec(454, 40, 260, 1.2); gr = spec(455, 200, 800, .5); wr = spec(456, 5, 30, 1.3, 1, 1)
+    D, ID, U, V = slabs(rects, rng, .010, .010, .02, .012, .006, 457); A = lambda s, m=0: (rng.normal(m, s, n).astype(f4))[ID]; W = np.array([min(r[2] - r[0], r[3] - r[1]) for r in rects], f4)[ID]; q = np.clip(D / (W * .42), 0, 1); puff = np.sin(q * 1.5708) ** .75
+    weave = np.sin(XX * 2 * np.pi / 4) * np.sin(YY * 2 * np.pi / 4); pucker = np.exp(-np.clip(D, 0, 1) / .05) * np.sin((U + V * .3) * 62 + mid * 2) * np.where(np.abs(U) * 1. > np.abs(V), 0, 1) + np.exp(-np.clip(D, 0, 1) / .05) * np.sin((V + U * .3) * 62 + mid * 2) * np.where(np.abs(U) > np.abs(V), 1, 0)
+    H = puff * .055 + np.abs(wr) * -.008 * q + pucker * .006 + weave * .0006 + A(.004) - ss(.006, -.004, D) * .012
+    pal = [('#161a38', '#3a4378'), ('#241a3c', '#54407e'), ('#3a1c34', '#7c4a68'), ('#5a5468', '#a8a2b0'), ('#1a2c40', '#44688a'), ('#2a2438', '#6a5a86'), ('#5a3a3c', '#a87a72')]; pk = rng.choice(len(pal), n, p=[.24, .2, .14, .1, .14, .12, .06]); col = np.zeros((N, N, 3), f4); t = np.clip(.5 + mid * .06 + fin * .04 + gr * .03 + (puff - .6) * .3, 0, 1)
+    for i, (a, b) in enumerate(pal): m = (pk == i)[ID]; col[m] = ramp(t[m], (0, a), (1, b))
+    kind = rng.integers(0, 7, n)[ID]; an = (rng.integers(0, 4, n) * np.pi / 4)[ID]; a = np.cos(an) * U + np.sin(an) * V; b = np.cos(an) * V - np.sin(an) * U; r = np.hypot(U, V); ln = lambda d, w: np.clip(1.5 - np.abs(d) / w, 0, 1); per = lambda x, p: np.abs((x / p + 100.5) % 1 - .5) * p
+    pat = np.zeros((N, N), f4); pat = np.where(kind == 1, (per(a, .11) < .018) * 1., pat); pat = np.where(kind == 2, (np.hypot(per(a, .13), per(b, .13)) < .02) * 1., pat); pat = np.where(kind == 3, ((per(a, .2) < .05) * .5 + (per(b, .2) < .05) * .5), pat)
+    moon = (r < .19) & (np.hypot(U - .075, V + .03) > .165); star = np.abs(np.sin(np.arctan2(V, U) * 2.5)) * .10 + r < .15; pat = np.where(kind == 4, moon * 1., pat); pat = np.where(kind == 5, star * 1., pat); pat = np.where(kind == 6, ln(np.minimum(per(a + b, .16), per(a - b, .16)), .006), pat)
+    thr = ss(.12, .5, cdf(mid * .6 + fin * .4 + .5)); lt = np.where((kind == 4) | (kind == 5), 1, .5); tint(col, '#c9bd98', pat * thr * lt * .72); H += pat * .0022
+    s = np.where(np.abs(D - .032) < .0042, 1, 0) * ((((np.where(np.abs(U) > 0, U, 0) + V) / .052) % 1) < .62); tint(col, '#d8ceb4', s * .8 * thr); H += s * .004; mul(col, 1 - np.exp(-np.clip(D, 0, 1) / .016) * .45); worn = ss(.72, .95, cdf(spec(458, 2, 16, 1.2))); tint(col, '#7d768a', worn * .3); mul(col, 1 - ss(.7, .95, cdf(spec(459, 2, 9, 1.2))) * .25)
+    finish('bed_floor', col, H, np.clip(.86 + gr * .03 - s * .1, 0, 1), 1.0, cav=(.55, .2), q=(77, 74), ex=.95)
+
+def mirror_floor():
+    """깨진 거울: 큰 조각과 잔금, 뒷면의 은칠이 벗겨진 얼룩"""
+    rng = np.random.default_rng(471); p = relaxed(30, rng, 1); m0 = len(p); hub = rng.uniform(0, M, (4, 2)); p = np.concatenate([p] + [(h + np.stack([np.cos(a), np.sin(a)], 1) * r[:, None]) % M for h in hub for a, r in [(rng.uniform(0, 6.28, 22), rng.uniform(.05, 1.0, 22) ** 1.6)]]); n = len(p)
+    mac = spec(472, 1, 6, 1.2); mid = spec(473, 8, 50, 1.4); fin = spec(474, 40, 260, 1.2); gr = spec(475, 160, 700, .5); D, ID, U, V = voro(p, .004, 1., 476, 5, 6, 24); A = lambda s, m=0: (rng.normal(m, s, n).astype(f4))[ID]; De = D - .004; ins = ss(0, .003, De)
+    H = np.where(De > 0, .006 * (1 - np.exp(-np.clip(De, 0, 1) / .004)) + np.clip(A(.004), -.006, .006) + A(.004) * U + A(.004) * V, -.008 + fin * .001)
+    hair = np.exp(-(pick(spec(477, 3, 26, 1.5), ID, rng, n) / .012) ** 2) * (rng.random(n) > .45)[ID] * ins; rot = ss(.80, .97, cdf(spec(478, 2, 20, 1.2) + pick(mid, ID, rng, n) * .4)) * ins
+    tn = .40 + A(.13) + mac * .04 + (U * A(.25) + V * A(.25)); col = ramp(tn, (0, '#07090f'), (.35, '#161c28'), (.65, '#303a4c'), (1, '#5c6880')); bev = np.exp(-np.clip(De, 0, 1) / .010) * ins; tint(col, '#a9b8cc', bev * .75 * cdf(A(1.) + mid * .5)); tint(col, '#8896ac', hair * .55)
+    tint(col, '#2e261e', rot * .7); tint(col, '#6d5636', rot * ss(.5, .8, cdf(fin + mid * .4)) * .4); col = mix(ramp(.3 + fin * .1, (0, '#020204'), (1, '#1a1c22')), col, ins[..., None]); H -= hair * .0014
+    R = .13 + np.abs(A(.03)) + rot * .4 + hair * .15 + ss(.6, .95, cdf(spec(479, 3, 30, 1.2))) * .12; R = mix(.8, R, ins); finish('mirror_floor', col, H, R, 1.1, cav=(.45, .5), q=(80, 82), ex=1.0)
+
+def city_wall():
+    """집 벽: 아래는 다듬은 돌 굽, 위는 회칠. 떨어진 자리에 벽돌이 드러난다. 색은 집마다 곱하도록 바랜 흰빛"""
+    rng = np.random.default_rng(421); yb = 8 - YY / PX; mac, mid, fin, gr = spec(422, 1, 6, 1.2), spec(423, 8, 50, 1.4), spec(424, 40, 260, 1.2), spec(425, 160, 700, .5); br = courses(np.full(64, .125), .24, .29, rng, .07); nb = len(br); D, ID, U, V = slabs(br, rng, .004, .014, .012, .008, .006, 426, .1); A = lambda s, m=0: (rng.normal(m, s, nb).astype(f4))[ID]; pm = pick(mid, ID, rng, nb); ib = ss(0, .003, D)
+    Hb = np.where(D > 0, .010 * (1 - np.exp(-np.clip(D, 0, 1) / .006)) + A(.003) + pm * .0014, fin * .001); cb = ramp(.45 + A(.13) + pm * .07 + gr * .03, (0, '#2c1a18'), (.4, '#5e3830'), (.75, '#8a5a48'), (1, '#a67e66')); cb = mix(ramp(.45 + fin * .1, (0, '#2a2826'), (1, '#6a655c')), cb, ib[..., None])
+    bare = cdf(spec(427, 1.5, 16, 1.25) + mid * .22 + fin * .08 - .75 + ss(1.6, .6, yb) * .7); pl = 1 - ss(.60, .635, bare); ed = np.exp(-((bare - .60) / .035) ** 2); Hp = .034 + spec(428, 2, 14, 1.4) * .0045 + mid * .0018 + fin * .0009; H = mix(Hb, Hp, pl)
+    rects = [(r[0], 8 - .62 + r[1] * .62 / 8, r[2], 8 - .62 + r[3] * .62 / 8) for r in courses(np.array([4., 4.]), .55, .95, rng)] + [(0, 0, .001, .001)]; Ds, IS, us, vs = slabs(rects, rng, .005, .018, .025, .004, .006, 429, .1); ns = len(rects); As = lambda s: (rng.normal(0, s, ns).astype(f4))[IS]; base = (yb < .62) & (Ds > -.5); si = ss(0, .004, Ds)
+    crk = np.exp(-(np.abs(spec(430, 2, 24, 1.6)) / .016) ** 2) * ss(.55, .8, cdf(spec(431, 1, 6, 1.))) * pl; H -= crk * .006
+    c = ramp(.62 + mid * .05 + fin * .045 + gr * .03 + mac * .04, (0, '#54504a'), (.45, '#8c867a'), (.75, '#b4ac9c'), (1, '#d2cab8')); tint(c, '#d8d0be', ed * .4 * pl); col = mix(cb, c, pl[..., None]); mul(col, 1 - crk * .6); mul(col, 1 - np.exp(-((bare - .625) / .02) ** 2) * .4)
+    r1 = ss(.55, .92, cdf(runs(432, 60) + mac * .3)); r2 = ss(.8, .97, cdf(runs(433, 90))); mul(col, 1 - r1 * .34); tint(col, '#5a5e4a', r2 * .25); damp_ = ss(1.7, .5, yb + mid * .16 + mac * .2); mul(col, 1 - damp_ * .36); tint(col, '#39483a', damp_ * ss(.45, .85, cdf(mid + fin * .5)) * .5)
+    Hs = np.where(Ds > 0, .055 + .018 * (1 - np.exp(-np.clip(Ds, 0, 1) / .010)) + As(.004) + mid * .002 + fin * .0008, .03 + fin * .001); cs = mix(ramp(.4 + fin * .1, (0, '#15171b'), (1, '#4a4843')), ramp(.45 + As(.08) + mid * .06 + fin * .05 + gr * .02, (0, '#23272f'), (.5, '#565c66'), (1, '#8c9096')), si[..., None]); H = np.where(base, Hs, H); col = np.where(base[..., None], cs, col)
+    R = mix(.85, .8 + fin * .03, pl) - r1 * .2 - damp_ * .1; R = np.where(base, .62, R); finish('city_wall', col, H, R, 1.05, cav=(.55, .22), q=(78, 77), ex=1.0)
+
+def bath_wall():
+    """욕탕 벽: 청록 유약 타일 아랫단, 물결 띠, 위는 상아색 작은 타일. 깨진 자리와 물때"""
+    rng = np.random.default_rng(481); yb = 8 - YY / PX; mac, mid, fin, gr = spec(482, 1, 6, 1.2), spec(483, 8, 50, 1.4), spec(484, 40, 260, 1.2), spec(485, 160, 700, .5); hs = [.2] * 8 + [.06, .24, .06] + [.16] * 37; hs[-1] += 8 - sum(hs); yy = 8.; rects = []; typ = []
+    for j, h in enumerate(hs):
+        low = j < 8; w = .2 if low else .08 if j in (8, 10) else .4 if j == 9 else .32; m = int(round(M / w)); off = (j % 2) * w / 2 if j > 10 else 0
+        for i in range(m): rects.append((i * w + off, yy - h, (i + 1) * w + off, yy)); typ.append(0 if low else 1 if j in (8, 10) else 2 if j == 9 else 3)
+        yy -= h
+    n = len(rects); T = np.array(typ); D, ID, U, V = slabs(rects, rng, .0014, .010, .006, .006, .002, 486, .04); K = T[ID]; A = lambda s, m=0: (rng.normal(m, s, n).astype(f4))[ID]; pm = pick(mid, ID, rng, n); pf = pick(fin, ID, rng, n); chip = pick(spec(487, 14, 90, 1.2), ID, rng, n); De = D - np.maximum(chip - 1.1, 0) * .010
+    cx = np.array([(r[0] + r[2]) / 2 for r in rects]); cy = np.array([(r[1] + r[3]) / 2 for r in rects]); f = cdf(spec(488, 1, 8, 1.) * 1.1)[(cy * PX).astype(int) % N, (cx * PX).astype(int) % N]; gone = (rng.random(n) < .01 + .55 * ss(.80, .97, f))[ID]; ins = ss(0, .003, De) * ~gone
+    H = np.where(ins > .5, .016 * (1 - np.exp(-np.clip(De, 0, 1) / .005)) + A(.0016) + A(.012) * U + A(.012) * V, mid * .0016 + fin * .0016); wave = np.clip(1.5 - np.abs(V - .055 * np.sin(U * 2 * np.pi / .2)) / .012, 0, 1) * (K == 2) * ins; H += wave * .004
+    teal = ramp(.45 + A(.13) + pm * .07 + pf * .03, (0, '#0a242a'), (.45, '#1c5358'), (.8, '#3c8482'), (1, '#74b0a4')); iv = ramp(.62 + A(.08) + pm * .05 + pf * .03, (0, '#5a5c50'), (.5, '#a5a390'), (1, '#dcd6be')); rus = ramp(.5 + A(.12), (0, '#48201a'), (1, '#94523c')); col = np.where((K == 0)[..., None], teal, np.where((K == 1)[..., None], rus, iv)); tint(col, '#1f5a60', wave * .85)
+    gc = ramp(.45 + fin * .12 + mid * .07, (0, '#1a211f'), (.5, '#474f47'), (1, '#767868')); col = mix(gc, col, ins[..., None]); r1 = ss(.5, .92, cdf(runs(489, 60) + mac * .4)); r2 = ss(.74, .96, cdf(runs(490, 100))); mul(col, 1 - r1 * .4); tint(col, '#6e4a2c', r2 * .4); mo = ss(.6, .92, cdf(mac * .8 + mid * .5 + (1 - ins) * .9 + ss(.9, 0, yb) * 1.2 - .6)); tint(col, '#27331f', mo * .6)
+    R = mix(.85, np.where(K == 0, .20, .30) + A(.03), ins) + r1 * .12 + mo * .3 + r2 * .1; finish('bath_wall', col, H, R, 1.05, cav=(.55, .25), q=(79, 78), ex=.98)
+
+def bed_wall():
+    """침대 틀 나무: 세로 널과 돋을새김 칸, 달과 별 무늬에 남은 금칠"""
+    rng = np.random.default_rng(461); mac, mid, fin, gr = spec(462, 1, 6, 1.2), spec(463, 8, 50, 1.4), spec(464, 40, 260, 1.2), spec(465, 160, 700, .5); g1 = spec(466, 24, 420, .7, 1., .05); g2 = spec(467, 8, 80, .9, 1., .07); rects = [(i * .8, j * 1.6, (i + 1) * .8, (j + 1) * 1.6) for j in range(5) for i in range(10)]; n = 50
+    D, ID, U, V = slabs(rects, rng, .0012, .008, .004, .001, .001, 468); A = lambda s, m=0: (rng.normal(m, s, n).astype(f4))[ID]; oy = rng.integers(0, N, n)[ID]; G = g1[(YY + oy) & (N - 1), XX]; G2 = g2[(YY + oy) & (N - 1), XX]; ln = lambda d, w: np.clip(1.5 - np.abs(d) / w, 0, 1); ins = ss(0, .003, D)
+    pan = ss(.10, .125, D); raise_ = ss(.15, .21, D); H = np.where(D > 0, .030 - pan * .022 + raise_ * .018, 0) + G * .0007 + G2 * .0016; r = np.hypot(U, V); odd = (np.arange(n) % 10 + np.arange(n) // 10) % 2; o = odd[ID]; moon = (r < .17) & (np.hypot(U - .07, V + .02) > .145); ray = ln(np.sin(np.arctan2(V, U) * 8) * r / 8, .005) * (r > .20) * (r < .25)
+    st = np.abs(np.sin(np.arctan2(V, U) * 2.5)) * .11 + r < .15; e = np.where(o == 1, np.maximum(moon, ray), np.maximum(st, ln(r - .2, .006))); e = np.maximum(e, ln(np.hypot(U, np.abs(V) - .47) - .06, .005) + ln(np.abs(np.abs(V) - .47) + np.abs(U) - .03, .006)) * raise_; e = np.clip(np.maximum(e, ln(D - .06, .005)), 0, 1); H += e * .006
+    t = .44 + A(.05) + G * .06 + G2 * .07 + mac * .03; col = ramp(t, (0, '#140c12'), (.35, '#2e1c26'), (.65, '#4c323a'), (1, '#7a5a58')); mul(col, 1 - (pan * (1 - raise_)) * .3); mul(col, .5 + .5 * ins); gold = e * ss(.34, .6, cdf(spec(469, 3, 24, 1.1) + fin * .3 + .3)); col = mix(col, ramp(.5 + fin * .15 + gr * .06, (0, '#4e3c1c'), (.5, '#a5874a'), (1, '#e0c888')), (gold * .9)[..., None]); tint(col, '#6a6276', ss(.7, .95, cdf(mac + mid * .4)) * .22)
+    finish('bed_wall', col, H, np.clip(.48 + G * .04 + A(.03) - gold * .14, 0, 1), 1.0, cav=(.55, .3), q=(78, 76), ex=1.05)
+
+def mirror_wall():
+    """내 방의 벽지: 바랜 줄무늬와 작은 꽃, 뜯겨 나간 자리의 널빤지"""
+    rng = np.random.default_rng(491); mac, mid, fin, gr = spec(492, 1, 6, 1.2), spec(493, 8, 50, 1.4), spec(494, 40, 260, 1.2), spec(495, 160, 700, .5); x, y = XX / PX, YY / PX; tear = cdf(spec(496, 1.4, 22, 1.3) + mid * .15 - .55); pap = 1 - ss(.60, .615, tear); lift = np.exp(-((tear - .585) / .03) ** 2) * pap
+    bx = (x / .32) % 1 - .5; bi = np.floor(x / .32).astype(int); wood = spec(497, 24, 420, .7, 1., .05); bd = (.5 - np.abs(bx)) * .32; Hw = np.where(bd > .004, .008, 0) + wood * .001; cw = ramp(.42 + wood * .07 + rng.normal(0, .08, 25)[bi % 25] + fin * .03, (0, '#120f10'), (.5, '#3a302e'), (1, '#66564e')); mul(cw, ss(0, .01, bd) * .6 + .4)
+    sx = (x / .4) % 1; band = ((sx < .5) * 1.); ln = lambda d, w: np.clip(1.5 - np.abs(d) / w, 0, 1); u = ((x / .4) % 1 - .25) * .4; v = (((y + .2 * (np.floor(x / .4).astype(int) % 2)) / .4) % 1 - .5) * .4; r = np.hypot(u, v); a = np.arctan2(v, u); fl = (r < .035 + .022 * np.abs(np.cos(a * 2.5))) * 1.; stem = ln(u - .012 * np.sin(v * 30), .004) * (v > .03) * (v < .13); lf = (np.hypot((np.abs(u) - .03) / .026, (v - .09) / .012) < 1) * 1.
+    c = ramp(.5 + mid * .05 + fin * .04 + gr * .03, (0, '#3a4456'), (.5, '#6d7a8e'), (1, '#9aa6b4')); tint(c, '#525e76', band * .5); tint(c, '#c8b27a', np.maximum(ln(((x / .4) % .5 - .25) * .4 + .1, .004), 0) * .5); fade = ss(.3, .7, cdf(mac + mid * .5)); tint(c, '#c9a86a', np.maximum(stem, lf) * .55 * fade); tint(c, '#d8cfc0', fl * .7 * fade)
+    H = mix(Hw, .014 + lift * .02 + mid * .0012 + fin * .0004, pap); col = mix(cw, c, pap[..., None]); tint(col, '#d6d0c0', lift * .5); mul(col, 1 - np.exp(-((tear - .625) / .02) ** 2) * .5); mul(col, 1 - ss(.55, .92, cdf(runs(498, 60) + mac * .3)) * .3); tint(col, '#6b5a40', ss(.7, .95, cdf(spec(499, 2, 12, 1.2))) * .4)
+    finish('mirror_wall', col, H, mix(.7, .82 + fin * .03, pap), 1.0, cav=(.5, .22), q=(78, 76), ex=1.0)
+
 def noise():
     """noise.png: R fbm, G 다른 주파수 fbm, B 세포, A 능선"""
     global N, PX, YY, XX, _kx, _ky
@@ -489,6 +598,6 @@ def noise():
 
 if __name__ == '__main__':
     av = sys.argv[1:]; pv = '--preview' in av; av = [a for a in av if a[0] != '-']; os.makedirs(OUT, exist_ok=True); g = globals()
-    for nm in av or [t + '_' + s for s in ('floor', 'wall') for t in ('grave', 'abbey', 'crypt', 'belfry', 'camp')] + ['noise']:
+    for nm in av or [t + '_' + s for s in ('floor', 'wall') for t in ('grave', 'abbey', 'crypt', 'belfry', 'camp', 'city', 'bath', 'bed', 'mirror')] + ['noise']:
         t0 = time.time(); g[nm](); print(f'  {nm} {time.time() - t0:.1f}s', flush=True)
         if pv and nm != 'noise': preview(nm); preview(nm, mode='zoom')

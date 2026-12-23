@@ -12,18 +12,19 @@ import { demonOf, say, taintNow, voice } from './ui-voice.js';
 const wait = ms => new Promise(r => setTimeout(r, ms));
 export function createStory(sheets) {
   // ── 직업 선택 ──
+  /** 고르면 직업 id, 뒤로 가면 null */
   function classSelect(onPreview) {
     return new Promise(ok => {
       const ids = Object.keys(CLASSES); let i = 0, sk = 0, done = false; const s = sheets.open('select', { cls: 'select', label: '직업 선택', bare: true, sticky: true, noscroll: true });
-      const name = el('h2'), tag = el('p.k-tag'), diff = el('div.k-diff'), desc = el('p.k-desc'), icons = el('div.k-sk'), sd = el('div.k-sd'), marks = el('div.k-marks'), devil = el('div.k-devil'), go = el('button.plaque.wax.wide', { tap: () => { if (done) return; done = true; snd('click'); s.close(true); ok(ids[i]); } });
+      const name = el('h2'), tag = el('p.k-tag'), diff = el('div.k-diff'), desc = el('p.k-desc'), icons = el('div.k-sk'), sd = el('div.k-sd'), marks = el('div.k-marks'), devil = el('div.k-devil'), end = r => { if (done) return; done = true; snd('click'); s.close(true); ok(r); }, go = el('button.plaque.wax.wide', { tap: () => end(ids[i]) }), prev = el('button.sh-prev', { 'aria-label': '뒤로', tap: () => end(null) }, el('span', { svg: svg('left') }));
       const show = d => {
         i = (i + d + ids.length) % ids.length; const id = ids[i], C = CLASSES[id]; setClass(id); const D = demonOf(id); devil.replaceChildren(say(D, D.pick, { name: `${D.name}, ${D.title}` })); if (d) { sk = 0; snd('click'); } name.textContent = C.name; tag.textContent = C.tag.replaceAll(' · ', ', '); desc.textContent = C.desc; go.textContent = `${C.name}로 시작`; diff.replaceChildren(el('span', { text: '난이도' }), ...[1, 2, 3].map(n => el('i' + (n <= C.diff ? '.on' : ''), { svg: svg('flame') }))); diff.setAttribute('aria-label', `난이도 3 가운데 ${C.diff}`);
         marks.replaceChildren(el('button.k-ar', { 'aria-label': '이전 직업', tap: () => show(-1) }, el('span', { svg: svg('left') })), ...ids.map((x, n) => el('button.k-m' + (n === i ? '.on' : ''), { 'aria-label': CLASSES[x].name, 'aria-pressed': String(n === i), style: { '--ac': CLASSES[x].color }, tap: () => { if (n !== i) show(n - i); } }, el('span', { svg: svg(attackIcon(x)) }))), el('button.k-ar', { 'aria-label': '다음 직업', tap: () => show(1) }, el('span', { svg: svg('right') }))); skill(); onPreview?.(id);
       };
       const skill = () => { const C = CLASSES[ids[i]]; icons.replaceChildren(...C.skills.map((q, n) => el('button.k-s' + (n === sk ? '.on' : '') + (q.ult ? '.ult' : ''), { 'aria-label': q.name, 'aria-pressed': String(n === sk), tap: () => { sk = n; snd('click'); skill(); } }, el('span', { svg: svg(q.icon) })))); const q = C.skills[sk]; sd.replaceChildren(el('b', { text: q.name }), el('small', { text: sk === 0 ? '기본 공격' : q.ult ? `궁극기, 대기 ${q.cd}초` : `${C.res} ${q.cost}, 대기 ${q.cd}초` }), el('p', { text: q.desc })); };
-      s.body.append(el('h1.k-h', { text: '누구로 내려갈까' }), devil, el('div.k-swipe'), marks, el('div.k-panel', null, el('div.k-top', null, el('div', null, name, tag), diff), desc, icons, sd, go));
+      s.body.append(prev, el('h1.k-h', { text: '누구로 내려갈까' }), devil, el('div.k-swipe'), marks, el('div.k-panel', null, el('div.k-top', null, el('div', null, name, tag), diff), desc, icons, sd, go));
       let sx = null; s.el.addEventListener('pointerdown', e => { sx = e.clientX; }); s.el.addEventListener('pointerup', e => { if (sx !== null && Math.abs(e.clientX - sx) > 50) show(e.clientX < sx ? 1 : -1); sx = null; }); s.el.addEventListener('pointercancel', () => { sx = null; });
-      s.key = c => { if (c === 'ArrowLeft' || c === 'KeyA') show(-1); else if (c === 'ArrowRight' || c === 'KeyD') show(1); else if (c === 'Enter') go.click(); }; show(0);
+      s.key = c => { if (c === 'ArrowLeft' || c === 'KeyA') show(-1); else if (c === 'ArrowRight' || c === 'KeyD') show(1); else if (c === 'Enter') go.click(); else if (c === 'Escape') end(null); }; show(0);
     });
   }
   // ── 대화 ──
@@ -58,7 +59,7 @@ export function createStory(sheets) {
   async function ending(lines, st = {}) {
     const s = sheets.open('ending', { cls: 'ending', label: '결말', bare: true, sticky: true }), box = el('div.en-lines'); s.body.append(box); let fast = false; tap(s.el.firstChild, () => { fast = true; }); tap(box, () => { fast = true; }); const hold = async ms => { const t = performance.now(); while (performance.now() - t < ms && !fast) await wait(40); fast = false; };
     for (const l of lines || []) { box.append(el('p', { text: l })); await hold(REDUCED ? 700 : 2600); } const T = st.time || 0, rows = [['직업', st.cls], ['레벨', st.level], ['난이도', st.diff], ['쓰러뜨린 적', st.kills !== undefined ? Number(st.kills || 0).toLocaleString('ko-KR') : undefined], ['타락', G.hero?.taint === undefined ? undefined : TAINT[taintNow()]], ['죽은 횟수', st.deaths], ['걸린 시간', st.time !== undefined ? (T >= 3600 ? Math.floor(T / 3600) + '시간 ' : '') + Math.floor(T % 3600 / 60) + '분' : undefined]].filter(r => r[1] !== undefined && r[1] !== null);
-    return new Promise(ok => { const go = el('button.plaque.wax.wide', { tap: () => { snd('click'); s.close(true); ok(); } }, '야영지로 돌아가기'); s.body.append(el('div.en-end', null, el('h2', { text: '제1장을 마쳤다' }), el('ul.stats', null, rows.map(([a, b]) => el('li', null, el('span', { text: a }), el('b', { text: String(b) })))), st.nextDiff ? el('p.en-next', { text: `${st.nextDiff} 난이도가 열렸다. 적이 강해지고 전리품이 좋아진다.` }) : '', go)); s.key = c => { if (c === 'Enter') go.click(); }; requestAnimationFrame(() => s.body.scrollTo?.({ top: 1e5, behavior: 'smooth' })); });
+    return new Promise(ok => { const go = el('button.plaque.wax.wide', { tap: () => { snd('click'); s.close(true); ok(); } }, '야영지로 돌아가기'); s.body.append(el('div.en-end', null, el('h2', { text: st.title || '여기까지의 이야기' }), el('ul.stats', null, rows.map(([a, b]) => el('li', null, el('span', { text: a }), el('b', { text: String(b) })))), st.next ? el('p.en-next', { text: st.next }) : '', st.nextDiff ? el('p.en-next', { text: `${st.nextDiff} 난이도가 열렸다. 적이 강해지고 전리품이 좋아진다.` }) : '', go)); s.key = c => { if (c === 'Enter') go.click(); }; requestAnimationFrame(() => s.body.scrollTo?.({ top: 1e5, behavior: 'smooth' })); });
   }
   return { classSelect, dialog, talents, death, ending };
 }

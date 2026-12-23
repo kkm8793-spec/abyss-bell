@@ -163,7 +163,7 @@ async function npc(t) {
   const n = zone.npcs.find(q => q.t === t), h = G.hero; if (n) { n.yaw = Math.atan2(h.x - t.x, h.z - t.z); if (t.npc !== 'smith') n.rig.play('talk', { dur: 2, loop: true }); }
   if (t.npc === 'smith') { if (!P.flags.smith) { P.flags.smith = true; await talk('smith'); } else { const c = AREAS[nextArea()].ch; if (c > 1 && P.flags.smith !== c) { P.flags.smith = c; await talk('smith' + c); } } G.ui.smith(); }
   else if (t.npc === 'boy') { const own = Object.values(h.souls).reduce((a, b) => a + b, 0); if (!own || P.flags.boy !== own) { P.flags.boy = own; const c = AREAS[nextArea()].ch; await talk(c > 1 && P.flags.boyCh !== c ? 'boy' + (P.flags.boyCh = c) : h.taint > 1 ? 'boyLord' : own ? 'boyTook' : 'boy'); } if (own && !moving) G.ui.souls(); } // 이안은 몸속의 힘을 갈아 끼워 준다
-  else { const f = +P.flags.fresh || 0; P.flags.fresh = false; await talk(!P.flags.intro ? 'intro' : f ? ['', 'nunEnd', 'nunEnd2', 'nunEnd3'][f] : { grave: 'nunGrave', abbey: 'nunAbbey', crypt: 'nunCrypt', belfry: 'nunBoss', city: 'nunCity', bath: 'nunBath', bed: 'nunBed', regrave: 'nunRegrave', rehouse: 'nunRehouse', mirror: 'nunMirror' }[nextArea()]); P.flags.intro = true; }
+  else { const f = +P.flags.fresh || 0, n = nextArea(), tag = n === 'belfry' && !P.flags.tag; P.flags.fresh = false; if (tag) P.flags.tag = true; await talk(!P.flags.intro ? 'intro' : tag ? 'nunMid' : f ? ['', 'nunEnd', 'nunEnd2', 'nunEnd3'][f] : { grave: 'nunGrave', abbey: 'nunAbbey', crypt: 'nunCrypt', belfry: 'nunBoss', city: 'nunCity', bath: 'nunBath', bed: 'nunBed', regrave: 'nunRegrave', rehouse: 'nunRehouse', mirror: 'nunMirror' }[n]); P.flags.intro = true; }
   if (n && t.npc !== 'smith') n.rig.stop(); objective();
 }
 
@@ -229,13 +229,14 @@ async function settle(key) {
   const here = zone, home = homeOf(key), A = AREAS[home], off = () => zone !== here || moving;
   if (!A.arena) { zone.midDown = true; await real(1.6); if (off()) return; if (key === 'digger') { G.ui.toast('수도원 열쇠를 얻었어요', '#ffe08a'); G.audio.play('legend'); } G.audio.music('dark', 2); if (A.mid) check(home); else finish(home); save(); return; }
   const ch = A.ch, C = CHAPTERS[ch], h = G.hero, first = !P.done[home]; await real(1.6); if (off()) return; G.audio.play('heart'); G.level.things.find(t => t.type === 'bell')?.ring?.(); await real(1.2); if (off()) return; G.mode = 'talk'; G.input.enabled = false; P.done[home] = true; if (first) P.flags.fresh = ch; P.open = Math.max(P.open, ORDER.indexOf(home) + 1); sweepLoot(); if (ch === 3 && P.diff === P.maxDiff && P.maxDiff < 2) P.maxDiff++; save();
-  const E = STORY.ENDINGS?.[ch] || STORY.ENDING, own = ch === 3 ? STORY.ENDINGS3?.[h.cls] || [] : []; await G.ui.ending([...E, ...own], { cls: CLASSES[h.cls].name, level: h.level, kills: h.kills, time: Math.round(P.time), deaths: P.deaths, diff: DIFFS[P.diff].name, title: `${C.name}을 마쳤다`, next: ch < 3 ? `${CHAPTERS[ch + 1].name} 「${CHAPTERS[ch + 1].title}」 길이 열렸다. 야영지의 엘리즈 수녀에게 가 보자.` : P.maxDiff > P.diff ? `${DIFFS[P.maxDiff].name} 난이도가 열렸다. 적이 강해지고 전리품이 좋아진다.` : '무한의 탑이 기다린다.' });
+  await G.ui.ending(STORY.endingOf(ch, h.cls), { cls: CLASSES[h.cls].name, level: h.level, kills: h.kills, time: Math.round(P.time), deaths: P.deaths, diff: DIFFS[P.diff].name, title: `${C.name}을 마쳤다`, next: ch < 3 ? `${CHAPTERS[ch + 1].name} 「${CHAPTERS[ch + 1].title}」 길이 열렸다. 야영지의 엘리즈 수녀에게 가 보자.` : P.maxDiff > P.diff ? `${DIFFS[P.maxDiff].name} 난이도가 열렸다. 적이 강해지고 전리품이 좋아진다.` : '무한의 탑이 기다린다.' });
   const deep = ch === 3 && deeper(); G.mode = 'play'; G.input.enabled = true; await travel('camp'); if (deep) deepToast();
 }
 
 // ── 무한의 탑 ── run: { from 시작 층, floor, theme, foes, boss, wave, waves, kills, t0, loot, boons:[] }. 저장에는 최고 층만 남는다
 async function enterTower() { const c = await G.ui.chars({ slots: briefs().filter(b => b.slot === slot), last: slot, mode: 'tower', max: SLOTN, one: true, del: wipe }); if (c.act === 'play') climb(c.floor || 1); }
 async function climb(n) {
+  while (moving) await nap(50);
   if (!run) { run = { from: n, floor: n, best0: P.tower || 0, kills: 0, t0: P.time, loot: 0, boons: [] }; G.hero.boons = null; } run.floor = n; const k = Math.floor((n - 1) / 10), F = TOWER.foes; run.theme = TOWER.themes[k % TOWER.themes.length]; run.foes = F[(n - 1) % F.length]; run.boss = n % 10 ? null : TOWER.bosses[(k) % TOWER.bosses.length]; run.waves = TOWER.waves(n); run.wave = 0; await travel('tower');
 }
 /** 층에 들어섰다 */

@@ -19,8 +19,9 @@ export class Nav {
   // ── 소품 충돌체 ──
   add(x0, z0, x1, z1, r, tall = false) {
     const c = { x0, z0, x1, z1, dx: x1 - x0, dz: z1 - z0, l2: (x1 - x0) ** 2 + (z1 - z0) ** 2, r, tall, on: true }; this.caps.push(c);
-    this._cells(c, REACH, i => (this.bucket[i] ??= []).push(c)); this.dirty = true; return c;
+    this.link(c); return c;
   }
+  link(c) { this._cells(c, REACH, i => (this.bucket[i] ??= []).push(c)); this.dirty = true; }
   _cells(c, pad, fn) {
     const m = c.r + pad, a = Math.max(0, Math.floor((Math.min(c.x0, c.x1) - m - this.ox) / CELL)), b = Math.min(this.W - 1, Math.floor((Math.max(c.x0, c.x1) + m - this.ox) / CELL)),
       e = Math.max(0, Math.floor((Math.min(c.z0, c.z1) - m - this.oz) / CELL)), f = Math.min(this.H - 1, Math.floor((Math.max(c.z0, c.z1) + m - this.oz) / CELL));
@@ -148,7 +149,9 @@ export class Nav {
       if (n < 0) { out.x = dx / d; out.z = dz / d; return false; }
       }
     const p = this._p; let c = 0, k = n; while (c < 16 && k >= 0) { p[c++] = k; k = this.par[k]; }
-    for (let pass = 0; pass < 2; pass++) { const w = pass ? .5 : rr; for (let i = c - 1; i > 0; i = i > 10 ? i - 3 : i > 4 ? i - 2 : i - 1) { const q = p[i], qx = this.ox + (q % NW + .5) * NODE, qz = this.oz + (((q / NW) | 0) + .5) * NODE; if (this.clear(x, z, qx, qz, w)) { this._to(q, x, z, out); return true; } } if (rr < .54) break; }
+    // 격자가 막힌 것으로 치는 좁은 틈 너머가 보인다고 질러가지 않는다: 한 걸음 뒤 틈이 안 보이면 되돌아와 제자리걸음을 하게 된다(길 값이 곧은 거리보다 터무니없이 크면 틈이다)
+    const D0 = this.dist[n], thru = (q, qx, qz) => (D0 - this.dist[q]) * .05 > Math.hypot(qx - x, qz - z) * 2.5 + 1.5;
+    for (let pass = 0; pass < 2; pass++) { const w = pass ? .5 : rr; for (let i = c - 1; i > 0; i = i > 10 ? i - 3 : i > 4 ? i - 2 : i - 1) { const q = p[i], qx = this.ox + (q % NW + .5) * NODE, qz = this.oz + (((q / NW) | 0) + .5) * NODE; if (!thru(q, qx, qz) && this.clear(x, z, qx, qz, w)) { this._to(q, x, z, out); return true; } } if (rr < .54) break; }
     this._to(!lost && c > 1 && Math.hypot(this.ox + (n % NW + .5) * NODE - x, this.oz + (((n / NW) | 0) + .5) * NODE - z) < .12 ? p[1] : n, x, z, out); return true;
   }
   _to(q, x, z, out) { const dx = this.ox + (q % this.NW + .5) * NODE - x, dz = this.oz + (((q / this.NW) | 0) + .5) * NODE - z, d = Math.hypot(dx, dz) || 1; out.x = dx / d; out.z = dz / d; }

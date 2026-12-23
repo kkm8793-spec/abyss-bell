@@ -192,11 +192,11 @@ function startArt(cv, lg) {
     g.globalCompositeOperation = 'lighter'; for (const e of E) { e.k += dt / (e.life || 1); if (e.k >= 1) Object.assign(e, { k: e.life ? 0 : Math.random(), life: 4 + Math.random() * 6, x: cx + (Math.random() - .5) * s * (P.wide ? 2.2 : 1.25), w: Math.random() * 6, s: (.5 + Math.random() * 1.3) * s / 390, v: .5 + Math.random() * .6 }); const y = H * (1 - e.k * e.v), x = e.x + sin(e.k * 7 + e.w) * s * .05, z = e.s * (1 - e.k * .5) * 4; spr(spark, x, y, z, min(1, e.k * 6) * (1 - e.k) * (.5 + .5 * sin(t * 8 + e.w * 9))); }
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   };
-  const loop = n => { if (stop) return; raf = requestAnimationFrame(loop); if (n - last < 30) return; const dt = min(.1, (n - last) / 1000 || 0); last = n; draw(dt); };
-  let rt = 0; const rs = () => { clearTimeout(rt); rt = setTimeout(layout, 120); }; addEventListener('resize', rs);
+  const loop = n => { if (stop) return; raf = requestAnimationFrame(loop); if (idle || n - last < 30) return; const dt = min(.1, (n - last) / 1000 || 0); last = n; draw(dt); };
+  let rt = 0, idle = false; const rs = () => { clearTimeout(rt); if (!idle) rt = setTimeout(layout, 120); }; addEventListener('resize', rs);
   // 글자와 로딩 줄이 먼저 보이고 그림은 바로 다음 장면에 밝아진다
   raf = requestAnimationFrame(() => { if (stop) return; noise(); drawLogo(min(2, devicePixelRatio || 1)); lg.classList.add('on'); setTimeout(async () => { await layout(); if (!REDUCED && !stop) raf = requestAnimationFrame(loop); }, 0); });
-  return { stop() { stop = true; cancelAnimationFrame(raf); removeEventListener('resize', rs); L = null; cv.width = cv.height = 1; }, draw, layout };
+  return { stop() { stop = true; cancelAnimationFrame(raf); removeEventListener('resize', rs); L = null; cv.width = cv.height = 1; }, /** 다른 화면이 덮은 동안 그림을 쉬게 한다 */ rest(on) { if (idle === on) return; idle = on; if (!on) layout(); }, draw, layout };
 }
 
 // ── 첫 화면 DOM ──
@@ -212,6 +212,8 @@ export function mountTitle(root = document.getElementById('ui')) {
 }
 export function fail(msg = '게임 파일을 받지 못했어요. 연결을 확인하고 다시 불러오세요') { if (!parts) return; parts.load.classList.add('bad'); parts.text.textContent = msg; if (!parts.load.querySelector('button')) parts.load.append(el('button.plaque', { tap: () => location.reload() }, '다시 불러오기')); }
 export function setLoading(k, text) { const p = mountTitle(); if (p.load.classList.contains('bad')) return; p.k = Math.max(p.k, k || 0); p.bar.style.transform = `scaleX(${p.k})`; if (text) p.text.textContent = text; p.load.setAttribute('aria-valuenow', Math.round(p.k * 100)); }
+/** 캐릭터 화면이 덮은 동안: 그림을 버리지 않고 쉬게 했다가 뒤로 오면 바로 다시 보인다 */
+export function restTitle(on) { if (!box) return; box.classList.toggle('rest', on); art?.rest(on); }
 export function dropTitle() { if (!box) return; art?.stop(); art = null; box.remove(); box = null; parts = null; }
 /** 글꼴은 그림을 막지 않게 뒤에서 받는다 */
 function fonts() { if (document.querySelector('link[data-font]')) return; const l = document.createElement('link'); l.rel = 'stylesheet'; l.dataset.font = '1'; l.href = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Song+Myung&display=swap'; document.head.append(l); }

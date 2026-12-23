@@ -1,5 +1,6 @@
 // 벽 조각(2m 폭, 안쪽 면 z=0, 몸통은 z<0), 모서리 기둥, 아치, 큰 문.
 import { Geo } from './level-geo.js';
+import { MOD2, ARCH2 } from './level-walls2.js';
 const PI = Math.PI, H2 = PI / 2, W = '#dfe1e6', WD = '#b4b8be', DK = '#8d9198';
 const iron = g => g.use('#37383d', .5, .8);
 /** 두께 있는 벽 몸통 + 바닥 굽돌 + 띠돌 + 처마돌 */
@@ -113,7 +114,7 @@ export const HEART = {
 };
 /** 이름 → {재질묶음: 지오메트리}. kind: mod 이름 | postT | postL | arch4 | arch6 */
 export function buildWall(theme, name, seed = 1) {
-  const set = theme === 'grave' ? MOD.grave : theme === 'camp' ? MOD.camp : theme === 'crypt' ? MOD.crypt : MOD.stone, d = name.startsWith('arch') ? (theme === 'grave' || theme === 'camp' ? ARCH.grave : ARCH.stone)(+name.slice(4)) : set[name]; if (!d) return null; return build(d, seed + name.length * 11);
+  const set = MOD2[theme] || (theme === 'grave' ? MOD.grave : theme === 'camp' ? MOD.camp : theme === 'crypt' ? MOD.crypt : MOD.stone), d = name.startsWith('arch') ? ARCH2[theme] ? ARCH2[theme](+name.slice(4)) : (theme === 'grave' || theme === 'camp' ? ARCH.grave : ARCH.stone)(+name.slice(4)) : set[name]; if (!d) return null; return build(d, seed + name.length * 11);
 }
 export function build(d, seed = 1) { const o = {}; for (const k in d) { const g = new Geo(seed); d[k](g); o[k] = g.build(); } return o; }
 /** 스테인드글라스 유리(발광). v: 색 조합 */

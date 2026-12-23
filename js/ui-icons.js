@@ -4,6 +4,7 @@ import { icons as gunnerIcons } from './ui-icons-gunner.js';
 import { icons as witchIcons } from './ui-icons-witch.js';
 import { icons as lancerIcons } from './ui-icons-lancer.js';
 import { icons as demonIcons } from './ui-icons-demon.js';
+import { AREAS_IC, SPEAKS, icons as chapterIcons } from './ui-icons-ch.js';
 const I = 'var(--ink,#120e0a)', A = 'var(--ac,#c9a35c)';
 const sw = (x, y, r, s, f = 'currentColor') => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M0-29L5-21L4 8H-4L-5-21Z" fill="${f}"/><path d="M0-22V6" stroke="${I}" stroke-width="1.6"/><path d="M-12 7Q-6 9 0 8Q6 9 12 7L11 12Q5 11 0 12.4Q-5 11-11 12Z" fill="${f}"/><path d="M-2.1 12H2.1V22H-2.1Z" fill="${f}"/><path d="M-2.4 15H2.4M-2.4 18.5H2.4" stroke="${I}" stroke-width="1.2"/><circle cy="24.6" r="3.3" fill="${f}"/></g>`;
 const kn = (x, y, r, s, f = 'currentColor') => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M0-20Q4.4-13 3 4H-3Q-4.4-13 0-20Z" fill="${f}"/><path d="M0-14V3" stroke="${I}" stroke-width="1.3"/><path d="M-6.5 3.4Q0 6 6.5 3.4L5.6 7.4Q0 8.4-5.6 7.4Z" fill="${f}"/><path d="M-1.8 7.6H1.8V15H-1.8Z" fill="${f}"/><circle cy="16.8" r="2.4" fill="${f}"/></g>`;
@@ -63,10 +64,10 @@ export const ICONS = {
   arch: `<path d="M4 61V32C4 14 20 6 32 2C44 6 60 14 60 32V61H48V35C48 25 40 18 32 14C24 18 16 25 16 35V61Z" fill="currentColor"/><path d="M29 33H35V61H29Z" fill="${A}"/><path d="M32 21C35 25 36 27 36 29A4 4 0 0 1 28 29C28 27 29 25 32 21Z" fill="${A}"/>`,
   coffin: `<path d="M22 3H42L55 21L44 61H20L9 21Z" fill="currentColor"/><path d="M24 8H40L49 22L40 56H24L15 22Z" stroke="${I}" stroke-width="2" fill="none"/><path d="M29 15H35V23H43V29H35V46H29V29H21V23H29Z" fill="${A}"/>`,
 };
-export const SPEAK = { nun: 'nun', smith: 'smith', boy: 'boy', digger: 'digger', ringer: 'ringer', lord: 'lord' };
-export const AREA_ICON = { camp: 'tent', grave: 'graves', abbey: 'arch', crypt: 'coffin', belfry: 'deeptower' };
+export const SPEAK = { nun: 'nun', smith: 'smith', boy: 'boy', digger: 'digger', ringer: 'ringer', lord: 'lord', ...SPEAKS };
+export const AREA_ICON = { camp: 'tent', grave: 'graves', abbey: 'arch', crypt: 'coffin', belfry: 'deeptower', ...AREAS_IC };
 export const svg = (name, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 /** 무기 칸은 직업마다 그림이 다르다 */
 export const slotIcon = (slot, cls) => slot === 'weapon' ? `weapon_${cls || 'knight'}` : slot;
 export const attackIcon = cls => CLASSES[cls]?.skills[0].icon || 'sword';
-Object.assign(ICONS, gunnerIcons, witchIcons, lancerIcons, demonIcons);
+Object.assign(ICONS, gunnerIcons, witchIcons, lancerIcons, demonIcons, chapterIcons);

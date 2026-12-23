@@ -11,6 +11,7 @@ import { buildProp } from './level-props.js';
 import { buildWall, build, buildGlass, PORTAL, HEART, GLASS } from './level-walls.js';
 import { Geo, lin } from './level-geo.js';
 import * as FM from './level-fxmat.js';
+import { MOOD2, WARM2, DUST2, TINT2, WTINT2, FTINT2 } from './level-mood2.js';
 
 const PI = Math.PI, H2 = PI / 2, VIEW = 23, BEAT = 2.3, thump = x => x < 0 ? 0 : (1 - Math.exp(-x * 26)) * Math.exp(-x * 5.2) * 1.5, col = h => new T.Color(h), rest = () => new Promise(r => { const c = rest.c ??= new MessageChannel(); c.port1.onmessage = () => rest.q.shift()?.(); (rest.q ??= []).push(r); c.port2.postMessage(0); });
 const _m = new T.Matrix4(), _p = new T.Vector3(), _q = new T.Quaternion(), _e = new T.Euler(0, 0, 0, 'YXZ'), _s = new T.Vector3();
@@ -20,10 +21,11 @@ const MOOD = {
   grave: { gfx: { ambient: '#66829c', ambientI: 1.3, sun: '#a6c2e8', sunI: 1.9, fog: '#070d11', dark: [11.5, 20.5], lamp: '#ffb878', lampI: 7, bloom: 1, exposure: 1.32, tint: '#f2faff' }, mist: ['#9fbccb', .46, 1.08], lm: .85, base: [.010, .017, .024] },
   abbey: { gfx: { ambient: '#5f72a8', ambientI: 1.25, sun: '#94a9e4', sunI: 1.35, fog: '#020308', dark: [11.5, 20.5], lamp: '#ffbe84', lampI: 7, bloom: 1, exposure: 1.32, tint: '#fdf9f4' }, mist: ['#8797c4', .17, .9], lm: .95, base: [.010, .013, .024] },
   crypt: { gfx: { ambient: '#4f6a66', ambientI: .92, sun: '#8fbcae', sunI: 1.05, fog: '#020404', dark: [10.5, 19.5], lamp: '#ffc08a', lampI: 7.5, bloom: 1.05, exposure: 1.32, tint: '#f6fff8' }, mist: ['#7fb59c', .27, 1], lm: .95, base: [.008, .017, .014] },
+  ...MOOD2,
   belfry: { gfx: { ambient: '#645f7c', ambientI: 1.05, sun: '#b6b2d2', sunI: 1.7, fog: '#040206', dark: [17, 29], lamp: '#ffb27a', lampI: 6, bloom: 1.05, exposure: 1.32, tint: '#fff8f4' }, mist: ['#9a8290', .2, .9], lm: .8, base: [.013, .013, .024] },
 };
 /** 방 성격별 바닥 색조 */
-const TINT = { library: [1.12, .98, .82], cloister: [.86, 1.04, .92], refectory: [1.08, .97, .88], chapel: [1.06, .98, .92], ritual: [.9, .82, 1.12], cages: [1.1, .84, .8], ossuary: [.94, 1.04, .88], opengraves: [.92, .84, .78], pyre: [.9, .8, .74], grove: [.86, 1.02, .84], burial: [.96, .92, .88], embalm: [1, .94, .9] };
+const TINT = { library: [1.12, .98, .82], cloister: [.86, 1.04, .92], refectory: [1.08, .97, .88], chapel: [1.06, .98, .92], ritual: [.9, .82, 1.12], cages: [1.1, .84, .8], ossuary: [.94, 1.04, .88], opengraves: [.92, .84, .78], pyre: [.9, .8, .74], grove: [.86, 1.02, .84], burial: [.96, .92, .88], embalm: [1, .94, .9], ...TINT2 };
 const BAN = [['#a32420', '#8d1f22', '#7b1a1a'], ['#2f5a50', '#35506b', '#46552d'], ['#4a2a52', '#3f2a5a', '#52304c']], TENTC = [['#b6a78c', '#a49679'], ['#9a7f66', '#8a5a48']];
 
 // ───────── 인스턴스 묶음: 영웅 둘레만 골라 올린다 ─────────
@@ -37,16 +39,16 @@ class Pool {
 }
 const NOCAST = new Set(['rubble1', 'rubble2', 'dust', 'bones', 'skulls', 'grass', 'shroom', 'mound', 'dirtPile', 'openGrave', 'papers', 'plates', 'rug', 'rugLong', 'candles', 'hangLantern', 'chainWall', 'urnShard', 'sealShard', 'low', 'lowBroken', 'postL', 'books', 'shovel', 'wrap', 'sconce', 'sconceCold', 'bedroll', 'stringLight', 'pot', 'sacks', 'voidPillar', 'voidArch', 'vesselBroken', 'hookBig', 'plate0', 'plate1', 'plate2']);
 
-export async function buildLevel(areaId, { seed = 1, diff = 0 } = {}) {
-  const A = AREAS[areaId], theme = A.theme, mood = MOOD[theme], t0 = performance.now(), g = generate(areaId, (seed | 0) || 1), rnd = seeded(seed * 31 + 5), lap = []; const mark = n => { lap.push([n, Math.round(performance.now() - t0)]); return rest(); }; await mark('gen');
+export async function buildLevel(areaId, { seed = 1, diff = 0, theme: stage } = {}) {
+  const t0 = performance.now(), g = generate(areaId, (seed | 0) || 1, { theme: stage }), theme = g.theme, kit = g.kit, mood = MOOD[kit], rnd = seeded(seed * 31 + 5), lap = []; const mark = n => { lap.push([n, Math.round(performance.now() - t0)]); return rest(); }; await mark('gen');
   const nav = g.nav, group = new T.Group(), trash = [], own = x => { trash.push(x); return x; }, anims = []; group.name = 'level-' + areaId; group.matrixAutoUpdate = false;
   // ── 텍스처와 재질 ──
-  const texP = loadTextures(theme, own);
+  const texP = loadTextures(TEXA[theme] || theme, own);
   // ── 라이트맵 ──
   const lm = new Lightmap(g); lm.prepare(); await mark('lm0'); for (const l of g.lights) l.i *= mood.lm; g.lights.forEach(l => lm.add(l)); await mark('lm1'); lm.bounce(.55, 7); for (const q of g.glass) lm.pool(q, GLASS[q.v].map(lin)); if (g.outdoor) dapple(lm, seed); lm.encode(undefined, undefined, undefined, undefined, mood.base);
   const lmTex = own(new T.DataTexture(lm.data, lm.W, lm.H, T.RGBAFormat)); lmTex.minFilter = lmTex.magFilter = T.LinearFilter; lmTex.generateMipmaps = false; lmTex.needsUpdate = true; await mark('lm2');
   const tex = await texP; await mark('tex');
-  const tiled = k => ({ alb: tex[k + '_a'], nr: tex[k + '_nr'], scale: .125, tint: tex[k + '_a'] ? (k === 'wall' ? WTINT[theme] : FTINT[theme]) : theme === 'camp' || theme === 'grave' ? '#5b5448' : '#5d636d' });
+  const tiled = k => ({ alb: tex[k + '_a'], nr: tex[k + '_nr'], scale: .125, tint: tex[k + '_a'] ? (k === 'wall' ? (WTINT[kit] || WTINT[theme]) : (FTINT[kit] || FTINT[theme])) : theme === 'camp' || theme === 'grave' ? '#5b5448' : '#5d636d' });
   const MAT = { S: own(uber({ tiled: tiled('wall'), cut: true })), W: own(calmFloor(uber({ tiled: tiled('floor') }), g.outdoor)), P: own(uber({})), C: own(uber({ cut: true })), D: own(uber({ side: T.DoubleSide })), E: own(uber({ side: T.DoubleSide, cut: true })) };
   const parts = o => Object.keys(o).map(k => ({ geo: own(o[k]), mat: MAT[k], nocast: k === 'D' || k === 'E' }));
   // ── 바닥 ──
@@ -95,6 +97,9 @@ export async function buildLevel(areaId, { seed = 1, diff = 0 } = {}) {
       const o = new T.Group(), H = build(HEART, 5), [fm, im] = ['F', 'I'].map(k => { const m = own(FM.heartMat()), q = new T.Mesh(own(H[k]), m); q.receiveShadow = k === 'I'; o.add(q); return m; }); fm.userData.u.uGlowAll.value = .022; fm.userData.u.uRim.value.set(1, .16, .08, .07); o.position.set(t.x, 0, t.z); o.rotation.y = t.yaw; group.add(o); const B = S.heart = { t, o, fm, im, p: .9, big: 0, rt: 9 };
       t.ring = (k = 1) => { B.p = B.rt = 0; B.big = k; const c = Math.SQRT1_2; G.fx?.light?.(t.x + c, 3, t.z + c, { color: '#ff5a2a', intensity: 60 * k, dist: 14, life: .8 }); for (let i = 0; i < 16; i++) { const a = Math.random() * 6.283; G.fx?.spawn?.({ x: t.x + Math.sin(a) * 1.8 + c, y: 2.6 + Math.random() * 2.4, z: t.z + Math.cos(a) * 1.8 + c, vx: Math.sin(a) * 2.2 + 1.2, vy: 1 + Math.random() * 1.6, vz: Math.cos(a) * 2.2 + 1.2, life: 1 + Math.random(), size: .07, size1: .01, color: '#ff6a2a', intensity: 4, sprite: 'glow', grav: 2.2, drag: .8, add: 1 }); } };
     }
+    else if (t.type === 'tower') { // 무한의 탑 입구: 문 안쪽 빛이 천천히 숨 쉰다
+      single(buildProp('towerGate'), t.x, 0, t.z, t.yaw); const m = glowMat('#8fb4ff'); single(glowGeo('towerGlow'), t.x, 0, t.z, t.yaw, { P: m }).children.forEach(o => { o.castShadow = false; }); let lit = 0; t.pulse = k => setGlow(m, (.75 + .3 * Math.sin(k * 1.1)) * (1 + lit)); t.light = t.open = () => anim(.9, k => { lit = 2 * Math.sin(k * PI); });
+    }
     else if (t.type === 'exit') S.exit = portal(t);
   }
   /** 큰 문: 잠긴 문짝 + 쇠사슬 → unlock()에서 사슬이 타 없어지고 문이 열리며 빛이 쏟아진다 */
@@ -102,7 +107,7 @@ export async function buildLevel(areaId, { seed = 1, diff = 0 } = {}) {
     const r = new T.Group(); r.position.set(t.wx, 0, t.wz); r.rotation.y = t.yaw; r.scale.x = t.narrow || 1; group.add(r); const put = (o, mats = {}, cast = true) => { const l = []; for (const p of parts(o)) { const k = Object.keys(MAT).find(q => MAT[q] === p.mat), m = new T.Mesh(p.geo, mats[k] || p.mat); m.castShadow = cast; m.receiveShadow = true; r.add(m); l.push(m); } return l; };
     put(build(PORTAL.frame, 7)); const leaves = [1, -1].map(s => { const h = new T.Group(), sg = -s; h.position.set(s * 1.32, 0, -.62); for (const p of parts({ P: null, ...build({ P: PORTAL.leaf(sg) }, 9) })) { const m = new T.Mesh(p.geo, MAT.P); m.receiveShadow = m.castShadow = true; h.add(m); } r.add(h); return h; });
     const chainM = own(cloneUber(MAT.C)); chainM.userData.u.uDisCol.value.set('#ffb45a'); const lock = put(build(PORTAL.lock, 4), { C: chainM }); lock.forEach(m => { m.position.z = -.72; });
-    const warm = areaId === 'belfry' ? '#ffe0a8' : areaId === 'crypt' ? '#b98aff' : areaId === 'abbey' ? '#8fc4ff' : '#ffc27a', gm = glowMat(warm), light = put(build(PORTAL.light), { P: gm }, false); setGlow(gm, 0); light.forEach(m => { m.visible = false; });
+    const warm = WARM2[areaId === 'tower' ? theme : areaId] ?? (theme === 'belfry' ? '#ffe0a8' : areaId === 'belfry' ? '#ffe0a8' : areaId === 'crypt' ? '#b98aff' : areaId === 'abbey' ? '#8fc4ff' : '#ffc27a'), gm = glowMat(warm), light = put(build(PORTAL.light), { P: gm }, false); setGlow(gm, 0); light.forEach(m => { m.visible = false; });
     const bm = own(FM.beamMat({ uK: { value: 0 } })), spill = new T.Mesh(own(spillGeo(warm)), bm); spill.visible = false; spill.renderOrder = 4; r.add(spill); const lamp = { x: t.wx + t.nx * 1.2, y: 1.8, z: t.wz + t.nz * 1.2, c: lin(warm), i: 3.4 * mood.lm, r: 10, h: 1.6, k: 0 };
     const E = { t, leaves, k: 0 }; if (sealsLeft) { const pts = [[0, 2.5], [-.62, 2.02], [.62, 2.02]]; E.sigils = pts.slice(0, sealsLeft).map(([x, y]) => { const m = glowMat('#7fd4ff'), q = new Geo(3); q.rm = [.5, 0, -1]; q.col = [1, 1, 1]; q.at(x, y, -.5, w => { w.lathe([[.2, 0], [.23, 0], [.2, .001]], 18); for (let i = 0; i < 3; i++) { const a = i / 3 * PI; w.poly([[Math.cos(a) * .19 - Math.sin(a) * .015, 0, Math.sin(a) * .19 + Math.cos(a) * .015], [Math.cos(a) * .19 + Math.sin(a) * .015, 0, Math.sin(a) * .19 - Math.cos(a) * .015], [-Math.cos(a) * .19 + Math.sin(a) * .015, 0, -Math.sin(a) * .19 - Math.cos(a) * .015], [-Math.cos(a) * .19 - Math.sin(a) * .015, 0, -Math.sin(a) * .19 + Math.cos(a) * .015]], [0, 1, 0]); } }, H2); const me = put({ P: q.build() }, { P: m }, false)[0]; setGlow(m, .95); me.userData.pulse = k => setGlow(m, .85 + .3 * Math.sin(k * 2 + x * 3)); E.sig = [...(E.sig || []), me]; return () => { me.userData.pulse = null; anim(.9, k => { setGlow(m, (1 - k) * (3 + 14 * Math.sin(Math.min(1, k * 3) * PI))); if (k === 1) me.visible = false; }); }; }).reverse(); }
     t.openNow = false; t.unlock = () => { if (t.openNow) return; t.openNow = true; t.lit = true; t.locked = false; for (const s of E.sig || []) s.visible = false; light.forEach(m => { m.visible = true; }); spill.visible = true; let step = 0;
@@ -131,18 +136,19 @@ export async function buildLevel(areaId, { seed = 1, diff = 0 } = {}) {
       }
       const fx = G.fx, d = G.gfx?.density ?? 1; if (!fx || dt <= 0) return; emT += dt * d; moT += dt * d;
       while (emT > .12) { emT -= .12; if (!lightsNear.length) break; const l = lightsNear[Math.floor(Math.random() * lightsNear.length)], c = EMB[l.fk || 0]; if (l.k !== undefined && l.k < .5) continue; fx.spawn({ x: l.x + (Math.random() - .5) * l.fl * .7, y: l.y + .15, z: l.z + (Math.random() - .5) * l.fl * .7, vx: (Math.random() - .5) * .5, vy: .7 + Math.random() * 1.1, vz: (Math.random() - .5) * .5, life: .8 + Math.random() * 1.1, size: .035 + Math.random() * .03, size1: .005, color: c, intensity: 4, sprite: 'glow', grav: -.25, drag: .6, add: 1 }); }
-      while (moT > .3) { moT -= .3; const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * 11, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (!nav.floorAt(px, pz)) continue; if (g.arena && Math.random() < .5) fx.spawn({ x: px, y: .1, z: pz, vx: 0, vy: .35 + Math.random() * .5, vz: 0, life: 4, size: .05, size1: .01, color: '#ff7a3a', intensity: 2.2, sprite: 'glow', drag: 0, add: 1 }); else fx.spawn({ x: px, y: .4 + Math.random() * 2, z: pz, vx: (Math.random() - .5) * .22, vy: .04 + Math.random() * .08, vz: (Math.random() - .5) * .22, life: 5, size: .03 + Math.random() * .025, size1: .02, color: DUST[theme], intensity: .55, sprite: 'glow', drag: 0, add: 1 }); }
+      while (moT > .3) { moT -= .3; const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * 11, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (!nav.floorAt(px, pz)) continue; if (g.arena && Math.random() < .5) fx.spawn({ x: px, y: .1, z: pz, vx: 0, vy: .35 + Math.random() * .5, vz: 0, life: 4, size: .05, size1: .01, color: '#ff7a3a', intensity: 2.2, sprite: 'glow', drag: 0, add: 1 }); else fx.spawn({ x: px, y: .4 + Math.random() * 2, z: pz, vx: (Math.random() - .5) * .22, vy: .04 + Math.random() * .08, vz: (Math.random() - .5) * .22, life: 5, size: .03 + Math.random() * .025, size1: .02, color: DUST[kit], intensity: .55, sprite: 'glow', drag: 0, add: 1 }); }
     },
     map(ctx, w, h, o = {}) { mm?.paint(ctx, w, h, o); }, reveal(x, z, r = 9) { mm?.reveal(x, z, r); }, explored: (x, z) => !!mm?.at(x, z),
     dispose() { G.gfx?.setLightmap?.(null); group.removeFromParent(); group.traverse(o => { if (o.isInstancedMesh) { o.dispose(); } }); for (const x of trash) x.dispose?.(); trash.length = 0; anims.length = 0; pools.clear(); group.clear(); if (mm) mm.cv.width = mm.cv.height = 1; },
   };
   refresh(g.start.x, g.start.z, true); await mark('done'); level.ms = lap[lap.length - 1][1]; return level;
 }
-const EMB = ['#ff8a30', '#8fe8b4', '#a884e8', '#8fd8ff'], DUST = { camp: '#ffcf9a', grave: '#a8d0dc', abbey: '#cfd8ff', crypt: '#9fe0b8', belfry: '#ffc0a8' };
-const WTINT = { camp: '#ffffff', grave: '#e9eef2', abbey: '#f2f2f6', crypt: '#efe9e2', belfry: '#eeeaf2' }, FTINT = { camp: '#e8e2d8', grave: '#e6e6dc', abbey: '#f0f0f2', crypt: '#eeece6', belfry: '#eeecf4' };
+const EMB = ['#ff8a30', '#8fe8b4', '#a884e8', '#8fd8ff'], DUST = { camp: '#ffcf9a', grave: '#a8d0dc', abbey: '#cfd8ff', crypt: '#9fe0b8', belfry: '#ffc0a8', ...DUST2 };
+const WTINT = { camp: '#ffffff', grave: '#e9eef2', abbey: '#f2f2f6', crypt: '#efe9e2', belfry: '#eeeaf2', ...WTINT2 }, FTINT = { camp: '#e8e2d8', grave: '#e6e6dc', abbey: '#f0f0f2', crypt: '#eeece6', belfry: '#eeecf4', ...FTINT2 };
 
 /** 바닥 재질 다듬기: 그림자 경계를 따라 생기는 가짜 하이라이트 줄무늬를 누르고, 야외 흙의 흰 자갈을 가라앉힌다. gfx.js의 해당 구절이 바뀌면 조용히 원래대로 */
 function calmFloor(m, outdoor) { const f = m.onBeforeCompile, k = m.customProgramCacheKey; m.onBeforeCompile = (sh, r) => { f.call(m, sh, r); sh.fragmentShader = sh.fragmentShader.replace('*gls*gls*(3.5+9.*ubWet)', '*gls*gls*(1.1+1.5*ubWet)').replace('roughnessFactor=mix(roughnessFactor,.07,ubWet)', 'roughnessFactor=mix(roughnessFactor,.21,ubWet)'); if (outdoor) sh.fragmentShader = sh.fragmentShader.replace('diffuseColor.rgb*=alb*uTileTint', 'alb/=1.+max(ubLum(alb)-.075,0.)*9.;diffuseColor.rgb*=alb*uTileTint'); }; m.customProgramCacheKey = () => k.call(m) + '|floor' + (outdoor ? 1 : 0); return m; }
+const TEXA = { city: 'crypt', bath: 'abbey', bed: 'belfry', mirror: 'belfry' };
 /** 텍스처. 없거나 늦으면 단색으로 진행 */
 function loadTextures(theme, own) {
   const L = new T.TextureLoader(), out = {}, one = n => new Promise(res => { let done = false; const end = t => { if (done) { t?.dispose(); return; } done = true; if (t) { own(t); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = n.endsWith('_a') ? T.SRGBColorSpace : T.NoColorSpace; t.anisotropy = 4; out[n] = t; } res(); }; setTimeout(() => end(null), 12000); L.load(new URL(`../tex/${theme}_${n}.jpg`, import.meta.url).href, end, undefined, () => end(null)); }); return Promise.all(['floor_a', 'floor_nr', 'wall_a', 'wall_nr'].map(one)).then(() => out);

@@ -1,6 +1,6 @@
 // 메뉴 화면: 가방, 대장간, 지도, 지도석, 설정
 import { CELL, G, clamp } from './core.js';
-import { AFFIX, AREAS, CLASSES, COMMON_TALENTS, DIFFS, ORDER, RARITY, SLOTS, UPGRADE } from './data.js';
+import { AFFIX, AREAS, CHAPTERS, CLASSES, COMMON_TALENTS, DIFFS, FOES, RARITY, SLOTS, UPGRADE } from './data.js';
 import { MAIN, legend, mainOf, power, sellPrice } from './items.js';
 import { el, tap } from './ui-dom.js';
 import { AREA_ICON, slotIcon, svg } from './ui-icons.js';
@@ -74,15 +74,18 @@ export function createMenus(sheets, leaf) {
   }
   // ── 전체 지도 ──
   function map() {
-    const o = sheets.find('map'); if (o) return o.close(); const h = G.hero; if (!h) return; snd('open'); const s = sheets.open('map', { title: AREAS[G.area]?.name || '지도', cls: 'mapsheet', key: 'KeyM', noscroll: true }), cv = el('canvas'), camp = G.area && G.area !== 'camp';
+    const o = sheets.find('map'); if (o) return o.close(); const h = G.hero; if (!h) return; snd('open'); const s = sheets.open('map', { title: AREAS[G.area]?.name || '지도', cls: 'mapsheet', key: 'KeyM', noscroll: true }), cv = el('canvas'), camp = G.area && G.area !== 'camp' && G.area !== 'tower'; // 탑에서 나가는 것은 설정에서 한 번 더 묻고 한다
     s.body.append(el('div.m-wrap', null, cv), el('div.m-foot', null, el('p', { text: G.area === 'camp' ? '쉬어 가는 곳. 지도석으로 가 본 곳에 다시 갈 수 있어요.' : AREAS[G.area]?.goal || '' }), camp ? el('button.plaque.iron.small', { tap: () => { s.close(); G.emit('travelCamp'); } }, '야영지로 돌아가기') : ''));
     s.draw = () => { const L = G.level, r = cv.parentNode.getBoundingClientRect(), w = Math.floor(r.width) - 20, H = Math.floor(r.height) - 20; if (!L?.map || w < 40 || H < 40) return; const d = Math.min(2, devicePixelRatio || 1), g = cv.getContext('2d'); cv.width = w * d; cv.height = H * d; cv.style.width = w + 'px'; cv.style.height = H + 'px'; g.setTransform(d, 0, 0, d, 0, 0); const span = ((L.W || 40) + (L.H || 40)) * CELL * Math.SQRT1_2; try { L.map(g, w, H, { x: h.x, z: h.z, yaw: h.yaw, scale: Math.min(w, H) / span, full: true }); } catch { /* 지도 준비 전 */ } }; requestAnimationFrame(() => s.draw());
   }
   // ── 지도석 ──
-  /** areas: 갈 수 있는 지역 id 배열(또는 {id, locked, here}). 못 간 곳은 잠긴 채로 보여 준다 */
+  /** areas: 갈 수 있는 지역 id 배열(또는 {id, locked, here}). 장별로 묶고, 아직 못 간 장은 한 줄로만 보여 준다 */
   function waystone(areas) {
     snd('open'); return new Promise(ok => { let out = null; const info = new Map((areas || []).map(a => typeof a === 'string' ? [a, {}] : [a.id, a])), s = sheets.open('way', { title: '지도석', cls: 'way', onClose: () => ok(out) });
-      s.body.append(el('ol.path', null, ORDER.map(id => { const A = AREAS[id], here = G.area === id, a = info.get(id), open = a && !a.locked && !here; return el('li' + (here ? '.here' : open ? '' : '.shut'), null, el('button', { disabled: !open, tap: () => { out = id; snd('click'); s.close(true); } }, el('span.p-ic', { svg: svg(open || here ? AREA_ICON[id] : 'lock') }), el('span.p-t', null, el('b', { text: A.name }), el('small', { text: here ? '지금 있는 곳' : open ? (id === 'camp' ? '쉬고, 강화하고, 다시 준비하는 곳' : A.boss ? '우두머리가 기다린다' : '적 레벨 ' + (A.lv + (DIFFS[G.diff]?.lv || 0)) + '부터') : '아직 가 보지 못했다' })), open ? el('span.p-go', { svg: svg('right') }) : '')); }))); });
+      const isOpen = id => { const a = info.get(id); return !!a && !a.locked && G.area !== id; }, note = (id, here, open) => { const A = AREAS[id], lv = `적 레벨 ${A.lv + (DIFFS[G.diff]?.lv || 0)}부터`; return here ? '지금 있는 곳' : !open ? '아직 가 보지 못했다' : id === 'camp' ? '쉬고, 강화하고, 다시 준비하는 곳' : id === 'tower' ? '끝없이 이어지는 층' : A.boss ? `${FOES[A.boss].name}, ${lv.slice(2)}` : lv; };
+      const row = id => { const here = G.area === id, open = isOpen(id); return el('li' + (here ? '.here' : open ? '' : '.shut'), null, el('button', { disabled: !open, 'data-area': id, tap: () => { out = id; snd('click'); s.close(true); } }, el('span.p-ic', { svg: svg(open || here ? AREA_ICON[id] : 'lock') }), el('span.p-t', null, el('b', { text: AREAS[id].name }), el('small', { text: note(id, here, open) })), open ? el('span.p-go', { svg: svg('right') }) : '')); };
+      s.body.append(el('ol.path.solo', null, ['camp', ...(info.has('tower') ? ['tower'] : [])].map(row)), ...CHAPTERS.slice(1).map(C => { const been = C.areas.some(id => isOpen(id) || G.area === id); return el('section.p-ch' + (been ? '' : '.shut'), null, el('h3', null, el('span', { text: C.name }), been ? C.title : '아직 닿지 못했다', been ? '' : el('i', { svg: svg('lock') })), been ? el('ol.path', { style: { '--n': C.areas.length } }, C.areas.map(row)) : ''); }));
+      const at = s.body.querySelector('.here') || [...s.body.querySelectorAll('li:not(.shut)')].pop(); if (at) s.body.scrollTop = Math.max(0, at.offsetTop - s.body.clientHeight * .45); });
   }
   // ── 설정 ──
   function slider(key, label) {
@@ -91,9 +94,9 @@ export function createMenus(sheets, leaf) {
   }
   function seg(key, label, opts) { const box = el('div.seg', { role: 'radiogroup', 'aria-label': label }); const show = () => box.replaceChildren(...opts.map(([v, n]) => el('button' + (settings[key] === v ? '.on' : ''), { role: 'radio', 'aria-checked': String(settings[key] === v), tap: () => { setSetting(key, v); snd('click'); show(); } }, n))); show(); return el('div.set-row', null, el('span', { text: label }), box); }
   function settingsSheet() {
-    const o = sheets.find('set'); if (o) return o.close(); snd('open'); const s = sheets.open('set', { title: '설정', cls: 'set' }), YN = [[true, '켬'], [false, '끔']], ingame = G.mode === 'play' && G.hero, foot = el('div.set-foot');
+    const o = sheets.find('set'); if (o) return o.close(); snd('open'); const s = sheets.open('set', { title: '설정', cls: 'set' }), YN = [[true, '켬'], [false, '끔']], ingame = G.mode === 'play' && G.hero, foot = el('div.set-foot'), tower = ingame && G.area === 'tower', /** 탑에서는 나가면 도전이 끝나므로 먼저 묻는다 */ leave = (yes, fn) => { snd('click'); tower ? ask('지금 나가면 이번 도전이 끝나요. 최고 층은 남아요.', yes, fn) : fn(); };
     const ask = (msg, yes, fn) => foot.replaceChildren(el('p', { text: msg }), el('div.acts', null, el('button.plaque.wax', { tap: fn }, yes), el('button.plaque.iron', { tap: () => { snd('click'); base(); } }, '그만두기')));
-    const base = () => foot.replaceChildren(ingame && G.area && G.area !== 'camp' ? el('button.plaque.iron.wide', { tap: () => { s.close(); G.emit('travelCamp'); } }, '야영지로 돌아가기') : '', el('div.acts', null, el('button.plaque.iron.small', { tap: () => { snd('click'); setSetting('title', true); } }, '첫 화면으로'), el('button.plaque.iron.small', { tap: () => { snd('click'); ask('지금까지의 모험이 모두 지워지고 되돌릴 수 없어요. 처음부터 다시 할까요?', '모두 지우고 다시', () => setSetting('reset', true)); } }, '처음부터 다시'))); base();
+    const base = () => foot.replaceChildren(tower ? el('button.plaque.iron.wide', { tap: () => leave('야영지로 나가기', () => { s.close(); G.emit('travelCamp'); }) }, '탑에서 나가기') : ingame && G.area && G.area !== 'camp' ? el('button.plaque.iron.wide', { tap: () => { s.close(); G.emit('travelCamp'); } }, '야영지로 돌아가기') : '', el('div.acts', null, el('button.plaque.iron.small.to-chars', { tap: () => leave('나가기', () => G.emit('quit')) }, '캐릭터 선택으로'), el('button.plaque.iron.small', { tap: () => leave('나가기', () => setSetting('title', true)) }, '첫 화면으로'))); base();
     s.body.append(el('div.set-col', null, slider('music', '음악'), slider('sfx', '효과음'), seg('quality', '화질', [['auto', '자동'], ['low', '낮음'], ['mid', '보통'], ['high', '높음']]), seg('shake', '화면 흔들림', YN), seg('vibration', '진동', YN)), el('div.set-col', null, seg('size', '버튼 크기', [['small', '작게'], ['normal', '보통'], ['large', '크게']]), seg('swap', '조이스틱 위치', [[false, '왼쪽'], [true, '오른쪽']]), el('div.keys', null, el('h3', { text: '키보드와 마우스' }), el('ul', null, [['WASD', '이동'], ['마우스', '조준'], [KEYS.attack, '공격'], ['1 2 3 4 또는 Q E R F', '스킬'], ['우클릭', '첫 번째 스킬'], [`${KEYS.s5} ${KEYS.s6}`, '흡수한 힘'], ['Space', '회피'], ['C', '물약'], ['G', '열기, 말 걸기'], ['I  M  Esc', '가방, 지도, 설정']].map(([k, t]) => el('li', null, el('b', { text: k }), el('span', { text: t }))))), el('div.touchhelp', null, el('h3', { text: '손가락 조작' }), el('p', { text: '스킬을 톡 누르면 알아서 조준하고, 누른 채 끌면 직접 겨눌 수 있어요. 취소 표시 위에서 떼면 쓰지 않아요.' }))), foot);
   }
   return { inventory, smith, map, waystone, settings: settingsSheet };

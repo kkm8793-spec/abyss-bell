@@ -8,8 +8,6 @@ import { svg } from './ui-icons.js';
 import { RING, createGlobe } from './ui-globe.js';
 import { bearSouls, getControls, setClass } from './ui-controls.js';
 
-/** 보스 단계가 바뀌는 체력 비율(적이 phases를 알려 주지 않을 때) */
-const PHASES = { digger: [.5], ringer: [.66, .33] };
 const BUFFS = [['shield', '보호막', 'armor', '#ffe2a0'], ['insight', '피해 증가', 'insight', '#ffb04a'], ['resonance', '원소 공명', 'nova', '#8fdcff'], ['stealth', '은신', 'step', '#3df0c4'], ['dr', '받는 피해 감소', 'helm', '#c9d6dc'], ['slow', '느려짐', 'haste', '#7fd4ff']];
 /** 분노는 체력과 색이 겹쳐 구슬 두 개가 헷갈린다. 화면에서만 불씨색으로 바꿔 보여 준다 */
 const resColor = cls => cls === 'knight' ? '#e0791c' : CLASSES[cls].resColor;
@@ -76,7 +74,7 @@ export function createHud(act) {
     show(on) { root.hidden = !on; C.el.hidden = !on; if (on) { last.clear(); requestAnimationFrame(measure); } },
     banner(t, s) { clearTimeout(bT); banner.className = 'banner'; void banner.offsetWidth; banner.replaceChildren(el('div', { svg: ORN }), el('h2', { text: t || '' }), s ? el('p', { text: s }) : ''); banner.classList.add('on'); bT = setTimeout(() => banner.classList.remove('on'), 3200); },
     objective(t) { if (cur === t) return; cur = t; obj.replaceChildren(...(t ? [el('i'), el('span', { text: t })] : [])); obj.classList.toggle('on', !!t); obj.classList.remove('new'); void obj.offsetWidth; obj.classList.add('new'); },
-    boss(f) { bossF = f; ghost = 1; for (const k of ['bsh', 'bsg', 'bst', 'bsinv', 'bsph']) last.delete(k); boss.classList.toggle('on', !!f); root.classList.toggle('fight', !!f); boss.classList.remove('rage'); if (!f) return; bn.textContent = f.name || ''; bt.textContent = f.title || ''; ticks.replaceChildren(...(f.phases || PHASES[f.type] || []).map(p => el('i', { style: { left: p * 100 + '%' } }))); },
+    boss(f) { bossF = f; ghost = 1; for (const k of ['bsh', 'bsg', 'bst', 'bsinv', 'bsph']) last.delete(k); boss.classList.toggle('on', !!f); root.classList.toggle('fight', !!f); boss.classList.remove('rage'); if (!f) return; bn.textContent = f.name || ''; bt.textContent = f.title || ''; ticks.replaceChildren(...(f.phases || []).map(p => el('i', { style: { left: p * 100 + '%' } }))); },
     prompt(t) { put('pr', 't', t || '', v => { C.use.classList.toggle('on', !!v); if (v) C.useText.textContent = v; }); }, deny: i => flash(C.b['s' + i], 'nope'),
   };
 }

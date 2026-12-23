@@ -1,6 +1,7 @@
 // 지역 생성(순수 계산). 방 배치 → 벽 → 방 성격별 꾸밈 → 물체·적 자리 → 연결 검사.
 import { AREAS } from './data.js';
 import { Nav, CELL, NODE } from './level-nav.js';
+import { PROPS2, ROOMS2, FLAME2, EXITN2, METHODS } from './level-gen2.js';
 export { CELL };
 function seeded(s) { s = (s | 0) || 1; return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const PI = Math.PI, H2 = PI / 2, hex = h => { const n = parseInt(h.slice(1), 16), f = v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return [f(n >> 16), f(n >> 8 & 255), f(n & 255)]; };
@@ -16,26 +17,29 @@ export const PROPS = {
   sarc: { col: [[0, -.7, 0, .7, .56]] }, sarcOpen: { col: [[0, -.7, 0, .7, .56]] }, bonePillar: { col: [[0, 0, 0, 0, .62]], tall: 1 }, skullPile: { col: [[0, 0, 0, 0, .5]] }, cage: { col: [[0, 0, 0, 0, .62]] }, bars: { col: [[-.95, 0, .95, 0, .1]] }, slab: { col: [[-.75, 0, .75, 0, .46]] }, idol: { col: [[0, 0, 0, 0, .7]], tall: 1 },
   tent: { col: [[0, -1, 0, .9, 1.35]] }, tentSmall: { col: [[0, -.7, 0, .6, .95]] }, bonfire: { col: [[0, 0, 0, 0, .85]] }, log: { col: [[-.8, 0, .8, 0, .26]] }, forge: { col: [[-.4, 0, .4, 0, .75]] }, brokenCage: { col: [[0, 0, 0, 0, .5]] }, gear: { col: [[-.6, 0, .6, 0, .3]] },
 };
+Object.assign(PROPS, PROPS2);
 const FLAME = {
   torch: { c: '#ffa75c', i: 3.1, r: 9, fl: .42, fk: 0, h: 1 }, brazier: { c: '#ff9d4e', i: 3.6, r: 10, fl: .62, fk: 0, h: 1.3 }, bigfire: { c: '#ffa250', i: 5.6, r: 15, fl: 1.25, fk: 0, h: 2.2 }, candles: { c: '#ffc07c', i: 1.35, r: 5.4, fl: 0, fk: 0, h: .55 }, lantern: { c: '#ffb468', i: 2.3, r: 8.4, fl: .13, fk: 0, h: .8 },
   green: { c: '#6fe0a6', i: 1.75, r: 9.5, fl: .56, fk: 1, h: 1.2 }, violet: { c: '#9a62e8', i: 2.6, r: 9.5, fl: .56, fk: 2, h: 1.3 }, cold: { c: '#6fc4ff', i: 2.8, r: 9, fl: .4, fk: 3, h: 1.4 }, ember: { c: '#ffa25c', i: 4.6, r: 11.5, fl: .95, fk: 0, h: 1.9 },
-  moon: { c: '#7fa6d8', i: .62, r: 9, fl: 0, h: 0 }, wisp: { c: '#4fd8c0', i: .8, r: 4.4, fl: 0, h: .7 }, glow: { c: '#ff6a2a', i: 1.4, r: 5, fl: 0, h: 0 },
+  moon: { c: '#7fa6d8', i: .62, r: 9, fl: 0, h: 0 }, wisp: { c: '#4fd8c0', i: .8, r: 4.4, fl: 0, h: .7 }, glow: { c: '#ff6a2a', i: 1.4, r: 5, fl: 0, h: 0 }, ...FLAME2,
 };
 // 방 종류: 앞쪽일수록 큰 길, side는 곁방 후보
 const ROOMS = {
   grave: { path: ['rows', 'crypts', 'opengraves', 'grove', 'pyre', 'rows'], side: ['angel', 'crypts', 'grove', 'opengraves'], start: 'gatehouse', end: 'burial' },
   abbey: { path: ['nave', 'cloister', 'refectory', 'library', 'nave', 'scriptorium'], side: ['chapel', 'library', 'chapel', 'cloister', 'scriptorium'], start: 'narthex', end: 'descent' },
   crypt: { path: ['sarcophagi', 'cages', 'ossuary', 'ritual', 'prison', 'embalm'], side: ['prison', 'ossuary', 'ritual', 'embalm', 'sarcophagi'], start: 'stairs', end: 'gateDown' },
+  ...ROOMS2,
 };
-const NAMES = { chest: '낡은 상자', bigchest: '봉인된 궤짝', urn: '항아리', shrine: '기도하는 성소', seal: '봉인의 촛대', waystone: '이정표 돌', anvil: '대장간 모루', gate: '쇠창살 문', bell: '군주의 심장' };
-const EXITN = { camp: '묘지로 가는 북문', grave: '수도원 문', abbey: '납골당 문', crypt: '거꾸로 선 탑으로 내려가는 문', belfry: '빛의 문' };
+const NAMES = { chest: '낡은 상자', bigchest: '봉인된 궤짝', urn: '항아리', shrine: '기도하는 성소', seal: '봉인의 촛대', waystone: '이정표 돌', anvil: '대장간 모루', gate: '쇠창살 문', bell: '군주의 심장', tower: '무한의 탑' };
+const EXITN = { camp: '묘지로 가는 북문', grave: '수도원 문', abbey: '납골당 문', crypt: '거꾸로 선 탑으로 내려가는 문', belfry: '빛의 문', ...EXITN2 };
 const NPCN = { nun: '엘리즈 수녀', smith: '대장장이 브람', boy: '눈먼 소년 이안' };
 
+const FLAT = new Set(['candles', 'books', 'plates', 'wrap', 'papers', 'dirtPile', 'shovel', 'skulls', 'bones']);
 class Gen {
-  constructor(areaId, seed) {
-    this.areaId = areaId; this.def = AREAS[areaId]; this.theme = this.def.theme; this.seed = seed; this.R = seeded(seed * 7919 + areaId.length * 104729 + areaId.charCodeAt(0));
+  constructor(areaId, seed, theme) {
+    this.areaId = areaId; this.def = AREAS[areaId]; this.theme = theme || this.def.theme; this.memory = this.def.mood === 'memory'; this.kit = this.memory ? 'mem_' + this.theme : this.theme; this.seed = seed; this.R = seeded(seed * 7919 + areaId.length * 104729 + areaId.charCodeAt(0));
     this.rooms = []; this.links = []; this.props = []; this.things = []; this.packs = []; this.lights = []; this.decals = []; this.glass = []; this.lanes = []; this.paths = []; this.tints = []; this.edges = []; this.posts = []; this.arches = []; this.segs = []; this.keep = [];
-    this.outdoor = areaId === 'camp' || areaId === 'grave'; this.exit = null;
+    this.outdoor = this.theme === 'camp' || this.theme === 'grave'; this.exit = null;
   }
   r(a = 1, b) { return b === undefined ? this.R() * a : a + this.R() * (b - a); }
   i(a, b) { return a + Math.floor(this.R() * (b - a + 1)); }
@@ -49,7 +53,7 @@ class Gen {
 
   // ── 배치 ── 왼쪽 위(-x,-z)로 나아가는 방 격자
   layout() {
-    const { theme } = this, T = ROOMS[theme]; const [C, Rw] = theme === 'crypt' ? this.pick([[4, 3], [3, 4], [4, 4]]) : this.pick([[4, 3], [3, 4]]);
+    const { theme } = this, T = ROOMS[this.kit]; const [C, Rw] = theme === 'crypt' ? this.pick([[4, 3], [3, 4], [4, 4]]) : this.pick([[4, 3], [3, 4]]);
     let c = C - 1, r = Rw - 1; const path = [[c, r]]; while (c > 0 || r > 0) { if (c > 0 && (r === 0 || this.p(c / (c + r)))) c--; else r--; path.push([c, r]); }
     const slot = {}, key = (a, b) => a + ',' + b, kinds = this.shuffle(T.path.slice(0, 5)), sides = this.shuffle(T.side); path.forEach(([a, b], i) => { const last = i === path.length - 1; slot[key(a, b)] = { id: i, c: a, r: b, role: i === 0 ? 'start' : last ? 'end' : 'main', type: i === 0 ? T.start : last ? T.end : kinds[(i - 1) % kinds.length], links: [] }; });
     const list = Object.values(slot), link = (a, b, extra) => { a.links.push(b.id); b.links.push(a.id); this.links.push([a, b, extra]); }; for (let i = 1; i < path.length; i++) link(list[i - 1], list[i]);
@@ -147,7 +151,7 @@ class Gen {
   decal(k, x, z, s, o = {}) { this.decals.push({ k, x, z, s, yaw: o.yaw ?? this.r(6.28), a: o.a ?? 1, sx: o.sx ?? 1 }); }
   thing(type, x, z, yaw, o = {}) {
     const d = PROPS[o.col || type]; let col = []; if (d && !o.nocol) { const c = this.caps(o.col || type, x, z, yaw); if (!o.force && !this.can(c, o.loose)) return null; col = c.map(q => this.nav.add(...q, false)); }
-    const t = { type, id: type + this.things.length, x, z, y: 0, yaw, r: o.r ?? { urn: .34, chest: .6, bigchest: .9, shrine: .62, seal: .55, exit: 1.2, gate: 1, waystone: .62, anvil: .5, npc: .42, bell: 1.6 }[type], used: false, label: o.label ?? (type === 'exit' ? EXITN[this.areaId] : NAMES[type] || ''), col, seed: this.r(), room: o.room ?? -1, v: o.v ?? this.i(0, 2) }; if (o.npc) { t.npc = o.npc; t.label = NPCN[o.npc]; } this.things.push(t); return t;
+    const t = { type, id: type + this.things.length, x, z, y: 0, yaw, r: o.r ?? { urn: .34, chest: .6, bigchest: .9, shrine: .62, seal: .55, exit: 1.2, gate: 1, waystone: .62, anvil: .5, npc: .42, bell: 1.6, tower: 1.35 }[type], used: false, label: o.label ?? (type === 'exit' ? EXITN[this.areaId] : NAMES[type] || ''), col, seed: this.r(), room: o.room ?? -1, v: o.v ?? this.i(0, 2) }; if (o.npc) { t.npc = o.npc; t.label = NPCN[o.npc]; } this.things.push(t); return t;
   }
   brazier(x, z, kind = 'brazier', o = {}) { const p = this.put('brazier', x, z, this.r(6.28), o); if (p) this.lamp(kind, x, 1.18, z, o); return p; }
   candles(x, z, s = 1) { this.put('candles', x, z, this.r(6.28), { s: this.r(.85, 1.15) * s }); this.lamp('candles', x, .35, z); }
@@ -351,7 +355,7 @@ class Gen {
       let b = null, bs = -1e9; for (const [x, z] of list) { let s = this.r(2.2), dm = 99; for (const p of P) dm = Math.min(dm, Math.hypot(p.x - x, p.z - z)); if (dm < (o.min ?? 5.2)) continue; s += Math.min(dm, 9); if (o.at) s -= Math.abs(Math.hypot(o.at.x - x, o.at.z - z) - (o.d ?? 2.6)) * 4; if (s > bs) { bs = s; b = [x, z]; } } if (!b) return null;
       const p = { id: kind + P.length, x: b[0], z: b[1], r: o.r ?? 2.2, room: R.id, kind }; P.push(p); R.n = (R.n || 0) + 1; return p;
     };
-    if (def.boss) { const f = nav.free(end.cx - 1, end.cz - 1, 1.6); P.push({ id: 'boss', x: f.x, z: f.z, r: 1, room: end.id, kind: 'boss' }); }
+    this.place = put; if (def.boss) { const f = nav.free(end.cx - 1, end.cz - 1, 1.6); P.push({ id: 'boss', x: f.x, z: f.z, r: 1, room: end.id, kind: 'boss' }); }
     for (const R of this.rooms) if (R.seal) if (!put('seal', R, { at: R.seal, d: 2.4, min: 3 })) return false;
     for (const R of this.eliteRooms) if (!put('elite', R, { r: 2.6, min: 4.6 })) return false;
     const pool = this.rooms.filter(R => R !== start && !(R === end && def.boss)); const by = m => pool.slice().sort((a, b) => (a.n || 0) / area(a) * 50 - (b.n || 0) / area(b) * 50 + this.r(-.25, .25));
@@ -359,17 +363,31 @@ class Gen {
     let amb = this.theme === 'abbey' ? 1 : 2; for (let k = 0; k < (def.packs || 0); k++) { let ok = null; for (const min of [5.2, 4.2, 3.4]) { for (const R of by()) if ((ok = put('normal', R, { min }))) break; if (ok) break; } if (!ok) return false; const R = this.rooms[ok.room]; if (amb > 0 && (R.chest || R.type === 'opengraves' || R.type === 'sarcophagi') && k > 1) { ok.kind = 'ambush'; amb--; } } return true;
   }
 
+  /** 중간 보스 방: 끝 방 바로 앞 방 가운데를 지름 9m 넘게 비운다. 다른 방의 배치가 흔들리지 않도록 다 놓은 뒤에 치우고, 난수도 따로 쓴다 */
+  midRoom({ start, end, mains }) {
+    const { nav } = this, P = this.packs, st = this.start, R = mains.slice().reverse().find(r => !r.seal && Math.min(r.w, r.h) >= 6 && Math.hypot(r.cx - st.x, r.cz - st.z) > 16); if (!R) return this.fail('mid'); const { cx, cz } = R, D = 4.75;
+    const near = c => { const q = c.l2 > 1e-6 ? Math.max(0, Math.min(1, ((cx - c.x0) * c.dx + (cz - c.z0) * c.dz) / c.l2)) : 0; return Math.hypot(cx - c.x0 - c.dx * q, cz - c.z0 - c.dz * q) - c.r; }, own = new Set(this.things.map(t => t.lampI).filter(i => i !== undefined)), gone = [], drop = new Set();
+    for (const t of this.things) if (t.col.length && t.type !== 'gate' && t.col.some(c => near(c) < D)) { if (t.type !== 'urn') return this.fail('mid thing'); t.dead = true; t.col.forEach(c => drop.add(c)); this.urnN--; }
+    this.things = this.things.filter(t => !t.dead); this.props = this.props.filter(p => { if (!p.col?.length || !p.col.some(c => near(c) < D)) return true; p.col.forEach(c => drop.add(c)); gone.push(p); return false; });
+    this.props = this.props.filter(p => p.col?.length || (p.y || 0) > 2 || !gone.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 1.5 && (p.y > .25 || FLAT.has(p.t)))); this.lights.forEach((l, i) => { if (l.h && !own.has(i) && l.y < 3 && gone.some(q => Math.hypot(q.x - l.x, q.z - l.z) < 2.3)) l.i = l.h = l.fl = 0; });
+    nav.caps = nav.caps.filter(c => !drop.has(c) && !(c.r <= .2 && !c.l2 && near(c) < D)); nav.bucket.length = 0; const old = nav.caps; nav.caps = []; for (let i = 0; i < this.W * this.H; i++) nav.bucket[i] = null; for (const c of old) { nav.caps.push(c); nav.link(c); }
+    const keep = this.R; this.R = seeded(this.seed * 13 + 77); this.decal('ringstone', cx, cz, 9.4, { yaw: 0, a: .8 }); this.lamp('moon', cx, 6, cz, { c: this.midGlow, i: 1.7, r: 1.05 }); nav.bake(st.x, st.z); nav.updateFlow(st.x, st.z); R.mid = true;
+    const move = P.filter(p => p.room === R.id && p.kind !== 'boss'), pool = this.rooms.filter(q => q !== start && q !== R && !(q === end && this.def.boss)); this.packs = P; for (const p of move) P.splice(P.indexOf(p), 1); let ok = true;
+    for (const p of move) { let n = null; for (const min of [5.2, 4.2, 3.4, 2.8]) { for (const q of pool.slice().sort((a, b) => P.filter(e => e.room === a.id).length / (a.w * a.h) - P.filter(e => e.room === b.id).length / (b.w * b.h))) if ((n = this.place(p.kind, q, { min, r: p.r }))) break; if (n) break; } if (!n) { ok = false; break; } n.id = p.id; }
+    P.push({ id: 'mid', x: cx, z: cz, r: 1, room: R.id, kind: 'mid' }); this.R = keep; return ok || this.fail('mid packs');
+  }
+
   // ── 벽 모양 고르기 ──
   modules() {
-    const by = { grave: ['plain', 'plain', 'ivy', 'butt', 'niche'], abbey: ['plain', 'butt', 'plain', 'niche', 'plain'], crypt: ['plain', 'niche', 'butt', 'plain', 'niche'], belfry: ['plain', 'butt', 'niche'], camp: ['plain', 'plain', 'ivy'] }[this.theme];
+    const by = { grave: ['plain', 'plain', 'ivy', 'butt', 'niche'], abbey: ['plain', 'butt', 'plain', 'niche', 'plain'], crypt: ['plain', 'niche', 'butt', 'plain', 'niche'], belfry: ['plain', 'butt', 'niche'], camp: ['plain', 'plain', 'ivy'] }[this.theme] || ['plain', 'butt', 'niche'];
     for (const run of this.runs) { let broke = false; const L = run.length; run.forEach((e, i) => { if (e.mod) return; if (!e.tall) { e.mod = this.p(.16) && L > 3 && i > 0 && i < L - 1 ? 'lowBroken' : 'low'; return; } if (e.torch) { e.mod = 'plain'; return; } if (!broke && L > 4 && i > 0 && i < L - 1 && !e.used && !e.by && this.p(.13)) { e.mod = 'broken'; broke = true; const t = this.r(-.4, .4); this.put('rubble3', e.x + e.nx * .55 + e.nz * t, e.z + e.nz * .55 + e.nx * t, this.r(6), { ghost: true }); return; } const m = Math.abs(i - (L - 1) / 2) | 0; e.mod = e.used ? (this.p(.7) ? 'plain' : 'ivy') : by[(m + (run.v ??= this.i(0, 4))) % by.length]; }); }
   }
 
   // ── 지역별 ──
   dungeon() {
-    this.layout(); this.tidy(); this.walls(); this.frames(); this.setup(); const z = this.populate(); if (this.theme !== 'grave' && z.end.type) { /* 끝 방 문은 방 꾸밈에서 */ }
+    const { def } = this; this.layout(); this.tidy(); this.walls(); this.frames(); this.setup(); const z = this.populate(); if (this.theme !== 'grave' && z.end.type) { /* 끝 방 문은 방 꾸밈에서 */ }
     for (const R of this.rooms) this['pre_' + R.type]?.(R); if (!this.features(z)) return false; for (const R of this.rooms) { this[R.type](R); this.fillDark(R, R.type === 'burial' ? 4 : 3); this.tints.push({ x: R.cx, z: R.cz, r: Math.max(R.w, R.h), k: R.type }); } if (!this.exit) return false; this.passages(); if (!this.scatterUrns()) return false; if (this.outdoor) this.outside(['tree', 'tree2', 'tree', 'crypt', 'obelisk', 'tombCross', 'tree2']);
-    else this.abyssal(); const sp = this.nav; this.plug(); sp.bake(this.start.x, this.start.z); const f = sp.free(this.start.x, this.start.z, .9); this.start.x = f.x; this.start.z = f.z; if (!this.spawns(z)) return false; this.modules(); return this.verify();
+    else this.abyssal(); const sp = this.nav; this.plug(); sp.bake(this.start.x, this.start.z); const f = sp.free(this.start.x, this.start.z, .9); this.start.x = f.x; this.start.z = f.z; if (!this.spawns(z) || def.mid && !this.midRoom(z)) return false; this.modules(); return this.verify();
   }
   camp() {
     this.alloc(23, 23); const c = 11; for (let z = 0; z < 23; z++) for (let x = 0; x < 23; x++) { const dx = x - c, dz = z - c; if (Math.abs(dx) <= 5 && Math.abs(dz) <= 5 && Math.abs(dx) + Math.abs(dz) <= 8) this.set(x, z, 0); }
@@ -385,7 +403,7 @@ class Gen {
     for (const [x, z, y] of [[-1.6, -6.4, .15], [4.8, 6.9, 2.7], [-6.3, 5.1, 1.35 + H2 * 2]]) { P('stringLight', x, z, y, { ghost: true }); for (const k of [-1.4, 1.4]) this.lamp('lantern', cx + x + Math.cos(y) * k, 2.35, cz + z - Math.sin(y) * k, { fl: 0, i: .75, r: .9 }); }
     for (const k of [1, -1]) this.brazier(t.wx + 2.9 * k, t.wz + 1.1, 'brazier', { loose: true, i: .8 }); for (const [x, z, y] of [[-7.8, -6, .8], [9.6, -1.7, -1.2], [2.4, 9.8, 3], [9.4, 7, -2.2]]) P('lantern', x, z, y) && (q => this.lamp('lantern', q.x + Math.sin(y) * .42, 1.72, q.z + Math.cos(y) * .42))(this.props[this.props.length - 1]); this.sconces(R, 2);
     this.scatter(R, 'grass', 60, { s1: 1.4 }); this.splat(R, 'mud', 7, 2.5, 5, .6); this.splat(R, 'leaves', 9, 2, 3.6); this.rubble(R, 7); this.lamp('moon', cx, 9, cz, { i: .9, r: 2 }); this.urns(cx + 9.4, cz - 5, 3); this.urns(cx - 9.2, cz + 1, 3); this.urns(cx + 5, cz + 9.6, 3); this.paths.push({ x0: c + .5, z0: c + .5, x1: c, z1: c - 6 }, { x0: c + .5, z0: c + .5, x1: c + 1, z1: c + 4 }, { x0: c + .5, z0: c + .5, x1: c - 2, z1: c + 3 }, { x0: c + .5, z0: c + .5, x1: c + 3.5, z1: c - 1.6 });
-    this.outside(['tree', 'tree2', 'boulder', 'tree', 'tree2']); this.plug(); this.nav.bake(this.start.x, this.start.z); this.modules(); return this.verify();
+    this.outside(['tree', 'tree2', 'boulder', 'tree', 'tree2']); this.towerAt(cx - 5.1, cz - 2.5); this.plug(); this.nav.bake(this.start.x, this.start.z); this.modules(); return this.verify();
   }
   belfry() {
     const W = 27, H = 29, c = 13, zc = 12, RR = 13; this.alloc(W, H); this.ox = -(c * 2 + 1); this.oz = -(zc * 2 + 1); this.arena = { x: 0, z: 0, r: RR }; const inA = (x, z) => { const px = this.wx(x), pz = this.wz(z), qx = Math.max(px, Math.min(0, px + 2)), qz = Math.max(pz, Math.min(0, pz + 2)); return Math.hypot(qx, qz) < RR; };
@@ -394,8 +412,8 @@ class Gen {
     // 원형 벽: 28각형. 뒤쪽 절반은 높고 앞쪽은 낮다
     const N = 28, ha = PI / N, ap = RR + .02, len = 2 * ap * Math.tan(ha); for (let i = 0; i < N; i++) { const a = (i + .5) / N * 2 * PI, x = Math.sin(a) * ap, z = Math.cos(a) * ap; if (z > 0 && Math.abs(x) < 3.4) continue; const f = Math.cos(a - PI / 4), tall = f < -.05; this.segs.push({ x, z, yaw: a + PI, w: len, tall, i, a, mod: tall ? (['plain', 'butt', 'niche', 'butt'][i % 4]) : 'low' }); const b0 = a - ha, b1 = a + ha, q = (RR + .45) / Math.cos(ha); this.nav.add(Math.sin(b0) * q, Math.cos(b0) * q, Math.sin(b1) * q, Math.cos(b1) * q, .45, tall); this.posts.push({ x: Math.sin(b1) * (ap / Math.cos(ha) + .22), z: Math.cos(b1) * (ap / Math.cos(ha) + .22), tall: Math.cos(b1 - PI / 4) < .06, yaw: b1, seed: this.r() }); }
     for (const s of [-1, 1]) { this.nav.add(s * 3.5, 12, s * 3.5, 14.2, .5, false); this.posts.push({ x: s * 3.35, z: 12.9, tall: s < 0, seed: this.r(), big: 1 }); this.segs.push({ x: s * 3, z: 13.6, yaw: s < 0 ? H2 : -H2, w: 1.6, tall: s < 0, mod: s < 0 ? 'plain' : 'low', a: 0 }); }
-    this.start = { x: 0, z: zE - 2.6, yaw: PI }; this.thing('waystone', -1.9, zE - 1.4, .8, { force: true, room: 1 }); this.lamp('wisp', -1.7, 1.5, zE - 1.2, { c: '#6ec8ff', i: 1.8, r: 1.4 }); this.gate({ x: 0, z: 13.2, dx: 0, dz: -1, w: 6 }, A);
-    const back = -PI * .75, at = (a, r) => [Math.sin(a) * r, Math.cos(a) * r]; { const [x, z] = at(back, 8.5), t = this.thing('bell', x, z, PI / 4, { nocol: true, room: 0, r: 1.7 }); t.y = 1.9; this.lamp('moon', x + 1, 5, z + 1, { c: '#ff6a3c', i: 1.9, r: .95 }); this.decal('ringstone', x, z, 6, { yaw: 0, a: .7 }); }
+    const tower = !!this.def.tower; this.start = { x: 0, z: zE - 2.6, yaw: PI }; if (!tower) this.thing('waystone', -1.9, zE - 1.4, .8, { force: true, room: 1 }); this.lamp('wisp', -1.7, 1.5, zE - 1.2, { c: '#6ec8ff', i: 1.8, r: 1.4 }); if (!tower) this.gate({ x: 0, z: 13.2, dx: 0, dz: -1, w: 6 }, A);
+    const back = -PI * .75, at = (a, r) => [Math.sin(a) * r, Math.cos(a) * r]; if (!tower) { const [x, z] = at(back, 8.5), t = this.thing('bell', x, z, PI / 4, { nocol: true, room: 0, r: 1.7 }); t.y = 1.9; this.lamp('moon', x + 1, 5, z + 1, { c: '#ff6a3c', i: 1.9, r: .95 }); this.decal('ringstone', x, z, 6, { yaw: 0, a: .7 }); }
     // 출구: 뒤쪽 벽, 심장 왼편. 보스를 쓰러뜨리면 열린다
     { const k = this.segs.filter(s => s.tall && s.w > 2).sort((p, q) => Math.abs(Math.atan2(Math.sin(p.a - back - .62), Math.cos(p.a - back - .62))) - Math.abs(Math.atan2(Math.sin(q.a - back - .62), Math.cos(q.a - back - .62))))[0]; k.mod = 'none'; const nx = -Math.sin(k.a), nz = -Math.cos(k.a), t = this.thing('exit', k.x + nx * .7, k.z + nz * .7, k.yaw, { nocol: true, room: 0 }); t.wx = k.x; t.wz = k.z; t.nx = nx; t.nz = nz; t.narrow = k.w / 4; this.exit = { x: k.x + nx * 1.4, z: k.z + nz * 1.4 }; this.block(k.x, k.z, k.x + nx * 3, k.z + nz * 3, 1.5); A.portal = t; }
     this.block(0, 13.5, 0, 8.6, 2.6); this.block(0, 0, 0, 0, 9.2); for (let i = 0; i < 8; i++) { const a = back + PI + (i + .5) / 8 * 2 * PI, [x, z] = at(a, 11.75); if (this.put('brazierBig', x, z, a, { loose: true })) this.lamp('ember', x, 1.5, z, { i: Math.cos(a - back) > 0 ? 1 : .8 }); }
@@ -404,7 +422,7 @@ class Gen {
     this.put('gear', ...at(back + 1.15, 11.9), back + 1.15 + PI, { loose: true }); this.put('brokenCage', ...at(back - 1.25, 12), 1, { loose: true }); for (let i = 0; i < 8; i++) { const a = back + PI + (i + 1) / 8 * 2 * PI; if (Math.cos(a) > .85) continue; for (const [u, v] of [[0, 0], [.75, 0], [-.75, 0], [-.38, .72], [.38, .72], [1.5, 0], [-1.5, 0]].slice(0, this.i(4, 7))) { const [x, z] = at(a + (u + this.r(-.03, .03)) / 12.4, 12.4 - v); if (this.urnN < this.urnMax && this.thing('urn', x, z, this.r(6.28), { loose: true })) this.urnN++; } } // 화로 사이마다 항아리 무리
     for (let k = 0; k < 80 && this.urnN < 27; k++) this.urns(this.p(.5) ? 2.55 : -2.55, this.r(15, zE - 5), this.i(1, 3), .5);
     for (const e of this.edges.filter(q => q.side === 'W' && q.room === 1)) if (e.at % 3 === 1) this.sconce(e); this.put('rugLong', 0, 20, 0, { ghost: true, tint: 2 }); const S = this.rooms[1]; this.rubble(S, 8); this.scatter(S, 'dust', 6); this.splat(S, 'crack', 3, 2, 3); for (const z of [16.6, 22.2]) this.put('statue', 2.35, z, -H2, { loose: true }); this.lamp('moon', 0, 11, 0, { i: 1.1, r: 1.9, c: '#7ea6ff' });
-    this.abyssal(); this.plug(); this.nav.bake(this.start.x, this.start.z); const f = this.nav.free(-2, -2, 1.6); this.packs.push({ id: 'boss', x: f.x, z: f.z, r: 1, room: 0, kind: 'boss' }); this.modules(); return this.urnN >= 25 && this.verify();
+    this.abyssal(); this.plug(); this.nav.bake(this.start.x, this.start.z); if (this.def.boss) { const f = this.nav.free(-2, -2, 1.6); this.packs.push({ id: 'boss', x: f.x, z: f.z, r: 1, room: 0, kind: 'boss' }); } this.modules(); return this.urnN >= 25 && this.verify();
   }
   /** 모든 자리가 시작점에서 닿는지 */
   verify() {
@@ -425,6 +443,7 @@ class Gen {
   fail(w) { this.why = w; return false; }
 }
 /** 조건을 만족할 때까지 씨앗을 조금씩 바꿔 다시 만든다 */
-export function generate(areaId, seed = 1) {
-  for (let t = 0; t < 60; t++) { const g = new Gen(areaId, seed + t * 100003); const ok = areaId === 'camp' ? g.camp() : areaId === 'belfry' ? g.belfry() : g.dungeon(); if (ok) { g.tries = t + 1; g.vessels(seed); return g; } } throw new Error('지역 생성 실패 ' + areaId + ' ' + seed);
+Object.assign(Gen.prototype, METHODS);
+export function generate(areaId, seed = 1, { theme } = {}) {
+  for (let t = 0; t < 60; t++) { const g = new Gen(areaId, seed + t * 100003, theme); const ok = areaId === 'camp' ? g.camp() : g.def.arena ? g.belfry() : g.dungeon(); if (ok) { g.tries = t + 1; g.vessels(seed); return g; } } throw new Error('지역 생성 실패 ' + areaId + ' ' + seed);
 }

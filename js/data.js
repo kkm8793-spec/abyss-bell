@@ -188,7 +188,7 @@ export const FOES = {
   wraith: { name: '흐느끼는 망령', hp: 42, dmg: 16, speed: 3.3, r: .42, mass: .6, xp: 14 },
   brute: { name: '도살꾼', hp: 190, dmg: 27, speed: 2.3, r: .85, mass: 4, xp: 40 },
   digger: { name: '묘지기 그롬', title: '무덤에 먹힌 자', hp: 760, dmg: 18, speed: 2.6, r: 1, mass: 12, xp: 220, boss: true },
-  ringer: { name: '거인 모르반', title: '군주에게 먹힌 자', hp: 2150, dmg: 18, speed: 2.5, r: 1.4, mass: 30, xp: 900, boss: true },
+  ringer: { name: '거인 모르반', title: '군주에게 먹힌 자', hp: 2150, dmg: 16, speed: 2.5, r: 1.4, mass: 30, xp: 900, boss: true },
   // 1장 중간 보스
   prior: { name: '수도원장 베른', title: '사슬을 놓지 않는 자', hp: 820, dmg: 17, speed: 2.5, r: .9, mass: 12, xp: 260, boss: true, mid: true },
   embalm: { name: '염습사 오스카', title: '썩지 않게 하는 자', hp: 900, dmg: 17, speed: 2.7, r: .95, mass: 12, xp: 320, boss: true, mid: true },
