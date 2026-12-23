@@ -22,7 +22,7 @@ const bones = (h, x, z, n, r = 1.1) => { for (let i = 0; i < n; i++) { const a =
 /** 해골 전사. 거느릴 수 있는 수를 넘으면 오래된 것부터 무너진다 */
 const rise = (h, x, z) => { if (h.dead) return; const cap = h.tal('raise3') ? 6 : 4, A = h.necro?.allies || []; while (A.length >= cap) { const n = A.length; A[0].fall(true); if (A.length >= n) break; } const p = landing(h, x, z), px = p.x, pz = p.z; skeleton(h, px, pz, true, false); G.fx.burst('boneRise', px, 0, pz, { color: '#a94dff', scale: 1 }); snd('skelRise', px, pz, .7); };
 /** 잠깐 받아치기 자세(월식창) */
-const brace = (h, t) => { h.braced = G.time + t; h.parry = Math.max(h.parry || 0, t); h.onParry = o => riposte(h, sk(h, 2), o); G.fx.decal('rune', h.x, h.z, { size: 1.5, color: '#5a6cff', life: Math.min(t, 1), intensity: .7 }); };
+const brace = (h, t) => { h.braced = Math.max(h.braced || 0, G.time + t); h.parry = Math.max(h.parry || 0, t); h.onParry = o => riposte(h, sk(h, 2), o); G.fx.decal('rune', h.x, h.z, { size: 1.5, color: '#5a6cff', life: Math.min(t, 1), intensity: .7 }); };
 
 export const TWIST = {
   // held(h, F, x, z): 붙잡은 뒤
@@ -38,7 +38,7 @@ export const TWIST = {
   },
   // dur, wide(범위 배율), knock, hit(h, F, n), start(h)
   prior: {
-    knight: { dur: 7, hit: (h, F) => h.gain(3 * F.length) }, rogue: { hit(h, F) { for (const f of F) mark(f, 1); } }, gunner: { wide: 1.5, knock: 8 }, witch: { hit: (h, F) => h.gain(4 * F.length) }, lancer: { start: h => brace(h, 5), done: h => { h.parry = 0; } },
+    knight: { dur: 7, hit: (h, F) => h.gain(3 * F.length) }, rogue: { hit(h, F) { for (const f of F) mark(f, 1); } }, gunner: { wide: 1.5, knock: 8 }, witch: { hit: (h, F) => h.gain(4 * F.length) }, lancer: { start: h => brace(h, 5), done: h => { if (h.act?.id !== 'parry') h.parry = 0; } },
     mage: { hit(h, F, n) { const f = F[0], g = foesIn(f.x, f.z, 5).filter(q => q !== f && live(q)).sort((a, b) => Math.hypot(a.x - f.x, a.z - f.z) - Math.hypot(b.x - f.x, b.z - f.z)).slice(0, 2); resonate(h, 'light'); for (const q of g) { G.fx.lightning({ x: f.x, y: 1.1, z: f.z }, { x: q.x, y: 1.1, z: q.z }, { color: COL.light, width: .16, life: .18, branches: 2 }); } if (g.length) strike(h, g, { mul: .7 * n, element: 'light', skill: true, noProc: true, sneak: true, sound: 'boltLight', vol: .4, fx: 'lightHit', fxScale: .5 }); } },
   },
   // wide, tick(h, F, inside, x, z, k): .5초마다, dry(h, x, z, n): 마를 때
