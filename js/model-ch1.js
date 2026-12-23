@@ -77,7 +77,7 @@ const embalm = {
   cloth: [
     { cols: 5, rows: 6, anchor: 'pelvis', legs: true, drag: 1.2, grav: 12, r: .07, stiff: .8, rest: (u, v) => { const x = (u - .5) * 2; return [x * (.25 + .05 * v), 1.0 - v * .74, .25 + .1 * v - .12 * x * x]; } },
     { cols: 1, rows: 9, anchor: 'hR', drag: 1.6, grav: 9, r: .02, wind: .8, rest: (u, v) => [-1.6 - .02 * v, -.06 - v * .85, 0] },
-    { cols: 5, rows: 4, anchor: 'pelvis', legs: true, drag: 1.3, grav: 11, r: .06, stiff: 1, rest: (u, v) => { const x = (u - .5) * 2; return [-x * (.27 + .07 * v), .98 - v * .5, -.2 - .1 * v + .13 * x * x]; } }],
+    { cols: 5, rows: 4, anchor: 'pelvis', legs: true, drag: 1.3, grav: 11, r: .06, stiff: 1, rest: (u, v) => { const x = (u - .5) * 2; return [-x * (.27 + .07 * v), .98 - v * .5, -.228 - .12 * v + .13 * x * x]; } }],
   build(b, D, cl) {
     const W = torsoW(D), y = D.neck, z = D.neckZ; b.add(loft([[.8, .25, .2], [.98, .25, .22], [1.16, .31, .24], [1.3, .35, .22], [1.4, .2, .16, 0, .06], [1.46, .1, .1, 0, .1]], 16), { ...wool, c: ['#6a6250', '#a59a80'], w: W }); drape(b, cl[0], { nu: 12, nv: 10, th: .016, c: '#5a3a24' }); drape(b, cl[2], { nu: 10, nv: 6, c: '#8a8068' });
     b.add(shell((u, v) => { const a = -.8 + 1.6 * u; return [Math.sin(a) * .31, .95 + .38 * v, Math.cos(a) * .25 + .01]; }, 8, 5, .016), { c: '#5a3a24', r: .6, w: W }); b.add(ball(.12, 12, 9, .95, 1.05, 1).at(0, y + .12, z + .02), { b: B.head, c: '#a08f7c' }); for (const s of S2) { b.add(ball(.03, 8, 6).at(s * .045, y + .13, z + .12), { b: B.head, c: '#d8f0b0', e: 1.4 }); b.add(loft([[-.28, .12], [.28, .12]], 12).at(s * .14, 0, 0), { b: B.x0, c: '#6fae3a', e: .7, r: .2 }); }

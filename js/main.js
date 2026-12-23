@@ -195,7 +195,6 @@ function spawnPacks() {
   if (zone.id === 'tower') return; const h = G.hero, A = AREAS[zone.id];
   for (const p of G.level.packs) {
     if (zone.seen.has(p.id)) continue; const d = Math.hypot(p.x - h.x, p.z - h.z); if (d > (p.kind === 'ambush' ? 5.5 : 22)) continue; zone.seen.add(p.id);
-    if (P.done[zone.id] && p.kind === 'boss' && zone.id !== 'belfry' && P.diff === 0 && false) continue;
     const lv = zone.lv + (P.done[zone.id] ? Math.min(2, Math.max(0, h.level - zone.lv - 2)) : Math.round(p.along ? p.along * 2 : 0)), at = r => G.level.near(p.x, p.z, 0, r) || p, put = (type, o = {}, r = Math.min(3.2, p.r || 3)) => { const q = at(r); return mods.foes.spawnFoe(type, q.x, q.z, { level: lv, pack: p.id, asleep: true, ...o }); };
     if (p.kind === 'mid') { if (A.mid) { zone.foe = mods.foes.spawnFoe(A.mid, p.x, p.z, { level: lv, pack: p.id, asleep: true }); zone.foe.arena = p; } continue; }
     if (p.kind === 'boss') { zone.foe = mods.foes.spawnFoe(A.boss, p.x, p.z, { level: lv, pack: p.id, asleep: true }); zone.foe.arena = p; continue; }
@@ -204,7 +203,7 @@ function spawnPacks() {
     if (p.kind === 'seal') { const t = G.level.things.filter(t => t.type === 'seal').sort((a, b) => dist(a, p) - dist(b, p))[0]; if (t) t.packId = p.id; }
     if (p.kind === 'brute') { put('brute'); for (let i = 0; i < 2; i++) put(pick(A.foes)); continue; }
     if (p.kind === 'elite' || p.kind === 'seal') { const nAff = 1 + (P.diff > 0 || zone.lv > 6 ? 1 : 0) + (P.diff > 1 ? 1 : 0), pool = A.foes.filter(f => f !== 'bloater'); put(pick(pool), { elite: affs.slice(0, nAff) }); for (let i = 0; i < 3 + (P.diff ? 1 : 0); i++) put(pick(A.foes)); continue; }
-    const n = clamp(3 + Math.floor(rand(3)) + (zone.lv > 3 ? 1 : 0) + P.diff, 3, 7), lead = pick(A.foes); for (let i = 0; i < n; i++) put(i < 2 ? lead : pick(A.foes));
+    const n = clamp(3 + Math.floor(rand(3)) + (zone.lv > 3 ? 1 : 0) + (A.ch > 1 ? 1 : 0) + (A.ch > 2 ? 1 : 0) + (P.diff ? 1 : 0), 3, 8), lead = pick(A.foes); for (let i = 0; i < n; i++) put(i < 2 ? lead : pick(A.foes));
   }
 }
 // ── 보스 ──
@@ -212,14 +211,14 @@ const gates = () => G.level.things.filter(t => t.type === 'gate');
 /** 문을 완전히 지나 보스 방 안쪽에 들어왔을 때만 시작한다 */
 function inArena(f, h) { if (f.type === AREAS[zone.id].mid) return dist(f, h) < 8 && G.level.los(h.x, h.z, f.x, f.z); const gs = gates(); if (gs.some(g => dist(g, h) < 2.6)) return false; if (AREAS[zone.id].arena) return Math.hypot(h.x, h.z) < 11; const d = dist(f, h); return d < 10.5 && G.level.los(h.x, h.z, f.x, f.z) && gs.every(g => d < dist(g, f) - 1); }
 async function bossIntro(f) {
-  gates().forEach(g => g.close?.());
+  const mid = !!FOES[f.type].mid; if (!mid) gates().forEach(g => g.close?.()); // 중간 보스는 문을 닫지 않는다
   zone.bossState = 1; const key = f.type + 'In'; G.mode = 'cut'; G.input.enabled = false; G.hero.vx = G.hero.vz = 0; zone.cam = { x: f.x, z: f.z, k: 0 }; G.audio.music(null, 1);
   if (f.type === 'ringer') { zone.cam = { x: -5.5, z: -5.5, k: 0 }; await real(.9); for (let i = 0; i < 2; i++) { G.level.things.find(t => t.type === 'bell')?.ring?.(); G.audio.play('heart'); G.shake(.4); await real(1.15); } zone.cam = { x: f.x, z: f.z, k: 1 }; } // 매달린 심장을 먼저 비춘다
   await real(1); G.audio.play(f.type === 'ringer' ? 'heart' : f.type === 'self' ? 'whisper' : 'growl'); await talk(key, 'cut'); f.wake(); G.audio.play('bossRoar'); G.shake(1); G.fx.shock(f.x, 2, f.z, { radius: 9, strength: 1, life: .8 }); G.ui.banner(f.name, f.title); G.audio.music('boss', .3); await real(1.4); zone.cam = null; G.ui.boss(f); G.mode = 'play'; G.input.enabled = true; G.input.queue.length = 0; zone.bossState = 2;
 }
 const real = s => new Promise(r => { const t = G.real + s, k = () => G.real >= t ? r() : setTimeout(k, 16); k(); });
 async function bossDown(f) {
-  const mid = !!FOES[f.type].mid, big = !!FOES[f.type].lord || f.type === 'ringer'; if (!mid) gates().forEach(g => g.open?.());
+  const mid = !!FOES[f.type].mid, big = !!FOES[f.type].lord || f.type === 'ringer'; gates().forEach(g => g.open?.());
   zone.bossState = 3; zone.settling = true; const here = zone; G.hero.inv = Math.max(G.hero.inv, 4); G.hitstop(.18); G.slowmo(.2, 1.6); G.shake(1.4); G.audio.music(null, 1); G.audio.play('bossDie'); for (const o of G.foes) if (!o.dead && o !== f && (!mid || o.pack === f.pack || dist(o, f) < 12)) { o.hp = 0; o.dead = true; o.kill({ dir: { x: 0, z: 1 } }); }
   await real(big ? 4.2 : 2.6); while (G.hero.dead && zone === here) await nap(50); if (zone !== here || moving) return; G.ui.boss(null); if (run) return floorDone(); P.flags.owe = f.type; await talk(f.type + 'Out'); if (zone !== here || moving) return; await take(f.type, f.x, f.z); if (zone !== here || moving) return;
   await settle(f.type); if (zone === here) here.settling = false;

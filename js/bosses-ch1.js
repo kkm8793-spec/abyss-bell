@@ -11,7 +11,7 @@ const instanced = (geo, mat, n) => { const m = new T.InstancedMesh(geo, mat, n);
 const attach = m => { if (m.parent !== G.scene) G.scene?.add(m); m.visible = true; return m; };
 const say = (f, word, color = '#ffe08a') => G.ui?.number(f.x, f.h + .4, f.z, word, 'info', color);
 /** 처음 한 번만 뜨는 귀띔 */
-const hint = (f, key, text) => { if (f[key]) return; f[key] = true; G.ui?.toast?.(text, '#ffe08a'); };
+const told = {}, hint = (f, key, text) => { if (f[key]) return; f[key] = true; if (told[text] > G.real) return; told[text] = G.real + 60; G.ui?.toast?.(text, '#ffe08a'); };
 
 // ── 사슬 줄 ── 꺾은선을 따라 고리를 늘어놓는다. 줄 SN개 × 고리 LN개를 메시 하나로
 const SN = 12, LN = 46, PITCH = .3; let linkM = null, headM = null; const used = new Array(SN).fill(false);

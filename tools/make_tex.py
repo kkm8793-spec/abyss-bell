@@ -541,6 +541,14 @@ def mirror_floor():
     tint(col, '#2e261e', rot * .7); tint(col, '#6d5636', rot * ss(.5, .8, cdf(fin + mid * .4)) * .4); col = mix(ramp(.3 + fin * .1, (0, '#020204'), (1, '#1a1c22')), col, ins[..., None]); H -= hair * .0014
     R = .13 + np.abs(A(.03)) + rot * .4 + hair * .15 + ss(.6, .95, cdf(spec(479, 3, 30, 1.2))) * .12; R = mix(.8, R, ins); finish('mirror_floor', col, H, R, 1.1, cav=(.45, .5), q=(80, 82), ex=1.0)
 
+def house_floor():
+    """엘리즈의 집 마루: 닳은 널, 못, 벌어진 틈, 깔개가 있던 자리"""
+    rng = np.random.default_rng(521); rects = courses(np.full(32, .25), 1.5, 3.2, rng, .3); n = len(rects); mac = spec(522, 1, 6, 1.2); mid = spec(523, 8, 50, 1.4); fin = spec(524, 40, 260, 1.2); gr = spec(525, 160, 700, .5); g1 = spec(526, 24, 420, .7, .05, 1.); g2 = spec(527, 8, 80, .9, .06, 1.)
+    D, ID, U, V = slabs(rects, rng, .0018, .010, .006, .0015, .002, 528, .05); A = lambda s, m=0: (rng.normal(m, s, n).astype(f4))[ID]; G = pick(g1, ID, rng, n); G2 = pick(g2, ID, rng, n); ins = ss(0, .003, D); hw = np.array([(r[2] - r[0]) / 2 for r in rects], f4)[ID]
+    H = np.where(D > 0, .012 * (1 - np.exp(-np.clip(D, 0, 1) / .006)) - (V / .125) ** 2 * .004 + A(.0025) + A(.012) * V + G * .0008 + G2 * .0016, -.006); nail = ss(.011, .008, np.hypot(np.abs(U) - hw + .07, np.abs(V) - .07)) * ins; H -= nail * .002; crk = np.exp(-(np.abs(G2 - 1.6) / .05) ** 2) * ins * (rng.random(n) > .5)[ID]; H -= crk * .004
+    t = .47 + A(.08) + G * .055 + G2 * .06 + mac * .03; col = ramp(t, (0, '#1d1a1a'), (.35, '#443b38'), (.6, '#6a5d55'), (1, '#9a8c7e')); tint(col, '#7e8188', (.25 + .3 * cdf(mac + mid * .4))); mul(col, .25 + .75 * ins); mul(col, 1 - crk * .5); col = mix(col, hexc('#1e1c1e')[None, None], (nail * .85)[..., None]); dustm = ss(.6, .92, cdf(spec(529, 2, 14, 1.2) + fin * .1)); tint(col, '#9a968e', dustm * .3); mul(col, 1 - ss(.72, .95, cdf(spec(530, 2, 12, 1.2))) * .35)
+    finish('house_floor', col, H, np.clip(mix(.9, .56 + G * .04 + A(.04) + dustm * .2, ins), 0, 1), 1.05, cav=(.55, .24), q=(78, 76), ex=1.0)
+
 def city_wall():
     """집 벽: 아래는 다듬은 돌 굽, 위는 회칠. 떨어진 자리에 벽돌이 드러난다. 색은 집마다 곱하도록 바랜 흰빛"""
     rng = np.random.default_rng(421); yb = 8 - YY / PX; mac, mid, fin, gr = spec(422, 1, 6, 1.2), spec(423, 8, 50, 1.4), spec(424, 40, 260, 1.2), spec(425, 160, 700, .5); br = courses(np.full(64, .125), .24, .29, rng, .07); nb = len(br); D, ID, U, V = slabs(br, rng, .004, .014, .012, .008, .006, 426, .1); A = lambda s, m=0: (rng.normal(m, s, nb).astype(f4))[ID]; pm = pick(mid, ID, rng, nb); ib = ss(0, .003, D)
@@ -598,6 +606,6 @@ def noise():
 
 if __name__ == '__main__':
     av = sys.argv[1:]; pv = '--preview' in av; av = [a for a in av if a[0] != '-']; os.makedirs(OUT, exist_ok=True); g = globals()
-    for nm in av or [t + '_' + s for s in ('floor', 'wall') for t in ('grave', 'abbey', 'crypt', 'belfry', 'camp', 'city', 'bath', 'bed', 'mirror')] + ['noise']:
+    for nm in av or [t + '_' + s for s in ('floor', 'wall') for t in ('grave', 'abbey', 'crypt', 'belfry', 'camp', 'city', 'bath', 'bed', 'mirror')] + ['house_floor', 'noise']:
         t0 = time.time(); g[nm](); print(f'  {nm} {time.time() - t0:.1f}s', flush=True)
         if pv and nm != 'noise': preview(nm); preview(nm, mode='zoom')

@@ -1,8 +1,9 @@
 // CPU 라이트맵. 텍셀마다 높이 지도를 따라가며 벽·소품 그림자를 만든다(three.js 없음).
 import { CELL } from './level-nav.js';
+import { HT2 } from './level-gen2.js';
 export const LM = 4; // 한 칸당 텍셀
 /** 그림자를 드리우는 소품 높이 */
-const HT = { towerGate: 9, column: 3.6, columnBroken: 1.4, statue: 2.6, crypt: 3.6, tree: 3, tree2: 2.6, bigTree: 3.4, obelisk: 2, tomb: 1, tombCross: 1.1, tombBroken: .5, bonePillar: 3.4, idol: 2.9, shelf: 2.7, sarc: 1, sarcOpen: 1, pew: 1, altar: 1, table: .8, desk: .8, slab: .85, crate: .9, barrel: .95, coffin: .4, well: .95, cart: 1.1, tent: 2, tentSmall: 1.4, forge: 1.8, boulder: .9, cage: 1.7, lectern: 1.1, gear: 1.5, bars: .8, skullPile: .6, drum: .75, log: .4, lantern: .1, brokenCage: .9, chandelier: .3 };
+const HT = { ...HT2, column: 3.6, columnBroken: 1.4, statue: 2.6, crypt: 3.6, tree: 3, tree2: 2.6, bigTree: 3.4, obelisk: 2, tomb: 1, tombCross: 1.1, tombBroken: .5, bonePillar: 3.4, idol: 2.9, shelf: 2.7, sarc: 1, sarcOpen: 1, pew: 1, altar: 1, table: .8, desk: .8, slab: .85, crate: .9, barrel: .95, coffin: .4, well: .95, cart: 1.1, tent: 2, tentSmall: 1.4, forge: 1.8, boulder: .9, cage: 1.7, lectern: 1.1, gear: 1.5, bars: .8, skullPile: .6, drum: .75, log: .4, lantern: .1, brokenCage: .9, chandelier: .3 };
 export class Lightmap {
   constructor(g) { this.g = g; this.W = g.W * LM; this.H = g.H * LM; this.S = CELL / LM; const n = this.W * this.H; this.acc = new Float32Array(n * 3); this.h = new Float32Array(n); this.fl = new Uint8Array(n); this.data = new Uint8Array(n * 4); this.dim = new Float32Array(n); this.near = null; }
   idx(x, z) { return Math.floor((z - this.g.oz) / this.S) * this.W + Math.floor((x - this.g.ox) / this.S); }

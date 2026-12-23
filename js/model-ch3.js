@@ -23,7 +23,7 @@ const wD = {
 };
 const dg = digger.clips, W0 = { pi: -9 };
 const warden = {
-  height: 2.95, reach: 2.4, spd: 2.5, flinch: .2, death: 'boss', deathDur: 1.9, D: wD, bake: { cell: .045 },
+  rim: ['#ffd9a0', .5], height: 2.95, reach: 2.4, spd: 2.5, flinch: .2, death: 'boss', deathDur: 1.9, D: wD, bake: { cell: .045 },
   cloth: [{ cols: 9, rows: 5, closed: true, anchor: 'pelvis', legs: true, drag: 1.2, grav: 12, r: .06, stiff: 1.6, hstiff: .3, rest: (u, v) => { const a = u * 6.2832; return [Math.sin(a) * (.29 + .13 * v), .98 - v * .62, Math.cos(a) * (.25 + .13 * v)]; } }],
   build(b, D, cl) { // 조각을 못 읽었을 때의 예비 모델
     const W = torsoW(D), wood = { c: ['#4a3422', '#7a583a'], r: .85, nz: .4 }, ir = { c: '#5a554e', r: .5, m: .6, nz: .3 }, gold = { c: '#c08f46', r: .4, m: .75 }; b.add(loft([[.84, .27, .24], [1.0, .28, .25], [1.18, .34, .28], [1.32, .35, .26], [1.42, .2, .18]], 16), { c: ['#2a2622', '#4a4038'], w: W, r: .9 }); b.add(box(.44, .56, .05, .02).at(0, 1.18, .29), { ...wood, b: B.chest }); for (const y of [1.02, 1.32]) b.add(box(.46, .05, .06, .01).at(0, y, .295), { ...ir, b: B.chest });

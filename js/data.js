@@ -209,7 +209,7 @@ export const AFFIXES = {
 };
 /** 11레벨까지는 가파르게, 그 뒤로는 장비가 자라는 만큼만 */
 const grow = (a, b) => l => a ** Math.min(l - 1, 10) * b ** Math.max(0, l - 11);
-export const SCALE = { hp: l => 1.75 * grow(1.19, 1.1)(l), dmg: l => 1.6 * grow(1.115, 1.06)(l), xp: grow(1.16, 1.1), need: l => Math.round(85 * grow(1.3, 1.16)(l)) };
+export const SCALE = { hp: l => 1.75 * grow(1.19, 1.16)(l), dmg: l => 1.6 * grow(1.115, 1.08)(l), xp: grow(1.16, 1.1), need: l => Math.round(85 * grow(1.3, 1.2)(l)) };
 /** 난이도(0 보통, 1 악몽, 2 지옥): 적 레벨 +20씩 */
 export const DIFFS = [{ name: '보통', lv: 0, loot: 1 }, { name: '악몽', lv: 20, loot: 1.6 }, { name: '지옥', lv: 40, loot: 2.4 }];
 

@@ -1,6 +1,6 @@
 // 2·3장 지역과 탑 무대의 빛·색. level.js가 합쳐 쓴다. 열쇠는 테마 이름, 기억 속 지역은 mem_<테마>
 export const MOOD2 = {
-  city: { gfx: { ambient: '#5a6aa6', ambientI: 1.25, sun: '#90a6ec', sunI: 1.6, fog: '#03040a', dark: [11.5, 20.5], lamp: '#ffbe84', lampI: 7.5, bloom: 1, exposure: 1.32, tint: '#f6f7ff' }, mist: ['#8b98cc', .34, 1], lm: .95, base: [.010, .014, .030] },
+  city: { gfx: { ambient: '#5e6c98', ambientI: 1.25, sun: '#9aaee4', sunI: 1.6, fog: '#03040a', dark: [11.5, 20.5], lamp: '#ffbe84', lampI: 7.5, bloom: 1, exposure: 1.32, tint: '#f6f7ff' }, mist: ['#8b98cc', .34, 1], lm: .95, base: [.010, .014, .030] },
   bath: { gfx: { ambient: '#4f8088', ambientI: 1.2, sun: '#a8dcd8', sunI: 1.4, fog: '#02070a', dark: [11.5, 20.5], lamp: '#ffc490', lampI: 7, bloom: 1.05, exposure: 1.32, tint: '#f4fffc' }, mist: ['#b4dcd8', .5, 1.15], lm: .95, base: [.008, .020, .022] },
   bed: { gfx: { ambient: '#6d66ac', ambientI: 1.15, sun: '#b6c0ff', sunI: 1.8, fog: '#05030c', dark: [17, 29], lamp: '#ffc898', lampI: 5.5, bloom: 1.05, exposure: 1.32, tint: '#f8f4ff' }, mist: ['#a79ce0', .26, 1], lm: .85, base: [.016, .014, .034] },
   mirror: { gfx: { ambient: '#5c6684', ambientI: .95, sun: '#c8d4f0', sunI: 1.6, fog: '#020206', dark: [17, 29], lamp: '#ffd2a0', lampI: 5.5, bloom: 1.1, exposure: 1.32, tint: '#f6f8ff' }, mist: ['#8f9cc0', .14, .85], lm: .85, base: [.010, .012, .022] },
@@ -9,6 +9,10 @@ export const MOOD2 = {
 };
 export const WARM2 = { city: '#8fe0d8', bath: '#a996ff', bed: '#ffe6b8', regrave: '#ffd98a', rehouse: '#e8e4ff', mirror: '#fff0c8' };
 export const DUST2 = { city: '#a8b6ff', bath: '#c8f4ee', bed: '#c8b8ff', mirror: '#dce6ff', mem_grave: '#ffe0a0', mem_abbey: '#ffe0a0' };
-export const TINT2 = {};
+export const TINT2 = { dormstreet: [.94, .92, 1.12], ladycourt: [.94, .94, 1.12], tavern: [1.1, .98, .86], lampyard: [.92, .92, .98], boilers: [1.1, .9, .78], steamroom: [1.06, .96, .88], cistern: [.8, 1, 1.04], plunge: [.92, 1.04, 1.02] };
+/** 물빛: 깊은 곳, 번득임 */
+export const WATER2 = { city: ['#0a2436', '#6f9cc8'], bath: ['#08383c', '#7fe4d8'] };
+/** 어느 벽 조각·텍스처를 쓰나 */
+export const TEX2 = { mem_abbey: { floor: 'house', wall: 'mirror' } };
 export const WTINT2 = { city: '#f0f0f2', bath: '#f4f6f6', bed: '#f0eef6', mirror: '#eef0f6', mem_grave: '#c9d2da', mem_abbey: '#cdd3da' };
 export const FTINT2 = { city: '#eeeef0', bath: '#f2f4f4', bed: '#f0eef6', mirror: '#eef0f6', mem_grave: '#b9c2c8', mem_abbey: '#c6cdd4' };
