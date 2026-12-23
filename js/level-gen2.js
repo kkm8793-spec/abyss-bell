@@ -29,8 +29,9 @@ const HOUSE = [[1.1, .92, .74], [.74, .88, .98], [1.08, .8, .76], [1.02, 1, .9],
 export const METHODS = {
   /** 야영지의 무한의 탑 입구 */
   towerAt(x, z) {
+    const keep = this.R; let s = this.seed % 97 / 97 + .013; this.R = () => (s = (s * 9301.7 + .317) % 1); // 야영지의 다른 자리들이 흔들리지 않게 난수를 따로 쓴다
     this.props = this.props.filter(p => !(!p.col?.length && p.t !== 'stringLight' && Math.hypot(p.x - x, p.z - z) < 1.9)); const yaw = PI / 4; this.thing('tower', x, z, yaw, { col: 'towerGate', force: true, room: 0 });
-    this.lamp('cold', x + Q * 1.25, 1.5, z + Q * 1.25, { fl: 0, i: .9, c: '#8fb8ff' }); this.decal('ringstone', x, z, 5, { yaw: 0, a: .8 }); this.decal('stain', x + Q, z + Q, 3.4, { a: .7 });
+    this.lamp('cold', x + Q * 1.25, 1.5, z + Q * 1.25, { fl: 0, i: .9, c: '#8fb8ff' }); this.decal('ringstone', x, z, 5, { yaw: 0, a: .8 }); this.decal('stain', x + Q, z + Q, 3.4, { a: .7 }); this.R = keep;
   },
   // ── 공통 ──
   /** 얕은 물. round면 w가 지름 */

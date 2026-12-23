@@ -34,6 +34,7 @@ const NAMES = { chest: '낡은 상자', bigchest: '봉인된 궤짝', urn: '항�
 const EXITN = { camp: '묘지로 가는 북문', grave: '수도원 문', abbey: '납골당 문', crypt: '거꾸로 선 탑으로 내려가는 문', belfry: '빛의 문', ...EXITN2 };
 const NPCN = { nun: '엘리즈 수녀', smith: '대장장이 브람', boy: '눈먼 소년 이안' };
 
+const OLD = new Set(['camp', 'grave', 'abbey', 'crypt', 'belfry']);
 const FLAT = new Set(['candles', 'books', 'plates', 'wrap', 'papers', 'dirtPile', 'shovel', 'skulls', 'bones']);
 class Gen {
   constructor(areaId, seed, theme) {
@@ -330,7 +331,7 @@ class Gen {
   /** 실내: 난간 너머 심연에 부서진 기둥과 아치 */
   abyssal() { const { W, H } = this, far = (x, z, r) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (this.isF(x + i, z + j)) return false; return true; }, got = []; for (let k = 0; k < 900 && got.length < 34; k++) { const x = this.i(1, W - 2), z = this.i(1, H - 2); if (!far(x, z, 1) || far(x, z, 5) || got.some(q => Math.hypot(q[0] - x, q[1] - z) < 3)) continue; got.push([x, z]); if (this.p(.82)) this.put('voidPillar', this.wx(x) + 1, this.wz(z) + 1, this.r(6), { ghost: true, y: -this.r(1.6, 6.5), s: this.r(.7, 1.25) }); else if (far(x, z, 2)) this.put('voidArch', this.wx(x) + 1, this.wz(z) + 1, this.p(.5) ? 0 : H2, { ghost: true, y: -this.r(2.6, 5) }); } }
   /** 영웅(0.4m)만 비집고 들어갈 수 있는 틈을 막는다. 적이 못 닿는 안전지대 방지 */
-  plug() { const n = this.nav, m = new Uint8Array(n.clr.length); let c = 0; for (let t = 0; t < 3; t++) { n.bake(this.start.x, this.start.z); n.flood(this.start.x, this.start.z, .38, m); let k = 0; for (let i = 0; i < m.length; i++) { if (!m[i] || n.main[i]) continue; let ok = false; for (let j = -2; j <= 2 && !ok; j++) for (let q = -2; q <= 2; q++) if (n.main[i + j * n.NW + q] && j * j + q * q < 5) { ok = true; break; } if (ok) continue; n.add(this.ox + (i % n.NW + .5) * NODE, this.oz + (((i / n.NW) | 0) + .5) * NODE, this.ox + (i % n.NW + .5) * NODE, this.oz + (((i / n.NW) | 0) + .5) * NODE, .2, false); k++; } c += k; if (!k) break; } this.plugs = c; }
+  plug() { const n = this.nav, m = new Uint8Array(n.clr.length); let c = 0; for (let t = 0; t < 3; t++) { n.bake(this.start.x, this.start.z); n.flood(this.start.x, this.start.z, OLD.has(this.areaId) ? .38 : .27, m); let k = 0; for (let i = 0; i < m.length; i++) { if (!m[i] || n.main[i]) continue; let ok = false; for (let j = -2; j <= 2 && !ok; j++) for (let q = -2; q <= 2; q++) if (n.main[i + j * n.NW + q] && j * j + q * q < 5) { ok = true; break; } if (ok) continue; n.add(this.ox + (i % n.NW + .5) * NODE, this.oz + (((i / n.NW) | 0) + .5) * NODE, this.ox + (i % n.NW + .5) * NODE, this.oz + (((i / n.NW) | 0) + .5) * NODE, .2, false); k++; } c += k; if (!k) break; } this.plugs = c; }
   // ── 물체·적 배치 ──
   populate() {
     const { def, rooms } = this, start = rooms.find(r => r.role === 'start'), end = rooms.find(r => r.role === 'end'), mains = rooms.filter(r => r.role === 'main'), sides = rooms.filter(r => r.role === 'side');
@@ -436,6 +437,8 @@ class Gen {
     for (const p of this.packs) if (n.blocked(p.x, p.z, 1) || !touch(big, p.x, p.z, .8)) return this.fail('pack'); if (!touch(big, this.exit.x, this.exit.z, .8)) return this.fail('exit'); for (const t of this.things) { if (t.type === 'gate' || t.type === 'bell') continue; if (!touch(n.main, t.x, t.z, t.r + 1.1)) { if (t.type === 'urn') { t.col.forEach(c => n.toggle(c, false)); t.dead = true; this.urnN--; continue; } return this.fail(t.type); } }
     this.things = this.things.filter(t => !t.dead); for (const R of this.rooms) for (const d of R.doors || []) if (!touch(big, d.x, d.z, 1.2)) return this.fail('door'); const u = this.things.filter(t => t.type === 'urn').length, cnt = k => this.things.filter(t => t.type === k).length; if (this.def.packs && (cnt('chest') < 3 || cnt('bigchest') < 1 || cnt('shrine') < 1 || cnt('seal') !== (this.def.seals || 0))) return this.fail('count');
     for (const t of this.things) if (t.type !== 'gate' && t.type !== 'bell' && t.type !== 'exit') { for (const c of t.col) c.on = false; const q = n.gap(t.x, t.z), bad = t.col.length && q < Math.max(.24, t.col[0].r * .6); for (const c of t.col) c.on = true; if (bad) return this.fail('overlap ' + t.type); }
+    // 덩치 큰 적이 길을 따라 정말로 걸어 나오는지(좁은 틈으로 이끌려 서 버리는 드문 지도를 거른다)
+    n.updateFlow(st.x, st.z); for (const p of this.packs) if (p.kind === 'brute' || p.kind === 'boss' || p.kind === 'mid') { const r = p.kind === 'brute' ? .85 : 1, e = { x: p.x, z: p.z }, o = { x: 0, z: 0 }; let k = Math.min(400, n.pathLen(e.x, e.z)) * 7 + 90; while (k-- > 0 && Math.hypot(e.x - st.x, e.z - st.z) > 1.2) { n.flow(e.x, e.z, o, r); n.move(e, o.x * .2, o.z * .2, r); } if (k <= 0) return this.fail('big walk'); }
     return this.areaId === 'camp' || u >= 25 && u <= 40 || this.fail('urn');
   }
   /** 다 지은 뒤에 얹는 눈요기: 그릇·사슬. 부딪히지 않고, 배치에 쓰는 난수도 건드리지 않는다 */

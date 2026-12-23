@@ -207,9 +207,9 @@ export const AFFIXES = {
   fire: { name: '불길', color: '#ff6a1f', desc: '지나간 자리에 불을 남긴다' }, frost: { name: '서리', color: '#7fd4ff', desc: '맞으면 느려진다' }, storm: { name: '뇌전', color: '#c9a0ff', desc: '번개를 튀긴다' },
   swift: { name: '신속', color: '#ffe27a', desc: '빠르다' }, ward: { name: '수호', color: '#9dffb0', desc: '보호막을 두른다' }, vamp: { name: '흡혈', color: '#ff4468', desc: '때리면 회복한다' },
 };
-/** 11레벨까지는 가파르게, 그 뒤로는 장비가 자라는 만큼만 */
-const grow = (a, b) => l => a ** Math.min(l - 1, 10) * b ** Math.max(0, l - 11);
-export const SCALE = { hp: l => 1.75 * grow(1.19, 1.16)(l), dmg: l => 1.6 * grow(1.115, 1.08)(l), xp: grow(1.16, 1.1), need: l => Math.round(85 * grow(1.3, 1.2)(l)) };
+/** 레벨에 따른 배수. 11까지(1장) · 24까지(2·3장) · 그 뒤(악몽·지옥·탑)로 갈수록 완만하다. 장비가 자라는 만큼에 맞췄다 */
+const grow = (a, b, c = b) => l => a ** Math.min(l - 1, 10) * b ** clampL(l - 11, 13) * c ** Math.max(0, l - 24), clampL = (v, m) => Math.max(0, Math.min(m, v));
+export const SCALE = { hp: l => 1.75 * grow(1.19, 1.16, 1.075)(l), dmg: l => 1.6 * grow(1.115, 1.08, 1.025)(l), xp: grow(1.16, 1.1), need: l => Math.round(85 * grow(1.3, 1.2)(l)) };
 /** 난이도(0 보통, 1 악몽, 2 지옥): 적 레벨 +20씩 */
 export const DIFFS = [{ name: '보통', lv: 0, loot: 1 }, { name: '악몽', lv: 20, loot: 1.6 }, { name: '지옥', lv: 40, loot: 2.4 }];
 
@@ -235,7 +235,7 @@ export const CHAPTERS = [null, { name: '제1장', title: '가라앉은 수도원
 // ── 무한의 탑 ──
 /** 층 n: 5층마다 정예, 10층마다 보스, 10층마다 무대가 바뀐다. 죽거나 나가면 끝나고 최고 층이 남는다. 10층 단위로 이어서 시작할 수 있다 */
 export const TOWER = {
-  lv: n => 2 + n * .8, themes: ['belfry', 'bed', 'mirror'], bosses: ['digger', 'prior', 'embalm', 'ringer', 'lamp', 'bather', 'sleep', 'warden', 'echo', 'self'], waves: n => n % 10 === 0 ? 1 : 2 + (n > 12 ? 1 : 0),
+  lv: n => 2 + Math.min(n, 28) * .8 + Math.max(0, n - 28) * 1.6, themes: ['belfry', 'bed', 'mirror'], bosses: ['digger', 'prior', 'embalm', 'ringer', 'lamp', 'bather', 'sleep', 'warden', 'echo', 'self'], waves: n => n % 10 === 0 ? 1 : 2 + (n > 12 ? 1 : 0),
   foes: [['zombie', 'skel', 'hound'], ['skel', 'archer', 'cultist', 'zombie'], ['wraith', 'bloater', 'hound', 'archer'], ['sleeper', 'lampman', 'hound', 'wraith'], ['sleeper', 'cultist', 'bloater', 'skel', 'lampman']],
 };
 /** 탑에서 5층마다 셋 중 하나를 고른다. 이번 도전 동안만. fx는 player/items가 읽는다 */
