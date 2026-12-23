@@ -114,7 +114,7 @@ async function travel(id, seed = (Math.random() * 1e9) | 0) {
 function murmur(t) { if (!t) return; G.ui.whisper?.(t); G.audio.play('whisper', { vol: .8 }); }
 /** 쓰러뜨린 보스의 악마를 삼킬지 태울지 고른다. 고르기 전에 창을 닫아도 다음에 이어진다(P.flags.owe) */
 async function choose(key, x, z) {
-  const h = G.hero, D = DEMONS[h.cls], run = zone; G.mode = 'talk'; G.input.enabled = false; G.audio.play('whisper'); const k = await (G.ui.devour?.({ key, cls: h.cls }) ?? 'burn'); if (zone !== run || moving) return k;
+  const h = G.hero, D = DEMONS[h.cls], run = zone; G.mode = 'talk'; G.input.enabled = false; const k = await (G.ui.devour?.({ key, cls: h.cls }) ?? 'burn'); if (zone !== run || moving) return k;
   const q = h.pacts[key]; q[k] = Math.min(3, q[k] + 1); P.flags.owe = null; h.refresh(); save(); G.mode = 'cut'; h.inv = Math.max(h.inv, 5); await Promise.race([Promise.resolve(G.demon.swallow(x, z, k, { lord: key === 'ringer', color: key === 'ringer' ? '#ff5a2a' : '#c98a5a' })), real(5)]); if (zone !== run || moving) return k;
   G.demon.taint(h.taint); murmur(D[k]); const T = PACTS[key][k]; G.ui.banner(T.name, k === 'eat' ? '악마를 삼켰다' : '악마를 태웠다'); G.ui.refresh(); h.potions = Math.min(h.potionMax, h.potions + (k === 'burn' ? 1 : 0)); G.mode = 'play'; G.input.enabled = true; G.input.queue.length = 0; save(); return k;
 }

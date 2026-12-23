@@ -82,7 +82,7 @@ const mD = {
   extra(R, dt) {
     const s = sway(R, dt, 70, 5.5), k1 = Math.max(-.6, Math.min(.6, R.P[C.k1])); t1.set(0, YOKE.y - 1.16, YOKE.z).applyQuaternion(R.qC).add(R.che); eul(q1, -R.P[C.pi] * .5 - s.z * .4 + k1 * .16, 0, s.x * .4 - R.P[C.ro] * .3 + R.P[C.k2] * .18); q2.copy(R.qC).multiply(q1); R.bq(B.x0, t1, q2, YOKE);
     const h = R.heart ??= { u: .6, th: 9, k: 1, rate: .85, rung: false }; h.u = (h.u + dt * h.rate) % 1; h.th += dt; let sq = 0; if (R.cur && R.cur === h.toll) { sq = ss(.08, .5, R.t) * (R.t < .55); if (R.t >= .55 && !h.rung) { h.th = 0; h.k = 1; } h.rung = R.t >= .55; } else h.rung = false; // 울리기 전엔 숨을 참듯 움츠러들며 달아오른다
-    const big = dudum(h.th) * h.k, b = Math.max(0, dudum(h.u / h.rate) * (1 - sq)) + big * 2.6, g = .72 + b * .95 + sq * 1.5; t2.copy(HEART).sub(YOKE).applyQuaternion(q2).add(t1); R.bq(B.x1, t2, q2, HEART, 1 + b * .042 - sq * .1); if (h.glow) h.glow.set(EMB[0] * g, EMB[1] * g, EMB[2] * g);
+    const big = dudum(h.th) * h.k, b = Math.max(0, dudum(h.u / h.rate) * (1 - sq)) + big * 2.6, g = .72 + b * .95 + sq * 1.5; t2.copy(HEART).sub(YOKE).applyQuaternion(q2).add(t1); R.bq(B.x1, t2, q2, HEART, 1 + b * .055 - sq * .1); if (h.glow) h.glow.set(EMB[0] * g, EMB[1] * g, EMB[2] * g);
   },
 };
 const ringer = {

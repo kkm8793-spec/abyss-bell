@@ -41,14 +41,14 @@ const NP = 42, BODY = ['y', 'z', 'pitch', 'roll', 'cp', 'cw', 'cr', 'np', 'nw', 
 const pose = o => { const p = new Float32Array(NP); BODY.forEach((k, i) => { p[i] = o[k] || 0; }); for (const [j, a] of [[14, o.L], [28, o.R || o.L]]) p.set([...a.w, ...a.e, ...a.f, ...a.n, ...a.c], j); return p; };
 const P = {
   coil: pose({ y: -.5, pitch: .3, cp: .55, np: .4, hp: .45, L: { w: [.5, 1.45, .55], e: [1, -.1, -.5], f: [-.6, .35, .6], n: [-.5, -.3, -.6], c: [1.1, .9] } }),
-  loom: pose({ cp: -.2, np: -.12, hp: -.02, jaw: .62, L: { w: [1.42, 2.62, .34], e: [.6, -1, -.25], f: [.28, .85, .4], n: [-.3, -.35, .9], c: [.2, .55] } }),
-  loom2: pose({ y: .06, cp: -.1, np: -.05, hp: .1, hr: .05, jaw: .8, L: { w: [1.58, 2.46, .42], e: [.4, -1, -.3], f: [.45, .7, .55], n: [-.35, -.45, .8], c: [.05, .75] }, R: { w: [1.5, 2.6, .4], e: [.5, -1, -.3], f: [.35, .8, .5], n: [-.35, -.4, .85], c: [.1, .7] } }),
+  loom: pose({ cp: -.16, cw: .08, np: -.1, hp: -.02, jaw: .62, L: { w: [1.22, 2.36, .62], e: [.8, -1, -.35], f: [.12, .8, .5], n: [-.35, -.4, .85], c: [.25, .6] }, R: { w: [1.34, 2.05, .66], e: [.7, -1, -.4], f: [.2, .62, .75], n: [-.4, -.5, .75], c: [.3, .6] } }),
+  loom2: pose({ y: .06, cp: -.06, cr: .05, np: -.05, hp: .1, hr: .07, jaw: .82, L: { w: [1.4, 2.62, .6], e: [.8, -1, -.35], f: [.3, .72, .6], n: [-.35, -.5, .8], c: [.05, .8] }, R: { w: [1.5, 2.2, .72], e: [.7, -1, -.35], f: [.4, .55, .75], n: [-.4, -.5, .75], c: [.08, .75] } }),
   strike: pose({ y: -.05, z: .1, pitch: .1, cp: .42, np: -.3, hp: -.16, jaw: .85, L: { w: [1.2, 1.42, .92], e: [1, .5, -.3], f: [.05, -.45, .85], n: [-.35, -.85, -.35], c: [.1, .6] } }),
   settle: pose({ cp: .16, np: -.1, hp: .05, jaw: .1, L: { w: [1.2, 1.3, .5], e: [.8, 0, -.7], f: [.1, -.75, .5], n: [-.75, -.2, -.45], c: [.45, .5] } }),
   speak: pose({ cp: .2, cr: -.06, cw: .12, np: .05, hp: .06, hr: .16, nw: -.1, jaw: .14, L: { w: [.98, 1.72, .72], e: [1, -.6, -.2], f: [.0, .55, .75], n: [-.4, .65, -.4], c: [.35, .5] }, R: { w: [1.02, 1.95, .62], e: [1, -.5, -.3], f: [-.3, -.25, .9], n: [-.25, -.95, -.1], c: [.35, .7] } }),
   speak2: pose({ y: .05, cp: .1, cr: .07, cw: -.14, np: .02, hp: .02, hr: -.14, nw: .14, jaw: .3, L: { w: [1.2, 2.15, .6], e: [.8, -.8, -.3], f: [.2, .75, .55], n: [-.45, -.1, .85], c: [.25, .6] }, R: { w: [.95, 1.7, .74], e: [1, -.5, -.2], f: [0, .2, .95], n: [-.5, -.7, .2], c: [.55, .8] } }),
-  reach: pose({ z: .12, pitch: .06, cp: .4, np: .12, hp: .12, jaw: 1.05, L: { w: [.95, 1.75, 1.05], e: [1, .2, -.2], f: [-.35, -.15, .9], n: [-.85, -.2, -.25], c: [.05, .45] } }),
-  gulp: pose({ z: .16, pitch: .1, cp: .5, np: .3, hp: .3, jaw: .0, L: { w: [.52, 1.62, .95], e: [1, .1, -.1], f: [-.7, -.1, .6], n: [-.6, -.2, -.65], c: [.9, 1] } }),
+  reach: pose({ z: .05, pitch: .04, cp: .3, np: -.34, hp: -.22, jaw: 1.1, L: { w: [.95, 1.75, 1.05], e: [1, .2, -.2], f: [-.35, -.15, .9], n: [-.85, -.2, -.25], c: [.05, .45] } }),
+  gulp: pose({ z: .1, pitch: .06, cp: .42, np: -.12, hp: -.1, jaw: .0, L: { w: [.52, 1.62, .95], e: [1, .1, -.1], f: [-.7, -.1, .6], n: [-.6, -.2, -.65], c: [.9, 1] } }),
   sated: pose({ y: .05, cp: -.22, np: -.35, hp: -.32, jaw: .2, L: { w: [1.25, 1.65, .55], e: [.8, -.4, -.6], f: [.35, -.2, .8], n: [-.3, .85, .2], c: [.25, .5] } }),
   scream: pose({ cp: -.3, np: -.3, hp: -.25, jaw: 1, L: { w: [1.3, 2.75, .0], e: [.6, -.5, -.8], f: [.4, .85, .1], n: [-.4, .1, .9], c: [.1, .7] }, R: { w: [1.5, 2.3, .4], e: [.5, -.9, -.4], f: [.6, .5, .5], n: [-.3, -.5, .8], c: [.2, .8] } }),
   scream2: pose({ cp: -.1, cw: .5, cr: .25, np: -.1, hp: -.35, hr: -.3, jaw: 1.1, L: { w: [1.5, 1.95, .5], e: [.5, -.8, -.5], f: [.5, .1, .8], n: [-.3, -.8, .3], c: [.0, .8] }, R: { w: [1.2, 2.8, .1], e: [.6, -.5, -.8], f: [.2, .9, .2], n: [-.4, -.1, .9], c: [.1, .7] } }),
@@ -80,8 +80,8 @@ if(vis<.03)discard;if(uPre>.5){if(vis<.4)discard;gl_FragColor=vec4(0.);return;}
 vec2 u=vec2(vUv.x*.5,vUv.y);vec3 nt,mk;if(vF.y>.5){nt=texture2D(tH,u).rgb;mk=texture2D(tH,u+vec2(.5,0.)).rgb;}else{nt=texture2D(tB,u).rgb;mk=texture2D(tB,u+vec2(.5,0.)).rgb;}
 nt=nt*2.-1.;vec3 N=normalize(vX*nt.x+vY*nt.y+vZ*nt.z),V=normalize(cameraPosition-vW);float ng=1.-clamp(abs(dot(normalize(vG),V)),0.,1.),fr=pow(ng,2.6)+.22*pow(1.-clamp(abs(dot(N,V)),0.,1.),3.);vec3 L=normalize(V*.55+vec3(-.25,1.,.1));float df=max(dot(N,L),0.),sp=pow(max(dot(N,normalize(L+V)),0.),18.),hn=step(.5,vF.x)*step(vF.x,1.5);
 float char_=uBurn>0.?smoothstep(-.6,-.1,b):0.,up=smoothstep(.4,1.7,vR.y),pu=.72+.28*sin(uT*5.5+vR.y*4.);
-vec3 body=(uDeep*(.10+mk.r*(.35+2.1*df*df))+mix(uDeep,uCol,.5)*mk.r*mk.r*(df*df*.20+sp*(.30+.5*hn)))*(1.-.8*char_);
-vec3 em=uCol*fr*(.35+.85*mk.r)*(.5+.9*n2)*1.5*(1.-.6*char_)+mix(uCol,uHot,mk.g*.55)*mk.g*mk.g*uEmb*pu*1.55+mix(uCol,uHot,.7)*mk.b*uEye*4.2+uDeep*n1*n1*.5;
+vec3 body=(uDeep*(.10+mk.r*(.45+2.8*df*df))+mix(uDeep,uCol,.5)*mk.r*mk.r*(df*df*.20+sp*(.30+.5*hn)))*(1.-.8*char_);
+vec3 em=uCol*fr*(.35+.85*mk.r)*(.5+.9*n2)*1.5*(1.-.6*char_)+mix(uCol,uHot,mk.g*.35)*mk.g*mk.g*uEmb*pu*1.15+mix(uCol,uHot,vF.y>.5?.7:.35*mk.b)*mk.b*uEye*(vF.y>.5?4.2:1.5)+uDeep*n1*n1*.5;
 em+=mix(uCol,uHot,.5)*ed*2.4;em+=vec3(1.,.42,.1)*char_*(mk.g*2.+n2*.5);
 float a=min(1.,uA*vis*mix(.45,1.,up)*(.95+.15*fr));gl_FragColor=vec4(body*a+em*vis*mix(.35,1.,up)*(.35+.65*uA),a);}`;
 const BLEND = { transparent: true, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor, toneMapped: false };
@@ -101,6 +101,8 @@ async function skin(k) {
   g.setAttribute('position', new T.BufferAttribute(cat(Float32Array, a.pos, h.pos), 3)); g.setAttribute('normal', new T.BufferAttribute(cat(Int8Array, a.nor, h.nor), 4, true)); g.setAttribute('uv', new T.BufferAttribute(cat(Uint16Array, a.uv, h.uv), 2, true)); g.setAttribute('aB', new T.BufferAttribute(b, 4)); g.setIndex(new T.BufferAttribute(ix, 1)); g.boundingSphere = new T.Sphere(new T.Vector3(), 1e4);
   const s = { k, geo: g, tb: a.tex, th: h.tex, crown: crownOf(h) }; skins.set(k, s); return s;
 }
+/** 머리는 셋까지만 들고 있는다(지금 쓰는 것은 남긴다) */
+function trim(used) { for (const k of [...skins.keys()]) { if (skins.size <= 3) return; if (!used(k)) dropSkin(k); } }
 function dropSkin(k) { const s = skins.get(k); if (!s) return; s.geo.dispose(); s.crown.dispose(); s.th.dispose(); skins.delete(k); raws.delete(k); }
 
 // ── 타락: 눈빛, 머리에 돋는 뿔(그 악마의 것), 어깨의 연기 날개를 한 메시로 ── aK: 0 눈 1 뿔 2 날개, 진행 0..1, 좌우
@@ -111,7 +113,7 @@ function crownOf(h) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('aK', new T.Float32BufferAttribute(k, 3)); g.setIndex(ix); g.boundingSphere = new T.Sphere(new T.Vector3(), 1e4); return g;
 }
 const TVS = `attribute vec3 aK;uniform mat4 uH,uC;uniform vec3 uEyeP;uniform vec4 uL;uniform float uT,uHk;varying vec3 vN,vV,vP,vK;varying vec2 vQ;
-void main(){vK=aK;vQ=normal.xy;vec3 p;if(aK.x<.5){vec4 c=uH*vec4(uEyeP*vec3(aK.z,1.,1.),1.);vec4 mv=viewMatrix*c;mv.xy+=normal.xy*vec2(.075,.036)*(1.+.25*sin(uT*7.+aK.z))*step(.01,uL.x);mv.z+=.05;vP=c.xyz;vN=vec3(0.,0.,1.);vV=-mv.xyz;gl_Position=projectionMatrix*mv;return;}
+void main(){vK=aK;vQ=normal.xy;vec3 p;if(aK.x<.5){vec4 c=uH*vec4(uEyeP*vec3(aK.z,1.,1.),1.);vec4 mv=viewMatrix*c;mv.xy+=normal.xy*vec2(.044,.025)*(1.+.25*sin(uT*7.+aK.z))*step(.01,uL.x);mv.z+=.05;vP=c.xyz;vN=vec3(0.,0.,1.);vV=-mv.xyz;gl_Position=projectionMatrix*mv;return;}
 mat4 m=aK.x<1.5?uH:uC;p=position;if(aK.x<1.5){p*=uHk;p.y+=.02;}else{float s=sin(uT*1.7+aK.y*2.2+normal.y*.5);p.x*=1.+.07*s;p.z-=.10*s*aK.y;p.y+=.06*aK.y*sin(uT*1.7+.8);p*=step(.01,uL.w);}
 vec4 w=m*vec4(p,1.);vP=position;vN=mat3(m)*normal;vV=cameraPosition-w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
 const TFS = `uniform sampler2D uNoise;uniform vec3 uCol,uHot,uDeep;uniform vec4 uL;uniform float uT,uK2;varying vec3 vN,vV,vP,vK;varying vec2 vQ;
@@ -123,10 +125,10 @@ const CVS = `#include <common>\n#include <skinning_pars_vertex>\nvarying vec3 vP
 const CFS = `uniform sampler2D uNoise;uniform vec3 uCol,uHot;uniform vec4 uL;uniform float uT,uK2,uRef;varying vec3 vP,vN,vV;
 float cr(vec2 p){vec2 w=vec2(texture2D(uNoise,p*.37).a,texture2D(uNoise,p*.41+.3).a)-.5;float c=texture2D(uNoise,p+w*.16).b;return smoothstep(.115,.012,c);}
 void main(){vec3 p=vP/uRef;float ax=abs(p.x);if(ax>.62)discard;float arm=smoothstep(.09,.2,ax)*smoothstep(.3,.62,p.y),chest=smoothstep(.02,.1,uL.z)*smoothstep(.52,.72,p.y),m=max(arm,chest*.9)*smoothstep(1.02,.9,p.y);if(m<.02)discard;
-float a=texture2D(uNoise,p.xy*.8+p.z*.6).r,c=cr(vec2(p.x+p.z*.8,p.y)*1.25)*smoothstep(.34,.6,a*.8+m*.3),pu=.6+.4*sin(uT*3.2-p.y*9.+a*4.);float f=.35+.65*max(dot(normalize(vN),normalize(vV)),0.);gl_FragColor=vec4(mix(uCol,uHot,c*c*.6)*c*m*pu*f*uL.y*uK2*2.4+uCol*m*.05*uL.y*uK2*pu,0.);}`;
+float a=texture2D(uNoise,p.xy*.8+p.z*.6).r,c=cr(vec2(p.x+p.z*.8,p.y)*1.25)*smoothstep(.34,.6,a*.8+m*.3),pu=.6+.4*sin(uT*3.2-p.y*9.+a*4.);float f=.35+.65*max(dot(normalize(vN),normalize(vV)),0.);gl_FragColor=vec4(mix(uCol,uHot,c*c*.35)*c*m*pu*f*uL.y*uK2*1.9+uCol*m*.05*uL.y*uK2*pu,0.);}`;
 
 // ───────────────────────── 형상 하나 ─────────────────────────
-const S = {}, v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), tc = new T.Color();
+const S = {}, v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3();
 const EMIT = [[CHEST, .3, 2.05, -.1], [CHEST, -.3, 2.05, -.1], [UA, .6, 2.1, 0], [UA + 1, -.6, 2.1, 0], [FA, 1.1, 1.4, -.1], [FA + 1, -1.1, 1.4, -.1], [ROOT, .15, 1, 0], [ROOT, -.15, .9, 0], [ROOT, 0, .7, .1], [HEAD, .1, 2.7, .1], [HEAD, -.1, 2.7, .1], [HD, 1.45, .7, .2], [HD + 1, -1.45, .7, .2]];
 class Actor {
   constructor() {
@@ -153,7 +155,7 @@ class Actor {
   }
   solve(p) {
     const M = this.M, s = this.scale * this.e[2] * this.fit; rot(mA, 0, 0, 0, p[2] - this.tilt, 0, p[3], s); rot(mB, 0, 0, 0, 0, this.yaw, 0, 1); mul(mC, 0, mB, 0, mA, 0); mC[12] = this.x; mC[13] = this.y + (this.e[3] + this.lift) * this.scale; mC[14] = this.z; mA.fill(0); mA[0] = mA[5] = mA[10] = mA[15] = 1; mA[13] = p[0]; mA[14] = p[1]; mul(M, 0, mC, 0, mA, 0);
-    rot(mA, 0, 1.22, -.03, p[4], p[5], p[6]); mul(M, 16, M, 0, mA, 0); rot(mA, 0, 2.12, -.03, p[7], p[8], 0); mul(M, 32, M, 16, mA, 0); rot(mA, 0, 2.4, .1, p[9], p[10], p[11]); mul(M, 48, M, 32, mA, 0); rot(mA, 0, 2.47, .24, Math.max(0, p[12]), 0, 0); mul(M, 64, M, 48, mA, 0);
+    rot(mA, 0, 1.22, -.03, p[4], p[5], p[6]); mul(M, 16, M, 0, mA, 0); rot(mA, 0, 2.12, -.03, p[7], p[8], 0); mul(M, 32, M, 16, mA, 0); rot(mA, 0, 2.4, .1, p[9], p[10], p[11], 1.2); mul(M, 48, M, 32, mA, 0); rot(mA, 0, 2.47, .24, Math.max(0, p[12]), 0, 0); mul(M, 64, M, 48, mA, 0);
     const lan = this.k === 'lancer', cy = HC[1] + (lan ? .6 : .1), cz = HC[2] - (lan ? .12 : .2); rot(mA, 0, cy, cz, 0, 0, this.u.uT.value * (lan ? .5 : .22), lan ? 1 + .05 * Math.sin(this.u.uT.value * 6) : 1); mul(M, XB * 16, M, 48, mA, 0);
     for (let i = 0; i < 2; i++) this.arm(p, 14 + i * 14, i);
   }
@@ -162,19 +164,20 @@ class Actor {
     let dx = p[a] - SH[0], dy = p[a + 1] - SH[1], dz = p[a + 2] - SH[2], d = Math.hypot(dx, dy, dz) || 1; const D = clamp(d, .25, LA + LB - .01); dx /= d; dy /= d; dz /= d; let ex = p[a + 3], ey = p[a + 4], ez = p[a + 5]; const q = ex * dx + ey * dy + ez * dz; ex -= dx * q; ey -= dy * q; ez -= dz * q; const l = Math.hypot(ex, ey, ez) || 1; ex /= l; ey /= l; ez /= l;
     const c = (LA * LA + D * D - LB * LB) / (2 * D), h = Math.sqrt(Math.max(1e-4, LA * LA - c * c)), Ex = SH[0] + dx * c + ex * h, Ey = SH[1] + dy * c + ey * h, Ez = SH[2] + dz * c + ez * h, Wx = SH[0] + dx * D, Wy = SH[1] + dy * D, Wz = SH[2] + dz * D;
     frame(mA, SH[0], SH[1], SH[2], Ex - SH[0], Ey - SH[1], Ez - SH[2], ex, ey, ez); mul(mB, 0, mA, 0, IU, 0); this.put(UA + i, i); frame(mA, Ex, Ey, Ez, Wx - Ex, Wy - Ey, Wz - Ez, ex, ey, ez); mul(mB, 0, mA, 0, IF, 0); this.put(FA + i, i);
-    frame(mD, Wx, Wy, Wz, p[a + 6], p[a + 7], p[a + 8], -p[a + 9], -p[a + 10], -p[a + 11], true); mul(mB, 0, mD, 0, IH, 0); this.put(HD + i, i); rot(mA, 0, .15, 0, 0, 0, p[a + 12]); mul(mE, 0, mD, 0, mA, 0); mul(mB, 0, mE, 0, IH, 0); this.put(FI + i, i); rot(mA, .04, .31, 0, 0, 0, p[a + 13]); mul(mC, 0, mE, 0, mA, 0); mul(mB, 0, mC, 0, IH, 0); this.put(FT + i, i); rot(mA, 0, .04, -.08, p[a + 12] * -.25, 0, p[a + 12] * .5 + .1); mul(mC, 0, mD, 0, mA, 0); mul(mB, 0, mC, 0, IH, 0); this.put(TH + i, i);
+    frame(mD, Wx, Wy, Wz, p[a + 6], p[a + 7], p[a + 8], -p[a + 9], -p[a + 10], -p[a + 11], true); mul(mB, 0, mD, 0, IH, 0); this.put(HD + i, i); rot(mA, 0, .195, 0, 0, 0, p[a + 12]); mul(mE, 0, mD, 0, mA, 0); mul(mB, 0, mE, 0, IH, 0); this.put(FI + i, i); rot(mA, .052, .403, 0, 0, 0, p[a + 13]); mul(mC, 0, mE, 0, mA, 0); mul(mB, 0, mC, 0, IH, 0); this.put(FT + i, i); rot(mA, 0, .052, -.104, p[a + 12] * -.25, 0, p[a + 12] * .5 + .1); mul(mC, 0, mD, 0, mA, 0); mul(mB, 0, mC, 0, IH, 0); this.put(TH + i, i);
   }
   put(b, i) { if (i) { mB[1] = -mB[1]; mB[2] = -mB[2]; mB[4] = -mB[4]; mB[8] = -mB[8]; mB[12] = -mB[12]; } mul(this.M, b * 16, this.M, 16, mB, 0); }
   /** 뼈 b에 붙은 점(모델 좌표)의 월드 자리 */
   at(o, b, x, y, z) { const M = this.M, i = b * 16; o.x = M[i] * x + M[i + 4] * y + M[i + 8] * z + M[i + 12]; o.y = M[i + 1] * x + M[i + 5] * y + M[i + 9] * z + M[i + 13]; o.z = M[i + 2] * x + M[i + 6] * y + M[i + 10] * z + M[i + 14]; return o; }
   smoke(dt) {
-    if (!G.fx) return; this.acc += dt * (this.mode === 'speak' ? 12 : 34) * this.e[0]; let n = 0; const c = this.u.uCol.value; while (this.acc > 1 && n++ < 5) { this.acc -= 1; const e = EMIT[(R() * EMIT.length) | 0]; this.at(v1, e[0], e[1] + rr(-.12, .12), e[2] + rr(-.15, .15), e[3] + rr(-.1, .1)); if (this.u.uSuck.value.w > .02) { v2.set(this.u.uSuck.value.x, this.u.uSuck.value.y, this.u.uSuck.value.z); v1.lerp(v2, R() * this.u.uSuck.value.w); }
-      S.x = v1.x; S.y = v1.y; S.z = v1.z; S.vx = rr(-.25, .25); S.vz = rr(-.25, .25); S.floor = undefined; if (R() < .55) { S.sprite = 'smoke'; S.color = SMOKE; S.vy = rr(.3, .9); S.life = rr(.5, 1); S.size = .3 * this.scale; S.size1 = .85 * this.scale; S.intensity = .55 * this.e[1]; S.add = 0; S.grav = 0; S.drag = 1; S.spin = rr(-1, 1); S.stretch = 0; } else { S.sprite = 'glow'; S.color = this.hex; S.vy = rr(.6, 1.9); S.life = rr(.45, .95); S.size = rr(.035, .075); S.size1 = 0; S.intensity = 4.5; S.add = 1; S.grav = 0; S.drag = .6; S.spin = 0; S.stretch = 0; } G.fx.spawn(S); }
-    if (n >= 5) this.acc = 0; void c;
+    if (!G.fx) return; this.acc += dt * (this.mode === 'speak' ? 12 : 34) * this.e[0]; let n = 0; while (this.acc > 1 && n++ < 5) { this.acc -= 1; const e = EMIT[(R() * EMIT.length) | 0]; this.at(v1, e[0], e[1] + rr(-.12, .12), e[2] + rr(-.15, .15), e[3] + rr(-.1, .1)); if (this.u.uSuck.value.w > .02) { v2.set(this.u.uSuck.value.x, this.u.uSuck.value.y, this.u.uSuck.value.z); v1.lerp(v2, R() * this.u.uSuck.value.w); }
+      S.x = v1.x; S.y = v1.y; S.z = v1.z; S.vx = rr(-.25, .25); S.vz = rr(-.25, .25); S.floor = undefined; if (R() < .55) { S.sprite = 'smoke'; S.color = LOOK[this.k].deep; S.vy = rr(.3, .9); S.life = rr(.5, 1); S.size = .3 * this.scale; S.size1 = .85 * this.scale; S.intensity = 1.1 * this.e[1]; S.add = .85; S.grav = 0; S.drag = 1; S.spin = rr(-1, 1); S.stretch = 0; } else { S.sprite = 'glow'; S.color = this.hex; S.vy = rr(.6, 1.9); S.life = rr(.45, .95); S.size = rr(.035, .075); S.size1 = 0; S.intensity = 4.5; S.add = 1; S.grav = 0; S.drag = .6; S.spin = 0; S.stretch = 0; } G.fx.spawn(S); }
+    if (n >= 5) this.acc = 0;
   }
   setHex(h) { this.hex = h; }
 }
-const SMOKE = '#17120f';
+/** 뿔·귀까지의 키(머리 1.2배 포함). 선택 화면 구도를 맞출 때 쓴다 */
+const TALL = { knight: 3.4, mage: 3.75, rogue: 3.6, gunner: 3.35, witch: 3.8, lancer: 3.85 };
 
 // ───────────────────────── 본체 ─────────────────────────
 export function createDemon() {
@@ -186,18 +189,19 @@ export function createDemon() {
   // ── 미리 읽기 ──
   /** 고른 직업의 악마를 읽어 둔다. lord: 보스의 악마(swallow에 쓴다)도. 나머지는 내려놓는다 */
   async function preload(cls, { lord = false, keep = [] } = {}) {
-    const want = [LOOK[cls] ? cls : null, lord ? 'lord' : null, ...keep].filter(Boolean); try { const S_ = await Promise.all(want.map(skin)); for (const k of [...skins.keys()]) if (!want.includes(k) && mine?.k !== k && prey?.k !== k && ta.k !== k) dropSkin(k); else if (!want.includes(k) && !(mine?.on && mine.k === k) && !(prey?.on && prey.k === k) && !(ta.on && ta.k === k)) { if (mine?.k === k) mine.k = null; if (prey?.k === k) prey.k = null; dropSkin(k); }
-      warm(S_); return true; } catch (e) { console.warn('악마 모델 없음:', String(e).slice(0, 80)); return false; }
+    const want = [LOOK[cls] ? cls : null, lord ? 'lord' : null, ...keep].filter(Boolean); try { const list = await Promise.all(want.map(skin)); for (const a of [mine, prey]) if (a && !a.on) a.k = null; if (!ta.on) ta.k = null; for (const k of [...skins.keys()]) if (!want.includes(k) && !used(k)) dropSkin(k);
+      warm(list); return true; } catch (e) { console.warn('악마 모델 없음:', String(e).slice(0, 80)); return false; }
   }
+  const used = k => k === 'lord' && !!sw || mine?.k === k || prey?.k === k || ta.k === k || k === G.hero?.cls;
   /** 첫 등장 때 멈칫하지 않게 셰이더와 텍스처를 미리 올린다 */
-  function warm(list) { const g = G.gfx, r = g?.renderer; if (!r || g.lost) return; try { for (const s of list) { r.initTexture(s.tb); r.initTexture(s.th); } if (warm.done) return; const a = actor(0); a.wear(list[0]); const t = r.getRenderTarget(); r.setRenderTarget(g.rt); G.scene.add(a.pre, a.mesh); a.pre.visible = a.mesh.visible = true; r.compile(a.pre, G.camera, G.scene); r.compile(a.mesh, G.camera, G.scene); a.pre.visible = a.mesh.visible = a.on; r.setRenderTarget(t); warm.done = true; } catch { /* 처음 그릴 때 컴파일된다 */ } }
+  function warm(list) { const g = G.gfx, r = g?.renderer; if (!r || g.lost) return; try { for (const s of list) { r.initTexture(s.tb); r.initTexture(s.th); } if (warm.done || mine?.on) return; const a = actor(0); a.wear(list[0]); const t = r.getRenderTarget(); r.setRenderTarget(g.rt); G.scene.add(a.pre, a.mesh); a.pre.visible = a.mesh.visible = true; r.compile(a.pre, G.camera, G.scene); r.compile(a.mesh, G.camera, G.scene); a.pre.visible = a.mesh.visible = a.on; r.setRenderTarget(t); warm.done = true; } catch { /* 처음 그릴 때 컴파일된다 */ } }
 
   // ── 솟아오르기 ──
   /** 영웅 뒤에서 악마가 솟는다. opt: host{cls,rig,x,y,z,yaw}(없으면 G.hero), scale, color, quiet(소리 없이), hold(clear까지 머문다) */
   function rise(mode = 'level', opt = {}) {
     const h = opt.host || G.hero, my = ++req; if (mine?.on && mine.host !== h) mine.stop(); if (!okHost(h) || h.dead || !G.scene || !G.camera) return false; if (sw && mode !== 'devour') return false; const s = skins.get(h.cls), t0 = performance.now();
-    if (!s) { skin(h.cls).then(() => { if (my === req && !gone(h) && performance.now() - t0 < (opt.host ? 9000 : 350)) rise(mode, opt); }).catch(() => {}); if (!opt.host) flare(mode, h, opt); return true; }
-    const m = mode === 'speak' && opt.host ? 'show' : MODES[mode] ? mode : 'level', a = actor(0), col = opt.color || colorOf(h.cls); a.setHex(col); a.start(m, s, col, opt.scale || 1); a.host = h; a.hold = !!opt.hold; follow(a); flare(m, h, opt); return true;
+    if (!s) { skin(h.cls).then(() => { trim(k => k === h.cls || used(k)); if (my === req && !gone(h) && performance.now() - t0 < (opt.host ? 9000 : 350)) rise(mode, opt); }).catch(() => {}); if (!opt.host) flare(mode, h, opt); return true; }
+    const m = mode === 'speak' && opt.host ? 'show' : MODES[mode] ? mode : 'level', a = actor(0), col = opt.color || colorOf(h.cls); a.setHex(col); a.start(m, s, col, opt.scale || 1); a.host = h; a.own = !opt.host; a.hold = !!opt.hold; follow(a); flare(m, h, opt); return true;
   }
   /** 바닥과 빛, 소리 */
   function flare(m, h, opt) {
@@ -207,7 +211,7 @@ export function createDemon() {
   }
   function follow(a) {
     const h = a.host, q = a.seq; if (!h) return; a.stand(h.x, h.y || 0, h.z, h.yaw || 0, q.back, a.mode === 'show' ? .25 : .55);
-    if (a.mode === 'show') { const c = G.camera, H = Math.tan(c.fov * Math.PI / 360), pit = Math.asin(clamp(-c.matrixWorld.elements[9], -1, 1)), top = c.position.y + a.far * Math.tan(pit + Math.atan(H)), w = H * c.aspect * a.far, room = top - heroTop(h); a.fit = clamp(Math.min((top - (h.y || 0) + .25) / 3.35, w / 1.45), .5, 1.05); a.lift = Math.min(.6, top + .2 - (h.y || 0) - 3.35 * a.fit); const sd = .62 * a.fit * clamp(1.35 - room, 0, 1), ca = Math.atan2(c.position.x - h.x, c.position.z - h.z); a.x += Math.cos(ca) * sd; a.z -= Math.sin(ca) * sd; } else if (a.mode === 'speak') a.lift = .35;
+    if (a.mode === 'show') { const c = G.camera, H = Math.tan(c.fov * Math.PI / 360), pit = Math.asin(clamp(-c.matrixWorld.elements[9], -1, 1)), top = c.position.y + a.far * Math.tan(pit + Math.atan(H)), w = H * c.aspect * a.far, room = top - heroTop(h), tall = TALL[h.cls] || 3.5; a.fit = clamp(Math.min((top - (h.y || 0) + .42) / tall, w / 1.45), .5, 1.05); a.lift = Math.min(.6, top - .06 - (h.y || 0) - tall * a.fit); const sd = .62 * a.fit * clamp(1.35 - room, 0, 1), ca = Math.atan2(c.position.x - h.x, c.position.z - h.z); a.x += Math.cos(ca) * sd; a.z -= Math.sin(ca) * sd; } else if (a.mode === 'speak') a.lift = .35;
   }
 
   // ── 삼키기 / 태우기 ──
@@ -216,25 +220,25 @@ export function createDemon() {
     if (sw) sw.end(); const h = opt.host || G.hero; if (!okHost(h) || !G.scene) return; let load = false; await Promise.race([Promise.all([skin('lord'), skin(h.cls)]).then(() => { load = true; }, () => {}), new Promise(r => setTimeout(r, 4000))]); if (!load || h.dead && h === G.hero) return; if (sw) sw.end();
     return new Promise(ok => {
       const lord = !!opt.lord, eat = kind !== 'burn', a = actor(1), c = opt.color || (lord ? colorOf('lord') : '#9ed06a'), k = lord ? 1.22 : .95; mine?.stop(); req++; a.setHex(c); a.start(eat ? 'tear' : 'nail', skins.get('lord'), c, k); a.host = h;
-      sw = { t: 0, x, z, y: opt.y || 0, h, eat, lord, c, hc: colorOf(h.cls), dur: eat ? 3.35 : 3.15, st: 0, zap: 0, id: 0, end() { if (!sw) return; clearInterval(this.id); sw = null; prey?.stop(); ok(); } };
+      sw = { t: 0, x, z, y: opt.y || 0, h, eat, lord, c, own: !opt.host, hc: colorOf(h.cls), dur: eat ? 3.35 : 3.15, st: 0, zap: 0, id: 0, end() { if (!sw) return; clearInterval(this.id); sw = null; prey?.stop(); ok(); } };
       const me = sw; lastT = performance.now(); me.id = setInterval(() => { if (performance.now() - lastT > 5000) me.end(); }, 1000); /* 게임이 멈춰도 약속은 풀린다 */
       const f = fx(); snd(eat ? 'devour' : 'ashburn', { x, z }); if (f) { f.decal('crack', x, z, { size: 2.6 * k, color: c, life: 3 }); f.decal('ring', x, z, { size: 5 * k, color: c, life: .7 }); f.shock(x, 1, z, { radius: 7, strength: .9, life: .6 }); f.burst('slam', x, .1, z, { scale: .8 }); f.light(x, 2, z, { color: c, intensity: 50, dist: 10, life: 1.6 }); } G.shake?.(.8);
     });
   }
   const chest = (o, h) => { o.set(h.x, (h.y || 0) + (h.rig?.height || 1.8) * .68, h.z); return o; };
   function swStep(dt) {
-    const s = sw, h = s.h, a = prey, f = fx(); s.t += dt; const t = s.t; if (h.dead && h === G.hero || gone(h)) { s.end(); mine?.stop(); return; } const u = a.u, dx = h.x - s.x, dz = h.z - s.z, D = Math.hypot(dx, dz) || 1, face = Math.atan2(dx, dz);
+    const s = sw, h = s.h, a = prey, f = fx(); s.t += dt; const t = s.t; if (gone(h) || s.own && h !== G.hero) { s.end(); mine?.stop(); return; } const u = a.u, dx = h.x - s.x, dz = h.z - s.z, D = Math.hypot(dx, dz) || 1, face = Math.atan2(dx, dz);
     if (s.eat) {
-      const drag = smooth(.95, 2.2, t), near = Math.max(0, 1 - 1.25 / D), k = drag * near; a.stand(s.x + dx * k, s.y, s.z + dz * k, face, 0, .8); chest(v3, h); const w = smooth(.75, 2.36, t); u.uSuck.value.set(v3.x, v3.y, v3.z, D > 4 ? w * w * 1.1 : w * w); a.wob = .02 + .05 * smooth(.6, 1.6, t); a.step(dt);
+      const drag = smooth(.95, 2.2, t), near = Math.max(0, 1 - 1.25 / D), k = drag * near; a.stand(s.x + dx * k, s.y, s.z + dz * k, face, 0, .8); chest(v3, h); if (mine?.on) { mine.at(v2, HEAD, MOUTH[0], MOUTH[1], MOUTH[2]); v3.lerp(v2, smooth(1.5, 1.95, t) * .9); } const w = smooth(.75, 2.36, t); u.uSuck.value.set(v3.x, v3.y, v3.z, D > 4 ? w * w * 1.1 : w * w); a.wob = .02 + .05 * smooth(.6, 1.6, t); a.step(dt);
       // 가슴에서 뻗은 사슬 같은 번개가 악마를 끌어당긴다
       s.zap -= dt; if (f && t > .55 && t < 2.35 && s.zap <= 0) { s.zap = .085; const e = EMIT[(R() * EMIT.length) | 0]; a.at(v1, e[0], e[1], e[2], e[3]); v1.lerp(v3, w * .8); if (R() < .72) f.lightning(v3, v1, { color: s.hc, width: .10, life: .16, jag: .35, branches: 0, intensity: 2.6 }); for (let i = 0; i < 3; i++) { const q = R(); S.sprite = 'streak'; S.x = v1.x + rr(-.4, .4); S.y = v1.y + rr(-.4, .4); S.z = v1.z + rr(-.4, .4); const L = rr(.22, .4); S.vx = (v3.x - S.x) / L; S.vy = (v3.y - S.y) / L; S.vz = (v3.z - S.z) / L; S.life = L; S.size = .07; S.size1 = .03; S.color = q < .6 ? s.c : s.hc; S.intensity = 4; S.grav = S.drag = 0; S.stretch = 2.4; S.add = 1; S.spin = 0; S.floor = undefined; f.spawn(S); } }
-      if (s.st < 1 && t > 1.28) { s.st = 1; const m = actor(0), sk = skins.get(h.cls); if (sk) { m.setHex(s.hc); m.start('devour', sk, s.hc, 1.08); m.host = h; follow(m); snd('demonRise', { vol: .8 }); f?.decal('crack', h.x, h.z, { size: 2.2, color: s.hc, life: 2.4 }); f?.light(h.x, 2.4, h.z, { color: s.hc, intensity: 40, dist: 9, life: 1.2 }); } }
-      if (s.st < 2 && t > 2.36) { s.st = 2; a.stop(); G.shake?.(1.1); if (mine?.on) mine.boost = 1.35; if (f) { f.shock(v3.x, v3.y, v3.z, { radius: 6, strength: 1.1, life: .5 }); f.burst('supernova', v3.x, v3.y, v3.z, { color: s.hc, scale: .32 }); f.decal('ring', h.x, h.z, { size: 5.5, color: s.hc, life: .6 }); f.light(v3.x, v3.y + .6, v3.z, { color: s.hc, intensity: 70, dist: 11, life: .8 }); f.burst('souls', v3.x, v3.y, v3.z, { color: s.c }); } }
+      if (s.st < 1 && t > 1.28) { s.st = 1; const m = actor(0), sk = skins.get(h.cls); if (sk) { m.setHex(s.hc); m.start('devour', sk, s.hc, 1.08); m.host = h; m.own = s.own; follow(m); snd('demonRise', { vol: .8 }); f?.decal('crack', h.x, h.z, { size: 2.2, color: s.hc, life: 2.4 }); f?.light(h.x, 2.4, h.z, { color: s.hc, intensity: 40, dist: 9, life: 1.2 }); } }
+      if (s.st < 2 && t > 2.36) { s.st = 2; a.stop(); G.shake?.(1.1); if (mine?.on) mine.boost = 1.35; if (f) { f.shock(v3.x, v3.y, v3.z, { radius: 6, strength: 1.1, life: .5 }); S.sprite = 'flare'; S.x = v3.x; S.y = v3.y; S.z = v3.z; S.vx = S.vy = S.vz = 0; S.life = .34; S.size = 2.6; S.size1 = .5; S.color = s.hc; S.intensity = 3; S.grav = S.drag = S.stretch = S.spin = 0; S.add = 1; S.floor = undefined; f.spawn(S); S.sprite = 'ring'; S.size = .4; S.size1 = 3.4; S.life = .4; S.intensity = 1.6; f.spawn(S); f.burst('embers', v3.x, v3.y, v3.z, { color: s.hc }); f.decal('ring', h.x, h.z, { size: 5.5, color: s.hc, life: .6 }); f.light(v3.x, v3.y + .6, v3.z, { color: s.hc, intensity: 42, dist: 10, life: .8 }); f.burst('souls', v3.x, v3.y, v3.z, { color: s.c }); } }
     } else {
       a.stand(s.x, s.y, s.z, face, 0, .4); a.wob = .015 + .05 * smooth(.8, 1.4, t); a.step(dt); const b = smooth(1.15, 2.85, t); u.uBurn.value = b * 1.02;
-      if (s.st < 1 && t > .84) { s.st = 1; G.shake?.(.9); if (f) { const L = '#ffe3a0'; for (let i = 0; i < 5; i++) { const n = NAIL[i]; a.at(v1, n[0], n[1], n[2], n[3]); v2.set(v1.x + rr(-.5, .5) - .6, v1.y + 7, v1.z + rr(-.5, .5) - .6); f.lightning(v2, v1, { color: L, width: i ? .16 : .3, life: 1.5 + i * .06, jag: 0, branches: 0, intensity: 3.4, delay: i * .045 }); f.spawn({ sprite: 'flare', x: v1.x, y: v1.y, z: v1.z, size: 1.3, size1: .5, life: .5, color: L, intensity: 4, delay: i * .045 }); } f.beam(s.x, s.z, { color: L, height: 9, width: 1.5 * a.scale, life: 2.2 }); f.burst('holy', s.x, 1.4, s.z, { color: L }); f.decal('rune', s.x, s.z, { size: 2.6 * a.scale, color: L, life: 2.2, intensity: 1.6 }); f.shock(s.x, 1.6, s.z, { radius: 7, strength: 1, life: .5 }); f.light(s.x, 3, s.z, { color: L, intensity: 60, dist: 12, life: 2.4 }); } }
+      if (s.st < 1 && t > .84) { s.st = 1; G.shake?.(.9); if (f) { const L = '#ffe3a0'; for (let i = 0; i < 5; i++) { const n = NAIL[i]; a.at(v1, n[0], n[1], n[2], n[3]); v2.set(v1.x + rr(-.5, .5) - .6, v1.y + 7, v1.z + rr(-.5, .5) - .6); f.lightning(v2, v1, { color: L, width: i ? .10 : .17, life: 1.5 + i * .06, jag: 0, branches: 0, intensity: 2.2, delay: i * .045 }); f.spawn({ sprite: 'flare', x: v1.x, y: v1.y, z: v1.z, size: .9, size1: .4, life: .5, color: L, intensity: 2.6, delay: i * .045 }); } f.beam(s.x, s.z, { color: L, height: 9, width: .8 * a.scale, life: 2 }); f.burst('holy', s.x, .3, s.z, { color: L, scale: .7 }); f.decal('rune', s.x, s.z, { size: 2.4 * a.scale, color: L, life: 2.2, intensity: .8 }); f.shock(s.x, 1.6, s.z, { radius: 7, strength: 1, life: .5 }); f.light(s.x, 3, s.z, { color: L, intensity: 22, dist: 10, life: 2.4 }); } }
       s.zap -= dt; if (f && t > 1.1 && t < 2.95 && s.zap <= 0) { s.zap = .022; for (let i = 0; i < 2; i++) { const e = EMIT[(R() * EMIT.length) | 0], y = b * 3 + rr(-.5, .4); a.at(v1, e[0], e[1] + rr(-.2, .2), clamp(y, .3, 2.9), e[3]); S.x = v1.x; S.y = v1.y; S.z = v1.z; S.vx = rr(-.5, .5); S.vz = rr(-.5, .5); S.floor = undefined; S.stretch = 0; if (R() < .5) { S.sprite = 'smoke'; S.color = '#4a4642'; S.vy = rr(.7, 1.8); S.life = rr(.8, 1.6); S.size = .16; S.size1 = .7; S.intensity = .8; S.add = 0; S.grav = 0; S.drag = .7; S.spin = 1; } else { S.sprite = R() < .5 ? 'flame' : 'glow'; S.color = '#ff8a3a'; S.vy = rr(1, 2.8); S.life = rr(.35, .9); S.size = S.sprite === 'flame' ? .34 : .06; S.size1 = 0; S.intensity = S.sprite === 'flame' ? 1.4 : 5; S.add = 1; S.grav = 0; S.drag = .4; S.spin = 0; } f.spawn(S); } }
-      if (s.st < 2 && t > 2.82) { s.st = 2; a.stop(); if (f) { f.decal('scorch', s.x, s.z, { size: 2.4, life: 9 }); for (let i = 0; i < 34; i++) { S.sprite = i % 3 ? 'feather' : 'glow'; S.x = s.x + rr(-1, 1); S.y = rr(1.2, 3.4); S.z = s.z + rr(-1, 1); S.vx = rr(-.5, .5); S.vy = rr(-.1, .8); S.vz = rr(-.5, .5); S.life = rr(1.1, 2.4); S.size = i % 3 ? rr(.06, .12) : .05; S.size1 = i % 3 ? S.size * .7 : 0; S.color = i % 3 ? '#6b6560' : '#ff9a4a'; S.intensity = i % 3 ? .9 : 4; S.grav = -.55; S.drag = 1.2; S.add = i % 3 ? 0 : 1; S.spin = rr(-3, 3); S.stretch = 0; S.floor = .04; f.spawn(S); } } }
+      if (s.st < 2 && t > 2.82) { s.st = 2; a.stop(); if (f) { f.decal('scorch', s.x, s.z, { size: 2, life: 9, color: '#ff8a4a', intensity: .5 }); for (let i = 0; i < 34; i++) { S.sprite = i % 3 ? 'feather' : 'glow'; S.x = s.x + rr(-1, 1); S.y = rr(1.2, 3.4); S.z = s.z + rr(-1, 1); S.vx = rr(-.5, .5); S.vy = rr(-.1, .8); S.vz = rr(-.5, .5); S.life = rr(1.1, 2.4); S.size = i % 3 ? rr(.06, .12) : .05; S.size1 = i % 3 ? S.size * .7 : 0; S.color = i % 3 ? '#6b6560' : '#ff9a4a'; S.intensity = i % 3 ? .9 : 4; S.grav = -.55; S.drag = 1.2; S.add = i % 3 ? 0 : 1; S.spin = rr(-3, 3); S.stretch = 0; S.floor = .04; f.spawn(S); } } }
     }
     if (sw === s && t >= s.dur) s.end();
   }
@@ -255,11 +259,11 @@ export function createDemon() {
     const h = ta.host || G.hero; if (!ta.n || !okHost(h) || gone(h) || !h.rig?.core?.M || !h.rig.head) { if (ta.on) hideTaint(); return; } const s = skins.get(h.cls); if (!s) { if (ta.want !== h.cls) { ta.want = h.cls; skin(h.cls).catch(() => {}); } return; }
     if (!tm) build(); const u = ta.u, L = ta.L, n = ta.n, busy = mine?.on && mine.mode !== 'speak' ? 0 : 1, e = Math.min(1, dt * 4), rig = h.rig; if (ta.k !== h.cls || !ta.on) { ta.k = h.cls; ta.on = true; tm.geometry = s.crown; const q = LOOK[h.cls]; u.uCol.value.set(colorOf(h.cls)); u.uHot.value.set(q.hot); u.uDeep.value.set(q.deep); u.uEyeP.value.fromArray(q.eye); u.uHk.value = HK[h.cls] || .4; }
     L.x += ((n > 2 ? 1.5 : n > 1 ? 1.2 : 1) - L.x) * e; L.y += ((n > 2 ? 1.25 : n > 1 ? .8 : 0) - L.y) * e; L.z += ((n > 2 ? .8 : 0) * busy - L.z) * e; L.w += ((n > 2 ? .75 : 0) * busy - L.w) * e;
-    const see = rig.mesh.visible && !rig.dead, k = (rig.height || 1.8) / 1.8; u.uK2.value = (rig.a ?? 1) < 1 ? .45 : 1; u.uRef.value = 1.8; if (tm.parent !== G.scene) G.scene.add(tm); tm.visible = see; rig.head(v1); boneTo(u.uH.value, rig.core.M, 3, v1, k); boneTo(u.uC.value, rig.core.M, 2, null, k);
+    const see = rig.mesh.visible && !rig.dead, k = (rig.height || 1.8) / 1.8; u.uK2.value = (rig.a ?? 1) < 1 ? .45 : 1; u.uRef.value = 1.8; if (tm.parent !== G.scene) G.scene.add(tm); tm.visible = see && !(mine?.on && mine.u.uBias.value > 0 && mine.mode !== 'speak' && L.w < .06); rig.head(v1); boneTo(u.uH.value, rig.core.M, 3, v1, k); const q = rig.core.che, ds = rig.D.s; v2.set(q.x * ds, q.y * ds, q.z * ds); boneTo(u.uC.value, rig.core.M, 2, v2, k);
     if (n > 1 && rig.mesh.isSkinnedMesh) { shell(rig); if (cm.parent !== G.scene) G.scene.add(cm); cm.visible = see; } else if (cm) cm.visible = false;
     if (!fx() || !see || dt <= 0) return; const f = fx(), dx = h.x - ta.fx, dz = h.z - ta.fz, d = Math.hypot(dx, dz), y = h.y || 0;
-    if (d > .62) { ta.fx = h.x; ta.fz = h.z; ta.pool = .5; ta.foot ^= 1; if (d < 3) { const a = Math.atan2(dx, dz), o = ta.foot ? .14 : -.14; f.decal('scorch', h.x + Math.cos(a) * o, h.z - Math.sin(a) * o, { size: .24 + n * .05, life: 1.6 + n * .5, intensity: .8, y: y + .022 }); if (n > 1) spark(h.x, y + .08, h.z, .5); } }
-    ta.pool -= dt; if (ta.pool <= 0) { ta.pool = 3.2; f.decal('scorch', h.x, h.z, { size: .5 + n * .16, life: 4.2, fadeIn: .6, intensity: .8, y: y + .021 }); }
+    if (d > .62) { ta.fx = h.x; ta.fz = h.z; ta.pool = .5; ta.foot ^= 1; if (d < 3) { const a = Math.atan2(dx, dz), o = ta.foot ? .14 : -.14; f.decal('scorch', h.x + Math.cos(a) * o, h.z - Math.sin(a) * o, { size: .24 + n * .05, life: 1.6 + n * .5, intensity: .8, color: colorOf(ta.k), y: y + .022 }); if (n > 1) spark(h.x, y + .08, h.z, .5); } }
+    ta.pool -= dt; if (ta.pool <= 0) { ta.pool = 3.2; f.decal('scorch', h.x, h.z, { size: .5 + n * .16, life: 4.2, fadeIn: .6, intensity: .8, color: colorOf(ta.k), y: y + .021 }); }
     if (n > 1) { ta.ember += dt * (n > 2 ? 7 : 4); if (ta.ember > 1) { ta.ember = 0; const M = rig.core.M, i = (R() < .5 ? 6 : 7) * 16; spark(M[i + 12] + rr(-.08, .08), M[i + 13] + .06, M[i + 14] + rr(-.08, .08), 1); } }
   }
   function spark(x, y, z, k) { S.sprite = 'glow'; S.x = x; S.y = y; S.z = z; S.vx = rr(-.2, .2); S.vy = rr(.35, .9) * k; S.vz = rr(-.2, .2); S.life = rr(.5, 1); S.size = rr(.03, .055); S.size1 = 0; S.color = colorOf(ta.k); S.intensity = 4; S.add = 1; S.grav = 0; S.drag = .5; S.spin = S.stretch = 0; S.floor = undefined; G.fx.spawn(S); }
@@ -267,10 +271,10 @@ export function createDemon() {
   return {
     rise, swallow, taint, preload,
     /** 지금 솟아 있는 연출('ult' …) 또는 null */ get busy() { return sw ? 'swallow' : mine?.on ? mine.mode : null; },
-    update(dt) { lastT = performance.now(); if (!(dt >= 0)) return; dt = Math.min(dt, .06); if (sw) swStep(dt); if (mine?.on) { const h = mine.host; if (gone(h) || h !== G.hero && !h.rig?.object?.parent && h.rig) mine.stop(); else { follow(mine); mine.step(dt); } } taStep(dt); },
+    update(dt) { lastT = performance.now(); if (!(dt >= 0)) return; dt = Math.min(dt, .06); if (sw) swStep(dt); if (mine?.on) { const h = mine.host; if (gone(h) || mine.own && h !== G.hero) mine.stop(); else { follow(mine); mine.step(dt); } } taStep(dt); },
     /** 지역 이동·죽음·직업 바꾸기: 솟은 형상과 삼키기 연출을 바로 거둔다. 타락 단계는 남는다 */
     clear() { req++; if (sw) sw.end(); mine?.stop(); prey?.stop(); if (ta.host) { ta.host = null; ta.n = 0; } hideTaint(); ta.pool = 0; },
   };
 }
 const NAIL = [[CHEST, 0, 1.75, .2], [HD, 1.4, .85, .12], [HD + 1, -1.4, .85, .12], [CHEST, .3, 2.05, .1], [CHEST, -.3, 2.05, .1]], HK = { knight: .34, mage: .4, rogue: .36, gunner: .4, witch: .4, lancer: .42 };
-const IDM = new T.Matrix4(), BIG = new T.Sphere(new T.Vector3(), 1e4), BOX = new T.Box3(new T.Vector3(-1e3, -1e3, -1e3), new T.Vector3(1e3, 1e3, 1e3)); void tc;
+const IDM = new T.Matrix4(), BIG = new T.Sphere(new T.Vector3(), 1e4), BOX = new T.Box3(new T.Vector3(-1e3, -1e3, -1e3), new T.Vector3(1e3, 1e3, 1e3));
