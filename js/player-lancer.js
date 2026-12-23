@@ -121,7 +121,7 @@ function parry(h) {
   });
 }
 /** 받아쳤다: 쇳소리·멈춤 → 초승달 반격 */
-function riposte(h, S, o = {}) {
+export function riposte(h, S, o = {}) {
   const fx = G.fx, D = Number.isFinite(o.x) && Number.isFinite(o.z) ? Math.hypot(o.x - h.x, o.z - h.z) : 0; if (D > .15) h.yaw = yawTo(h.x, h.z, o.x, o.z); const yaw = h.yaw, s = Math.sin(yaw), c = Math.cos(yaw), px = h.x + s * .95, pz = h.z + c * .95;
   h.parry = 0; h.inv = Math.max(h.inv, .6); h.cds[2] = 0; h.charges[2] = h.chargeMax[2]; h.gain(15); h.fightT = 4;
   G.hitstop(.13); G.slowmo(.28, .42); G.shake(.4); G.input?.vibrate?.(40); snd('clang', h.x, h.z, .75, 1.55); snd('perfect', h.x, h.z, .6, 1.2); snd('sword', h.x, h.z, .8, 1.35); say(h, '받아치기!');

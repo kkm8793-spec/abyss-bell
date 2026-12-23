@@ -39,7 +39,7 @@ export function hurtFoe(f, o) {
   if (f.guard) n *= f.guard(o) ?? 1; n = Math.max(1, Math.round(n));
   if (f.shield > 0) { const a = Math.min(f.shield, n); f.shield -= a; if (f.shield <= 0) { G.fx?.burst('shield', f.x, f.h * .6, f.z, { color: '#9dffb0' }); G.audio?.play('shatter'); } if (a >= n) { G.ui?.number(f.x, f.h + .3, f.z, n, 'info'); f.onHurt?.(0, o); return n; } n -= a; }
   f.hp -= n; f.lastHit = G.time; G.ui?.number(f.x + rand(-.3, .3), f.h + .2, f.z + rand(-.3, .3), n, o.dot ? 'dot' : crit ? 'crit' : 'hit', ELEM[o.element || 'phys']);
-  if (f.boss && h.cls === 'witch' && f.maxHp) { f.shed = (f.shed || 0) + n / f.maxHp; if (f.shed >= .042) { f.shed = 0; const a = rand(6.28), x = f.x + Math.sin(a) * (f.r + 1), z = f.z + Math.cos(a) * (f.r + 1), ok = !G.level || !G.level.blocked(x, z, .3); corpses.push({ x: ok ? x : f.x, z: ok ? z : f.z, t: G.time, r: .5, type: 'shed' }); if (corpses.length > 24) corpses.shift(); G.fx?.burst('boneRise', ok ? x : f.x, 0, ok ? z : f.z, { color: '#a94dff', scale: .5 }); } } // 뼈무녀에게는 보스가 맞을 때마다 뼛조각을 흘린다(시체로 친다)
+  if (f.boss && h.cls === 'witch' && f.maxHp) { f.shed = (f.shed || 0) + n / f.maxHp; if (f.shed >= .042) { f.shed = 0; const a = rand(6.28), x = f.x + Math.sin(a) * (f.r + 1), z = f.z + Math.cos(a) * (f.r + 1), ok = !G.level || !G.level.blocked(x, z, .3); spill(ok ? x : f.x, ok ? z : f.z); } } // 뼈무녀에게는 보스가 맞을 때마다 뼛조각을 흘린다(시체로 친다)
   if (!o.dot) {
     const heal = (s.loh || 0) * Math.min(1, (o.mul ?? 1)) + (hasLegend(h, 'oath') ? n * .04 : 0); if (heal) healHero(heal, true);
     if (o.knock && o.dir) { const k = o.knock / Math.sqrt(f.mass); f.vx += o.dir.x * k; f.vz += o.dir.z * k; }
@@ -58,6 +58,8 @@ function killed(f, o) {
 }
 /** 최근 쓰러진 적의 자리(뼈무녀용). 9초 안의 것만, used면 이미 쓴 시체 */
 export const corpses = [];
+/** 시체로 치는 뼛조각을 떨군다(뼈무녀) */
+export function spill(x, z) { corpses.push({ x, z, t: G.time, r: .5, type: 'shed' }); if (corpses.length > 24) corpses.shift(); G.fx?.burst('boneRise', x, 0, z, { color: '#a94dff', scale: .5 }); }
 export const corpsesIn = (x, z, r) => corpses.filter(c => !c.used && G.time - c.t < 9 && Math.hypot(c.x - x, c.z - z) < r + c.r);
 export const norm = (x, z) => { const d = Math.hypot(x, z) || 1; return { x: x / d, z: z / d }; };
 export function healHero(n, quiet) { const h = G.hero; if (h.dead) return; h.healAcc = (h.healAcc || 0) + n; const k = Math.floor(h.healAcc); if (k < 1) return; h.healAcc -= k; const b = h.hp; h.hp = Math.min(h.stats.maxHp, h.hp + k); if (!quiet && h.hp > b) G.ui?.number(h.x, 2.2, h.z, '+' + Math.round(h.hp - b), 'heal'); }

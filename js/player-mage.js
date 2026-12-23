@@ -9,7 +9,7 @@ const O = { x: 0, z: 0 }, TIP = V();
 /** 지팡이 끝(그림이 아직 없거나 값이 이상하면 몸 앞) */
 function staff(h) { const o = TIP; h.rig.tip(o); if (!Number.isFinite(o.x) || Math.hypot(o.x - h.x, o.z - h.z) > 3) { o.x = h.x + Math.sin(h.yaw) * .8; o.y = 1.5; o.z = h.z + Math.cos(h.yaw) * .8; } return o; }
 /** 공명: 4초 안에 다른 원소로 스킬을 쓰면 1중첩(최대 5). 화살은 이어 주기만 한다 */
-function resonate(h, el) {
+export function resonate(h, el) {
   const b = h.buff; if (h.lastEl && h.lastEl !== el && h.elT > 0) { const n = Math.min(5, (b.resonance || 0) + 1); if (n > (b.resonance || 0)) { b.resonance = n; snd('orbHit', h.x, h.z, .35, .9 + n * .12); halo('glow', 6 + n * 2, h.x, 1, h.z, 1.3, -2.4, .4, .16, .03, ECOL[el], 5, .6, 0); } }
   h.lastEl = el; h.elT = 4; h.resT = 5;
 }

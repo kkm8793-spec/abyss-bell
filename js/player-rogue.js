@@ -92,7 +92,7 @@ function stab(h, S, f) {
   if (h.tal('stepNova')) { smash(gx, gz, 3); fx.burst('shadowPuff', gx, .8, gz, { color: TEAL, scale: 1.4 }); fx.decal('ring', gx, gz, { size: 3.3, color: TEAL, intensity: 2.8, life: .32 }); halo('streak', 16, gx, .8, gz, .4, 11, .26, .12, 0, TEAL, 5, 1, 1, 2.2); strike(h, foesIn(gx, gz, 3).filter(q => q !== g), { mul: S.mul * .6, element: 'shadow', skill: true, knock: 4, ox: gx, oz: gz, fx: 'swordHit', fxScale: .8, color: AQUA, sound: 'hit2', vol: .6 }); }
 }
 /** 분신: 2초 동안 적을 끌어들이고 터진다. 적은 G.lure {x,z,until}를 쫓는다(foes.js) */
-function clone(h, S, x, z, yaw) {
+export function clone(h, S, x, z, yaw) {
   const fx = G.fx, dec = fx.decal('rune', x, z, { size: 1.5, color: TEAL, intensity: 1.6, life: 2 }), me = { x, z, until: G.time + 2 }; let g = 0; G.lure = me;
   h.add({ t: 0, up(dt) {
     this.t += dt; if ((g -= dt) <= 0) { g = .11; h.rig.ghostAt ? h.rig.ghostAt(x, z, yaw, TEAL, .42) : fx.burst('shadowPuff', x, 1, z, { color: NIGHT, scale: .5 }); }

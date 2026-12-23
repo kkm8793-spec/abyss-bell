@@ -167,7 +167,7 @@ function chooseFoe(h, a, reach) {
 function taunt(a, t) { const L = G.lure; if (L && L.until > G.time && !L.bone) return; G.lure = a.lure = { x: a.x, z: a.z, until: G.time + t, bone: true }; puff('flare', a.x, a.big ? 4 : 2.1, a.z, 0, .4, 0, .35, a.big ? 2.4 : 1.2, .1, SOUL, 4, 0, 0); }
 const lureTick = a => { if (!a.lure) return; if (G.lure !== a.lure) { a.lure = null; return; } if (G.time >= a.lure.until) { G.lure = a.lure = null; return; } a.lure.x = a.x; a.lure.z = a.z; };
 const unlure = a => { if (a.lure && G.lure === a.lure) G.lure = null; a.lure = null; };
-function skeleton(h, x, z, strong, ranged) {
+export function skeleton(h, x, z, strong, ranged) {
   const w = W(h), S = h.C.skills[1], rig = MODEL.createRig(ranged ? 'archer' : 'skel', { scale: strong ? 1.16 : 1, tint: strong ? '#fff6ff' : '#e4d8ff' }), yaw = w.focus && live(w.focus) ? yawTo(x, z, w.focus.x, w.focus.z) : h.yaw;
   const a = { rig, x, z, y: 0, yaw: Number.isFinite(yaw) ? yaw : 0, r: .34, vx: 0, vz: 0, t: 0, life: 22, rise: strong ? .8 : .95, strong, ranged, target: null, pickT: 0, act: null, cd: rand(.05, .35), stuck: 0, side: Math.random() < .5 ? 1 : -1, slot: 0, gone: 0, fly: null, lure: null, alt: false };
   rig.aura(strong ? '#c26bff' : '#8a3dff', strong ? 1.15 : .7); rig.glow('#b45cff', strong ? 1.6 : 1); rig.object.castShadow = false; G.scene?.add(rig.object); rig.play('rise', { dur: a.rise }); const sh = G.fx.decal('shadow', x, z, { size: .55, color: '#000000', intensity: .8 });

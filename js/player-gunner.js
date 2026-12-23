@@ -125,7 +125,7 @@ function trap(h, aim) {
   }]] });
 }
 /** 바닥의 덫. st 0 펼쳐지는 중 → 1 준비됨 → 2 물었다(곧 폭발). h.traps에 산 것만 있다 */
-function setTrap(h, S, x, z) {
+export function setTrap(h, S, x, z) {
   const fx = G.fx, all = h.traps ??= []; while (all.length >= TRAPS) all[0].fizzle();
   const frost = h.tal('trapFrost'), pull = h.tal('trapPull'), col = frost ? ICE : AMBER, a0 = rand(6.28), body = fx.prop('bomb', { color: col, scale: .95, trail: false, intensity: .45 }), jaw = [0, 1, 2, 3].map(() => fx.prop('knife', { color: col, scale: 1.1 }));
   const base = fx.decal('rune', x, z, { size: .9, color: col, intensity: .3, fadeIn: .3 }), rim = fx.decal('range', x, z, { size: TRIG + .35, color: col, intensity: .32 }); let hooks = null; smash(x, z, .8);
