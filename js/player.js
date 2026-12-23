@@ -11,6 +11,7 @@ import { rogue, stepTarget } from './player-rogue.js';
 import { gunner } from './player-gunner.js';
 import { witch } from './player-witch.js';
 import { lancer } from './player-lancer.js';
+import { mendPacts, onUlt, pact, stack, taintOf } from './pact.js';
 
 const KIT = { knight, mage, rogue, gunner, witch, lancer }, BUFFER = .28, POTION = { now: .35, over: .2, time: 2.5, cd: .8 };
 const DS = {}, P2 = { x: 0, z: 0 };   // 매 프레임 재사용
@@ -18,7 +19,7 @@ const DS = {}, P2 = { x: 0, z: 0 };   // 매 프레임 재사용
 export function createHero(cls, save = {}) {
   const C = CLASSES[cls], K = KIT[cls]; save ||= {};
   const h = {
-    cls, name: C.name, C, kit: K, level: save.level || 1, xp: save.xp || 0, xpNeed: SCALE.need(save.level || 1), gold: save.gold || 0, gear: save.gear || {}, bag: save.bag || [], talents: save.talents || {}, kills: save.kills || 0,
+    cls, name: C.name, C, kit: K, level: save.level || 1, xp: save.xp || 0, xpNeed: SCALE.need(save.level || 1), gold: save.gold || 0, pacts: mendPacts(save.pacts), taint: 0, gear: save.gear || {}, bag: save.bag || [], talents: save.talents || {}, kills: save.kills || 0,
     potions: save.potions ?? 3, potionMax: 4, potionCd: 0, hp: 1, stats: null, shield: 0, shieldT: 0, res: C.resStart, maxRes: C.resMax,
     x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, kx: 0, kz: 0, r: .4, look: null, height: 1.85,
     inv: 0, dodgeAge: 99, perfectWin: DODGE.perfect, perfectUsed: true, stealth: 0, lock: 0, dr: 0, slowT: 0, dead: false,
@@ -48,7 +49,7 @@ export function createHero(cls, save = {}) {
   h.startCd = i => { if (h.cds[i] <= 0) h.cds[i] = h.cdMax[i]; };
   /** 은신이 풀린다. attack=true면 잠깐 다시 숨지 못한다 */
   h.reveal = attack => { if (h.stealth > 0) { h.stealth = 0; G.fx.burst('shadowPuff', h.x, 1, h.z, { color: K.color, scale: .7 }); } if (attack) h.lock = 1.5; };
-  h.toSave = () => { const { level, xp, gold, gear, bag, talents, potions, kills } = h; return { cls, level, xp, gold, gear, bag, talents, potions, kills }; };
+  h.toSave = () => { const { level, xp, gold, gear, bag, talents, potions, kills, pacts } = h; return { cls, level, xp, gold, gear, bag, talents, potions, kills, pacts }; };
 
   // ── 동작 ── 한 번에 하나. 반드시 dur 안에 끝난다
   /** {id, clip, clipDur, loop, dur, slot, move 이동배율, turn, ev:[[초,fn]], up(a,dt), end(a,quiet), cancelSkill/Dodge/Atk/Move 초, alpha(a)} */
@@ -90,7 +91,7 @@ export function createHero(cls, save = {}) {
     h.res -= cost; const again = i === 1 && h.leg('twin') && chance(.3);
     if (!again) { h.charges[i]--; if (!C.skills[i].hold) h.startCd(i); }
     h.finish(false); h.kx = h.kz = 0; h.fightT = Math.max(h.fightT, 2); atkI = 0; if (cls === 'rogue' && i === 3) h.lock = 0;
-    K.skills[i](h, b.aim, b.hold); G.emit('cast', i);
+    K.skills[i](h, b.aim, b.hold); if (i === 4) onUlt(); G.emit('cast', i);
     if (again) { G.fx.burst('perfect', h.x, 1.2, h.z, { color: '#ff8a1f', scale: .6 }); G.ui?.number(h.x, 2.6, h.z, '쌍둥이!', 'info', '#ff8a1f'); h.rig.afterimage('#ff8a1f', .5); }
   }
 
@@ -231,8 +232,8 @@ export function createHero(cls, save = {}) {
   /** 특성·장비가 바뀐 뒤 능력치 다시 계산. 체력은 비율을 지키되 줄지는 않게 */
   h.refresh = () => {
     const old = h.stats?.maxHp; calcStats(h); h.xpNeed = SCALE.need(h.level); if (!old) h.hp = h.stats.maxHp; else if (!h.dead) h.hp = clamp(Math.round(h.hp * h.stats.maxHp / old), 1, h.stats.maxHp);
-    h.maxRes = C.resMax; h.res = clamp(h.res, 0, h.maxRes); const m = K.charges(h); for (let i = 0; i < 5; i++) { h.cdMax[i] = i ? K.cdOf(h, i) * (1 - h.stats.cdr) : 0; h.cds[i] = Math.min(h.cds[i], h.cdMax[i]); if (m[i] > h.chargeMax[i]) h.charges[i] += m[i] - h.chargeMax[i]; h.chargeMax[i] = m[i]; h.charges[i] = clamp(h.charges[i], 0, m[i]); }
-    const n = h.tal('dodge3') ? 3 : DODGE.charges; if (n > h.dodgeMax) h.dodgeN += n - h.dodgeMax; h.dodgeMax = n; h.dodgeN = clamp(h.dodgeN, 0, n); glow();
+    h.maxRes = C.resMax; h.res = clamp(h.res, 0, h.maxRes); const m = K.charges(h); for (let i = 0; i < 5; i++) { h.cdMax[i] = i ? K.cdOf(h, i) * (1 - h.stats.cdr) * (i === 4 ? 1 - .2 * stack(pact(h, 'ringer', 'burn')) : 1) : 0; h.cds[i] = Math.min(h.cds[i], h.cdMax[i]); if (m[i] > h.chargeMax[i]) h.charges[i] += m[i] - h.chargeMax[i]; h.chargeMax[i] = m[i]; h.charges[i] = clamp(h.charges[i], 0, m[i]); }
+    h.taint = taintOf(h); h.potionMax = 4 + pact(h, 'digger', 'burn'); const n = h.tal('dodge3') ? 3 : DODGE.charges; if (n > h.dodgeMax) h.dodgeN += n - h.dodgeMax; h.dodgeMax = n; h.dodgeN = clamp(h.dodgeN, 0, n); glow();
   };
   /** 진행 중인 모든 것을 지운다 */
   function reset() {

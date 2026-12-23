@@ -1,4 +1,4 @@
-# 심연의 종 — 모듈 규약 (모든 작업자가 먼저 읽을 것)
+# 악마를 삼킨 자 — 모듈 규약(이야기와 연출은 STORY.md) (모든 작업자가 먼저 읽을 것)
 
 디아블로풍 3D 핵앤슬래시. **폰(세로 390×844, 가로 844×390) 우선**, PC도 지원. three.js 0.187 (CDN, importmap `three`만. addons 없음).
 빌드 단계 없음: 브라우저가 `index.html` → `js/main.js`를 ES 모듈로 바로 읽는다. 최종본은 claude.ai 아티팩트로 올라가며 **자기 파일(js/, tex/, snd/)과 cdn.jsdelivr.net/npm, Google Fonts 외에는 아무것도 못 불러온다**. localStorage는 던질 수 있으니 try/catch. alert/confirm 금지. eval 금지.
@@ -100,7 +100,7 @@ export function updateGhosts(dt); export function preload(kinds)
 - 사람형 적 공통: `atk`.5(준비 자세가 길고 또렷) `atk2`.5 `cast`.6 `shoot`.7(archer 활 당김) `rise`(땅에서 기어나옴, 0→1) `hurt` `stun`(loop) `roar`.4
 - hound: `atk`.55(웅크렸다 도약 물기) `hurt` `rise`. bloater: `atk`(부풀며 떨다가 끝에 폭발) 추가
 - digger: `atk`.55 삽 휩쓸기 `slam`.6 내려찍기 `dig`.5 흙 퍼 던지기 `summon`.5 `roar`.4 `stagger`(loop, 무릎 꿇음)
-- ringer: `atk`.55 망치 휩쓸기 `slam`.6 내려찍기 `toll`.55 등에 멘 종을 울림 `charge`(loop 돌진) `summon`.5 `roar`.4 `stagger`(loop) `rise`
+- ringer: `atk`.55 망치 휩쓸기 `slam`.6 내려찍기 `toll`.55 등에 진 심장이 크게 뜀 `charge`(loop 돌진) `summon`.5 `roar`.4 `stagger`(loop) `rise`
 - npc: `talk`(loop), smith `hammer`(loop)
 
 ## level.js (담당 3)
@@ -111,7 +111,7 @@ level.floor(cx, cz) -> bool; level.start {x,z,yaw}; level.exit {x,z}|null
 level.packs = [{id, x, z, r, room, kind:'normal'|'elite'|'brute'|'seal'|'boss'|'ambush'}]   // 적을 놓을 자리. 개수는 AREAS의 packs/elites/brutes/seals/boss에 맞게, 시작점에서 13m 이상
 level.things = [thing]        // 상호작용 물체
    thing: {type:'chest'|'bigchest'|'urn'|'shrine'|'seal'|'exit'|'gate'|'waystone'|'anvil'|'npc'|'bell', id, x, z, r, y, used:false, npc:'nun'.., label:'한국어 이름'}
-   thing.open()/break()/light()/ring()   // 모습 변화만(뚜껑 열림, 깨짐, 불 켜짐, 종 흔들림). 보상·진행은 main 담당
+   thing.open()/break()/light()/ring()   // 모습 변화만(뚜껑 열림, 깨짐, 불 켜짐, 심장 박동). 보상·진행은 main 담당
    exit는 처음에 잠긴 모습, thing.unlock()으로 문이 열리고 빛남
 level.move(ent, dx, dz, r)    // ent.x/z를 벽·소품에 미끄러지게 이동. 빠른 이동도 뚫지 않게 나눠서. 막혔으면 true
 level.blocked(x, z, r) -> bool; level.los(x0,z0,x1,z1) -> bool; level.clamp(x,z, fromX,fromZ, r) -> {x,z} 벽 앞까지 자른 지점
@@ -184,7 +184,7 @@ audio.load(onProgress) ; audio.play(name, {x, z, vol=1, rate=1, vary=.06})  // x
 audio.music('camp'|'dark'|'battle'|'boss'|'title'|null, fade=1.5) ; audio.loop(name) -> {vol(v), stop()}  // 회오리·불타기 등
 audio.set({music:0..1, sfx:0..1}); audio.muffle(bool)  // 간파 슬로모션·사망 때 로우패스
 ```
-효과음 이름(전부): swing swing2 heavy hit hit2 hitHeavy hitBone crit slam dash whirl(loop) leap sword boltFire boltIce boltLight fire(loop) meteorFall boom zap thunder nova shatter freeze blackhole supernova knife shadow stab smoke dodge blink perfect hurt lowhp(loop) die foeDie foeDie2 growl howl skelRise bow arrowHit castDark orbHit bloat burst wail bruteRoar chain bell bellBig bossRoar bossDie dig urn chest coin item legend equip potion levelup click open close portal gate seal shrine step questDone hammer
+효과음 이름(전부): swing swing2 heavy hit hit2 hitHeavy hitBone crit slam dash whirl(loop) leap sword boltFire boltIce boltLight fire(loop) meteorFall boom zap thunder nova shatter freeze blackhole supernova knife shadow stab smoke dodge blink perfect hurt lowhp(loop) die foeDie foeDie2 growl howl skelRise bow arrowHit castDark orbHit bloat burst wail bruteRoar chain clang heart whisper devour ashburn demonRise bossRoar bossDie dig urn chest coin item legend equip potion levelup click open close portal gate seal shrine step questDone hammer
 
 # 추가 직업 3종 (gunner 마탄사수, witch 뼈무녀, lancer 월식창)
 수치·스킬·특성은 `js/data.js`에 확정. 모두 여성. 직업마다 **조각+모션 담당**과 **스킬 담당**이 동시에 작업하니 아래 약속을 정확히 지킨다.

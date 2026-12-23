@@ -87,7 +87,7 @@ function pierce(h, S, Q, st, x0, z0, yaw) {
   if (st > 0) { slash({ x: x - s * 1.5, y, z: z - c * 1.5, yaw, radius: 1.7 + st * .5, arc: 2.5, tilt: .95, color: INDIGO, color2: WHITE, dur: .22, width: .8 + st * .2, intensity: 2.8 }); slash({ x: x - s * 1.5, y, z: z - c * 1.5, yaw, radius: 1.7 + st * .5, arc: 2.5, tilt: -.95, reverse: true, color: MOON, color2: WHITE, dur: .22, width: .8 + st * .2, intensity: 2.8 }); }
   if (st < 2) { if (!r.n) G.shake(.08 + st * .06); return; }
   // 3단: 길을 따라 고리가 터지고 끝에서 초승달이 벌어진다
-  const L = Math.hypot(ex - x0, ez - z0); G.shake(r.n ? .62 : .38); G.input?.vibrate?.(30); snd('boom', x, z, .45, 1.5); snd('bell', x, z, .3, 1.9); fx.shock(x, y, z, { radius: 4, strength: .7, life: .36 }); flashLight(x, 1.4, z, INDIGO, 13, 7, .3); fx.decal('crack', (hx + x) / 2, (hz + z) / 2, { size: 1.7, yaw, color: MOON, intensity: 2.2, life: 1.6 });
+  const L = Math.hypot(ex - x0, ez - z0); G.shake(r.n ? .62 : .38); G.input?.vibrate?.(30); snd('boom', x, z, .45, 1.5); snd('clang', x, z, .3, 1.9); fx.shock(x, y, z, { radius: 4, strength: .7, life: .36 }); flashLight(x, 1.4, z, INDIGO, 13, 7, .3); fx.decal('crack', (hx + x) / 2, (hz + z) / 2, { size: 1.7, yaw, color: MOON, intensity: 2.2, life: 1.6 });
   for (const q of [-1, 1]) later(h, .035, () => { const ox = c * q * .55, oz = -s * q * .55; cutLine(x0 + ox * 1.6, y, z0 + oz * 1.6, ex + ox * .2 + s * .5, y, ez + oz * .2 + c * .5, INDIGO, .3, .26); cutLine(x0 + ox * 1.6, y + .02, z0 + oz * 1.6, ex + ox * .2 + s * .5, y + .02, ez + oz * .2 + c * .5, SILVER, .07, .24); });
   slash({ x: ex - s * 3.1, y: 1, z: ez - c * 3.1, yaw, radius: 3.4, arc: 2.3, color: INDIGO, color2: WHITE, dur: .34, width: 1.5, intensity: 3, sparks: 12 });
   for (let i = 0; i < 4; i++) later(h, .02 + i * .028, () => { const k = (i + 1) / 4.4, px = x0 + s * L * k, pz = z0 + c * L * k; puff('ring', px, y, pz, 0, 0, 0, .26, .4, 2.1 + i * .3, i % 2 ? INDIGO : SILVER, 2.4); for (const q of [-1, 1]) for (let j = 0; j < 3; j++) puff('streak', px, y, pz, c * q * rand(4, 9) + s * 3, rand(-1, 3), -s * q * rand(4, 9) + c * 3, .26, .1, 0, j ? MOON : WHITE, 4, -4, 2, 1, 2.4); });
@@ -120,11 +120,11 @@ function parry(h) {
     end() { h.parry = 0; light?.kill(); },
   });
 }
-/** 받아쳤다: 종소리·멈춤 → 초승달 반격 */
+/** 받아쳤다: 쇳소리·멈춤 → 초승달 반격 */
 function riposte(h, S, o = {}) {
   const fx = G.fx, D = Number.isFinite(o.x) && Number.isFinite(o.z) ? Math.hypot(o.x - h.x, o.z - h.z) : 0; if (D > .15) h.yaw = yawTo(h.x, h.z, o.x, o.z); const yaw = h.yaw, s = Math.sin(yaw), c = Math.cos(yaw), px = h.x + s * .95, pz = h.z + c * .95;
   h.parry = 0; h.inv = Math.max(h.inv, .6); h.cds[2] = 0; h.charges[2] = h.chargeMax[2]; h.gain(15); h.fightT = 4;
-  G.hitstop(.13); G.slowmo(.28, .42); G.shake(.4); G.input?.vibrate?.(40); snd('bell', h.x, h.z, .75, 1.55); snd('perfect', h.x, h.z, .6, 1.2); snd('sword', h.x, h.z, .8, 1.35); say(h, '받아치기!');
+  G.hitstop(.13); G.slowmo(.28, .42); G.shake(.4); G.input?.vibrate?.(40); snd('clang', h.x, h.z, .75, 1.55); snd('perfect', h.x, h.z, .6, 1.2); snd('sword', h.x, h.z, .8, 1.35); say(h, '받아치기!');
   glint(px, 1.25, pz, 2); puff('ring', px, 1.2, pz, 0, 0, 0, .34, .5, 3.4, SILVER, 1.5); puff('ring', px, 1.2, pz, 0, 0, 0, .5, .3, 5, INDIGO, 2, 0, 0, 1, 0, .05); fx.shock(h.x, 1.1, h.z, { radius: 5, strength: .45, life: .5 }); flashLight(px, 1.4, pz, INDIGO, 18, 8, .4); h.rig.afterimage(SILVER, .5);
   for (let i = 0; i < 12; i++) { const q = yaw + rand(-1.2, 1.2); puff('streak', px, 1.2, pz, Math.sin(q) * rand(5, 12), rand(-1, 5), Math.cos(q) * rand(5, 12), rand(.2, .4), .09, 0, i % 3 ? SILVER : MOON, 5, -8, 1.5, 1, 2.6); }
   if (h.tal('parryHeal')) { healHero(h.stats.maxHp * .12); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; puff('glow', h.x + Math.sin(a) * 1.6, .3, h.z + Math.cos(a) * 1.6, -Math.sin(a) * 2.6, 1.5, -Math.cos(a) * 2.6, .5, .2, .03, i % 2 ? '#b9ffd8' : SILVER, 3.4, 0, 0); } fx.decal('ring', h.x, h.z, { size: 1.8, color: '#b9ffd8', intensity: 1.6, life: .5 }); }
@@ -182,7 +182,7 @@ const i3 = b => b % .3 > .1 ? MOON : SILVER;
 function crater(h, S, x, z, q) {
   const fx = G.fx, k = q.R / S.radius, frost = h.tal('vaultFrost'), big = q.mul === 1; smash(x, z, q.R);
   const L = clear(x, z, foesIn(x, z, q.R)), r = strike(h, L, { mul: S.mul * q.mul, element: 'moon', skill: true, knock: frost ? 2 : 6.5, ox: x, oz: z, ...HIT, fxScale: L.length > 2 ? .28 : .5, stop: big ? .085 : .055, sound: 'hitHeavy', each: f => { if (frost) addStatus(f, 'freeze', 1.5); } }); if (r.n) h.gain(3 + Math.min(6, r.n * 2));
-  G.shake(.95 * k); G.input?.vibrate?.(big ? 48 : 28); snd('slam', x, z, .9 * k, 1.05); snd('boom', x, z, .55 * k, 1.25); snd('bell', x, z, .3 * k, 2); if (frost) snd('freeze', x, z, .7);
+  G.shake(.95 * k); G.input?.vibrate?.(big ? 48 : 28); snd('slam', x, z, .9 * k, 1.05); snd('boom', x, z, .55 * k, 1.25); snd('clang', x, z, .3 * k, 2); if (frost) snd('freeze', x, z, .7);
   fx.burst('dust', x, .1, z, { scale: 1.7 * k }); fx.shock(x, .8, z, { radius: 6.5 * k, strength: .5 * k, life: .4 }); flashLight(x, 1.8, z, INDIGO, 24 * k, 10, .5); fx.beam(x, z, { color: INDIGO, height: 11, width: 1.3 * k, life: .6, intensity: .5 });
   fx.decal('crack', x, z, { size: q.R * 1.15, color: INDIGO, intensity: 2.6, life: 3.4 }); fx.decal('aura', x, z, { size: q.R * 1.05, color: INDIGO, intensity: .7, life: 2.2 }); fx.decal('ring', x, z, { size: q.R * 1.3, color: SILVER, intensity: .55, life: .34 }); fx.decal('ring', x, z, { size: q.R * 1.7, color: INDIGO, intensity: 1.1, life: .6, delay: .05 }); if (frost) { halo('shard', 14, x, .3, z, .8, 5, .8, .2, .05, '#8fc4ff', 1.4, 5, 1, 0, -14); halo('smoke', 7, x, .4, z, .6, 5, .8, .6, 1.6, '#33496e', 1, .4, 3); fx.decal('frost', x, z, { size: q.R * 1.2, life: 3 }); }
   // 초승달이 위로 벌어지는 꽃
@@ -194,7 +194,7 @@ function skip(h, S) { const f = (h.stickOn && pickFoe(h, 7, h.stickYaw, .9)) || 
 
 // ── 개기월식 ── 창을 하늘로 → 검은 달이 뜨고 3초 동안 초승달이 돌며 뻗어 나감(춤추는 동안 무적, 언제든 끊고 싸울 수 있다) → 달이 떨어진다
 function eclipse(h) {
-  const S = h.C.skills[4], x = h.x, z = h.z; h.inv = Math.max(h.inv, .9); h.zoomTo(1.17, 4.7); snd('castDark', x, z, .8, .7); snd('bellBig', x, z, .3, 1.5); h.rig.afterimage(INDIGO, .6); halo('streak', 28, x, .6, z, 6.5, -12, .5, .11, .02, MOON, 4.5, .5, 0, 2.6); G.fx.decal('rune', x, z, { size: 3, color: MOON, intensity: 1.2, life: 1, fadeIn: .2 });
+  const S = h.C.skills[4], x = h.x, z = h.z; h.inv = Math.max(h.inv, .9); h.zoomTo(1.17, 4.7); snd('castDark', x, z, .8, .7); snd('heart', x, z, .3, 1.5); h.rig.afterimage(INDIGO, .6); halo('streak', 28, x, .6, z, 6.5, -12, .5, .11, .02, MOON, 4.5, .5, 0, 2.6); G.fx.decal('rune', x, z, { size: 3, color: MOON, intensity: 1.2, life: 1, fadeIn: .2 });
   h.start({ id: 'eclipse', clip: 'ult', dur: .88, slot: 4, cancelSkill: 9, cancelDodge: .5, cancelAtk: 9, cancelMove: 9, move: 0, turn: false, up() { h.inv = Math.max(h.inv, .12); },
     ev: [[.44, () => { const a = h.x, b = h.z; rise(h, S); G.shake(.5); snd('nova', a, b, .7, .6); snd('swing2', a, b, .7, .6); cutLine(a, 1.6, b, a, 7, b, SILVER, .2, .4); cutLine(a, 1.6, b, a, 7, b, INDIGO, .5, .45); G.fx.decal('ring', a, b, { size: S.range, color: INDIGO, intensity: 2, life: .7 }); G.fx.shock(a, 2, b, { radius: 8, strength: .8, life: .6 }); crescents(a, 1.1, b, 3.4, 3, { width: 1.3, dur: .34 }); strike(h, clear(a, b, foesIn(a, b, 3.6)), { mul: S.mul * .5, element: 'moon', skill: true, knock: 7, stop: .04, ...HIT, fxScale: .6 }); }], [.86, () => dance(h, S)]] });
 }
@@ -234,7 +234,7 @@ function volley(h, S, cnt, i) {
 }
 /** 달이 떨어진다 */
 function plunge(h, S, x0, y0, z0, sc, dim) {
-  const fx = G.fx; let x = h.x, z = h.z; if (bestSpot(h, S.range * .8, 4.5, O)) { x = O.x; z = O.z; } else { const p = landing(h, h.x + Math.sin(h.yaw) * 2, h.z + Math.cos(h.yaw) * 2); x = p.x; z = p.z; } const T = .46; let done = false; snd('meteorFall', x, z, .9, .75); snd('bellBig', x, z, .35, .9);
+  const fx = G.fx; let x = h.x, z = h.z; if (bestSpot(h, S.range * .8, 4.5, O)) { x = O.x; z = O.z; } else { const p = landing(h, h.x + Math.sin(h.yaw) * 2, h.z + Math.cos(h.yaw) * 2); x = p.x; z = p.z; } const T = .46; let done = false; snd('meteorFall', x, z, .9, .75); snd('heart', x, z, .35, .9);
   const mark = fx.decal('rune', x, z, { size: 5, color: INDIGO, intensity: 1 }), mo = fx.prop('blackhole', { color: '#aebcff', scale: sc, intensity: .6, trail: false }); halo('streak', 26, x, .3, z, 6.5, -14, .46, .12, .02, SILVER, 4.5, 1, 0, 2.6); let px = x0, py = y0, pz = z0;
   h.add({ t: 0, up(dt) {
     if (h.dead) return true; this.t += dt; const k = Math.min(1, this.t / T), e = k < .3 ? -.09 * Math.sin(k / .3 * Math.PI) : ((k - .3) / .7) ** 2.2, nx = x0 + (x - x0) * Math.max(0, e), ny = y0 + (.9 - y0) * e, nz = z0 + (z - z0) * Math.max(0, e); dim.set(1); mo?.set(nx, ny, nz, Math.PI / 4, .66, 0); mo?.scale(sc * (1 + .45 * k));
@@ -243,7 +243,7 @@ function plunge(h, S, x0, y0, z0, sc, dim) {
   }, end() { mo?.kill(); mark?.kill(); if (!done) dim.off(); } });
 }
 function impact(h, S, x, z, dim) {
-  const fx = G.fx, R = S.range * .78; smash(x, z, R); G.shake(1.35); G.hitstop(.11); G.slowmo(.35, .36); G.input?.vibrate?.(90); snd('boom', x, z, 1, .7); snd('slam', x, z, .9, .7); snd('supernova', x, z, .6, 1.1); snd('bellBig', x, z, .5, 1.35);
+  const fx = G.fx, R = S.range * .78; smash(x, z, R); G.shake(1.35); G.hitstop(.11); G.slowmo(.35, .36); G.input?.vibrate?.(90); snd('boom', x, z, 1, .7); snd('slam', x, z, .9, .7); snd('supernova', x, z, .6, 1.1); snd('heart', x, z, .5, 1.35);
   strike(h, clear(x, z, foesIn(x, z, R)), { mul: S.mul * 3.2, element: 'moon', skill: true, knock: 13, ox: x, oz: z, ...HIT, fxScale: .7, sound: 'hitHeavy', each: f => addStatus(f, 'stun', .9) });
   let t = 0; h.add({ up(dt) { t += dt; dim.set(Math.max(0, 1 - t / .7)); return t > .7 || h.dead; }, end() { dim.off(); } });   // 달빛이 돌아온다
   fx.burst('dust', x, .1, z, { scale: 3 }); fx.shock(x, 1, z, { radius: 12, strength: .7, life: .7 }); flashLight(x, 3, z, INDIGO, 38, 15, .8); fx.beam(x, z, { color: INDIGO, height: 13, width: 2.6, life: .9, intensity: .7 });

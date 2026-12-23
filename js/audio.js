@@ -7,11 +7,11 @@ const MAX_VOICES = 24, SAME = .04, FAR = 27;          // 동시 발음, 같은 �
 const MUSIC_VOL = .62, SFX_VOL = 1;
 const RX = Math.cos(CAM_YAW), RZ = -Math.sin(CAM_YAW); // 화면 오른쪽의 월드 방향
 /** 큰 소리가 음악을 누르는 정도 [남는 크기, 유지 초] */
-const DUCK = { boom: [.55, .35], slam: [.6, .3], sword: [.65, .25], thunder: [.5, .5], supernova: [.25, 1.1], nova: [.7, .3], burst: [.7, .25], crit: [.8, .12], perfect: [.45, .8], die: [.15, 2.4], bellBig: [.4, 1.4], bossRoar: [.35, 1.6], bossDie: [.2, 3], bruteRoar: [.6, .7], legend: [.4, 1.8], levelup: [.45, 1.6], questDone: [.3, 2.4], seal: [.5, 1], shrine: [.55, 1.2], gate: [.7, 1] };
+const DUCK = { boom: [.55, .35], slam: [.6, .3], sword: [.65, .25], thunder: [.5, .5], supernova: [.25, 1.1], nova: [.7, .3], burst: [.7, .25], crit: [.8, .12], perfect: [.45, .8], die: [.15, 2.4], heart: [.4, .9], devour: [.32, 1.9], ashburn: [.35, 2], demonRise: [.55, 1.1], whisper: [.62, .9], bossRoar: [.35, 1.6], bossDie: [.2, 3], bruteRoar: [.6, .7], legend: [.4, 1.8], levelup: [.45, 1.6], questDone: [.3, 2.4], seal: [.5, 1], shrine: [.55, 1.2], gate: [.7, 1] };
 /** 한 번에 겹칠 수 있는 같은 이름 수(없으면 6) */
-const MAX_SAME = { step: 2, coin: 3, swing: 3, swing2: 3, whoosh: 2, foeDie: 4, foeDie2: 4, growl: 2, howl: 2, hurt: 2, boom: 3, bossRoar: 1, bellBig: 2, supernova: 1, legend: 2, levelup: 1, perfect: 1, click: 2, wail: 2, bruteRoar: 2, blackhole: 1 };
+const MAX_SAME = { step: 2, coin: 3, swing: 3, swing2: 3, whoosh: 2, foeDie: 4, foeDie2: 4, growl: 2, howl: 2, hurt: 2, boom: 3, bossRoar: 1, heart: 2, clang: 3, whisper: 1, devour: 1, ashburn: 1, demonRise: 1, supernova: 1, legend: 2, levelup: 1, perfect: 1, click: 2, wail: 2, bruteRoar: 2, blackhole: 1 };
 /** 자리가 없을 때 끝까지 지킬 소리 */
-const KEEP = new Set(['supernova', 'perfect', 'die', 'bellBig', 'bossRoar', 'bossDie', 'legend', 'levelup', 'questDone', 'hurt', 'crit', 'seal']);
+const KEEP = new Set(['supernova', 'perfect', 'die', 'heart', 'devour', 'ashburn', 'demonRise', 'whisper', 'bossRoar', 'bossDie', 'legend', 'levelup', 'questDone', 'hurt', 'crit', 'seal']);
 /** 음악 이름 → 울릴 트랙과 크기 */
 const LAYERS = { title: { title: 1 }, camp: { camp: .95 }, dark: { dark: 1, battle: 0 }, battle: { dark: .8, battle: 1 }, boss: { boss: 1 } };
 const NOOP = { vol() { return NOOP; }, rate() { return NOOP; }, pos() { return NOOP; }, stop() {} };
@@ -89,7 +89,7 @@ export function createAudio() {
   const drop = v => { const i = voices.indexOf(v); if (i >= 0) voices.splice(i, 1); };
   function cut(v, s = .02) { drop(v); try { ramp(v.g.gain, 0, s); v.src.stop(now() + s + .01); } catch { /* 이미 끝남 */ } }
   function play(name, o) {
-    if (!live()) return; const e = table.sfx[name]; if (!e) { if (!last['?' + name]) { last['?' + name] = 1; console.info('없는 소리:', name); } return; }
+    if (!live()) return; const e = table.sfx[name]; if (!e) return;       // 없는 이름은 조용히 넘어간다
     const { x, z, vol: v0 = 1, rate = 1, vary = .06, delay = 0 } = o || {}, t = now(); if (t + delay - (last[name] ?? -9) < SAME) return;
     const [v, pan, d] = place(x, z, v0); if (d > FAR || v < .012) return;
     let same = 0, old = null; for (const q of voices) if (q.name === name) { same++; old ??= q; } if (same >= (MAX_SAME[name] || 6)) cut(old, .04);

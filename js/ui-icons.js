@@ -3,11 +3,11 @@ import { CLASSES } from './data.js';
 import { icons as gunnerIcons } from './ui-icons-gunner.js';
 import { icons as witchIcons } from './ui-icons-witch.js';
 import { icons as lancerIcons } from './ui-icons-lancer.js';
+import { icons as demonIcons } from './ui-icons-demon.js';
 const I = 'var(--ink,#120e0a)', A = 'var(--ac,#c9a35c)';
 const sw = (x, y, r, s, f = 'currentColor') => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M0-29L5-21L4 8H-4L-5-21Z" fill="${f}"/><path d="M0-22V6" stroke="${I}" stroke-width="1.6"/><path d="M-12 7Q-6 9 0 8Q6 9 12 7L11 12Q5 11 0 12.4Q-5 11-11 12Z" fill="${f}"/><path d="M-2.1 12H2.1V22H-2.1Z" fill="${f}"/><path d="M-2.4 15H2.4M-2.4 18.5H2.4" stroke="${I}" stroke-width="1.2"/><circle cy="24.6" r="3.3" fill="${f}"/></g>`;
 const kn = (x, y, r, s, f = 'currentColor') => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M0-20Q4.4-13 3 4H-3Q-4.4-13 0-20Z" fill="${f}"/><path d="M0-14V3" stroke="${I}" stroke-width="1.3"/><path d="M-6.5 3.4Q0 6 6.5 3.4L5.6 7.4Q0 8.4-5.6 7.4Z" fill="${f}"/><path d="M-1.8 7.6H1.8V15H-1.8Z" fill="${f}"/><circle cy="16.8" r="2.4" fill="${f}"/></g>`;
 const rep = (n, a, f) => Array.from({ length: n }, (_, i) => `<g transform="rotate(${a * i} 32 32)">${typeof f === 'function' ? f(i) : f}</g>`).join('');
-const bellP = 'M32 9C41 10 44 17 45 27C46 37 49 41 54 45V49H10V45C15 41 18 37 19 27C20 17 23 10 32 9Z';
 export const ICONS = {
   // ── 혈기사 ──
   sword: `<path d="M5 45C5 20 23 4 49 4C31 11 18 24 15 49Z" fill="${A}"/><path d="M9 38C13 22 24 12 38 8" stroke="${I}" stroke-width="1.6" fill="none"/>${sw(36, 36, 42, 1)}`,
@@ -47,30 +47,26 @@ export const ICONS = {
   precision: `<path d="M2 32Q17 12 32 12T62 32Q47 52 32 52T2 32Z" fill="currentColor"/><circle cx="32" cy="32" r="13" fill="${I}"/><circle cx="32" cy="32" r="9.5" fill="${A}"/><path d="M32 22L34.4 32L32 42L29.6 32Z" fill="${I}"/><path d="M32 1V9M32 55V63" stroke="${A}" stroke-width="3"/>`,
   haste: `<path d="M12 4H52V11H12ZM12 53H52V60H12Z" fill="${A}"/><path d="M16 11H48C48 23 37 27 36 32C37 37 48 41 48 53H16C16 41 27 37 28 32C27 27 16 23 16 11Z" fill="currentColor"/><path d="M22 16H42C40 22 34 25 32 29C30 25 24 22 22 16ZM21 50C22 44 28 42 32 38C36 42 42 44 43 50Z" fill="${I}"/><path d="M24 50Q32 41 40 50ZM30 29H34L32 40Z" fill="${A}"/>`,
   dodge3: `${[0, 17, 34].map((y, i) => `<path transform="translate(0 ${y})" d="M3 20C14 4 27 5 34 13C40 20 50 20 61 9C56 24 42 30 32 23C22 15 13 15 3 20Z" fill="${i === 1 ? A : 'currentColor'}"/>`).join('')}`,
-  insight: `<path d="${bellP}" fill="currentColor" transform="translate(6.4 7) scale(.8)"/><path d="M17 35Q32 39 47 35" stroke="${I}" stroke-width="2" fill="none"/><circle cx="32" cy="51" r="4" fill="${A}"/><path d="M8 34A24 24 0 0 1 14 14M56 34A24 24 0 0 0 50 14M1 36A32 32 0 0 1 8 9M63 36A32 32 0 0 0 56 9" stroke="${A}" stroke-width="3" fill="none"/>`,
   // ── 인물 ──
   nun: `<path d="M32 3C16 5 10 19 11 34L5 61H59L53 34C54 19 48 5 32 3Z" fill="currentColor"/><path d="M32 13C22 14 19 23 20 32C21 41 27 46 32 46S43 41 44 32C45 23 42 14 32 13Z" fill="${A}"/><path d="M20 24Q32 17 44 24" stroke="${I}" stroke-width="3" fill="none"/><path d="M25 32Q28 34 30 32M34 32Q36 34 39 32M29 40H35" stroke="${I}" stroke-width="1.8" fill="none"/><path d="M32 48V60M27 53H37" stroke="${I}" stroke-width="2.6"/>`,
   smith: `<path d="M8 41H52Q58 41 61 36V46Q52 49 44 49V54H50V61H20V54H26V49Q12 49 8 41Z" fill="currentColor"/><g transform="rotate(-32 30 22)"><path d="M12 8H40V23H12Z" fill="${A}"/><path d="M23 23H29V44H23Z" fill="currentColor"/></g><path d="M50 30L54 22M56 32L62 27M46 26L46 18" stroke="${A}" stroke-width="2.6"/>`,
   boy: `<path d="M11 28C10 12 20 3 33 4C47 4 55 14 53 29C53 47 43 57 32 57S11 46 11 28Z" fill="currentColor"/><path d="M10 24C11 10 22 1 34 3C47 3 56 13 54 25L45 17L38 22L31 15L22 22L17 18Z" fill="${I}"/><path d="M9 27Q32 34 55 27V37Q32 44 9 37Z" fill="${A}"/><path d="M54 28L63 24L60 33L64 39L54 36Z" fill="${A}"/><path d="M27 49Q32 51 37 49" stroke="${I}" stroke-width="2" fill="none"/>`,
   digger: `<path d="M3 58C10 45 21 42 32 42S54 45 61 58Z" fill="${A}"/><path d="M29.6 4H34.4V34H29.6Z" fill="currentColor"/><path d="M23 2H41V8H23Z" fill="currentColor"/><path d="M20 30H44V42C44 52 38 57 32 60C26 57 20 52 20 42Z" fill="currentColor"/><path d="M32 34V53" stroke="${I}" stroke-width="2"/>`,
-  ringer: `<g transform="rotate(180 32 32)"><path d="${bellP}" fill="currentColor"/><path d="M18 34Q32 38 46 34M15 42Q32 46 49 42" stroke="${I}" stroke-width="2" fill="none"/><circle cx="32" cy="54" r="5" fill="${A}"/></g><path d="M25 14L30 24L26 31L33 42" stroke="${I}" stroke-width="2.6" fill="none"/><path d="M32 47V64" stroke="currentColor" stroke-width="3" stroke-dasharray="4 2"/>`,
   // ── 기호 ──
   close: `<path d="M12 6L32 25L52 6L58 12L39 32L58 52L52 58L32 39L12 58L6 52L25 32L6 12Z" fill="currentColor"/>`, check: `<path d="M5 34L13 26L25 38L51 9L59 17L25 54Z" fill="currentColor"/>`,
   left: `<path d="M44 4L50 11L27 32L50 53L44 60L13 32Z" fill="currentColor"/>`, right: `<path d="M20 4L14 11L37 32L14 53L20 60L51 32Z" fill="currentColor"/>`,
   lock: `<path d="M18 28V19C18 1 46 1 46 19V28" stroke="currentColor" stroke-width="6" fill="none"/><path d="M10 27H54V60H10Z" fill="currentColor"/><path d="M32 36A5 5 0 0 1 35 45L37 53H27L29 45A5 5 0 0 1 32 36Z" fill="${I}"/>`,
-  coin: `<circle cx="32" cy="32" r="27" fill="#d9a83c"/><circle cx="32" cy="32" r="27" fill="none" stroke="#6f4a14" stroke-width="3"/><circle cx="32" cy="32" r="20.5" fill="none" stroke="#7d5518" stroke-width="2"/><path d="${bellP}" transform="translate(12.8 11) scale(.6)" fill="#6f4a14"/><path d="M10 26A24 24 0 0 1 26 9" stroke="#ffe9a8" stroke-width="3" fill="none"/>`,
   skull: `<path d="M32 4C15 4 6 15 7 29C7 36 11 41 16 44V53L22 51L24 59L29 55L32 61L35 55L40 59L42 51L48 53V44C53 41 57 36 57 29C58 15 49 4 32 4Z" fill="currentColor"/><path d="M14 30C15 23 26 24 27 31C27 39 14 40 14 30ZM50 30C49 23 38 24 37 31C37 39 50 40 50 30ZM32 38L36 46H28Z" fill="${I}"/>`,
   flame: `<path d="M34 2C36 14 50 22 49 40C48 54 40 61 32 61S15 54 15 41C15 31 22 28 24 17C30 21 31 26 31 30C36 24 37 12 34 2Z" fill="currentColor"/><path d="M33 34C35 40 41 43 40 50C39 56 36 58 32 58S24 55 24 49C24 43 31 42 33 34Z" fill="${A}"/>`,
   tent: `<path d="M32 6L61 58H40L32 38L24 58H3Z" fill="currentColor"/><path d="M32 38L40 58H24Z" fill="${A}"/><path d="M32 6L27 1M32 6L37 1" stroke="currentColor" stroke-width="3"/>`,
   graves: `<path d="M8 60V26C8 12 30 12 30 26V60ZM36 60V36C36 26 54 26 54 36V60Z" fill="currentColor"/><path d="M19 23V39M13 29H25M45 38V49M41 42H49" stroke="${I}" stroke-width="3"/><path d="M2 58H62V63H2Z" fill="${A}"/>`,
   arch: `<path d="M4 61V32C4 14 20 6 32 2C44 6 60 14 60 32V61H48V35C48 25 40 18 32 14C24 18 16 25 16 35V61Z" fill="currentColor"/><path d="M29 33H35V61H29Z" fill="${A}"/><path d="M32 21C35 25 36 27 36 29A4 4 0 0 1 28 29C28 27 29 25 32 21Z" fill="${A}"/>`,
   coffin: `<path d="M22 3H42L55 21L44 61H20L9 21Z" fill="currentColor"/><path d="M24 8H40L49 22L40 56H24L15 22Z" stroke="${I}" stroke-width="2" fill="none"/><path d="M29 15H35V23H43V29H35V46H29V29H21V23H29Z" fill="${A}"/>`,
-  belltower: `<g transform="rotate(180 32 32)"><path d="${bellP}" fill="currentColor"/><path d="M18 34Q32 38 46 34" stroke="${I}" stroke-width="2.4" fill="none"/><circle cx="32" cy="55" r="5" fill="${A}"/></g>`,
 };
-export const SPEAK = { nun: 'nun', smith: 'smith', boy: 'boy', digger: 'digger', ringer: 'ringer' };
-export const AREA_ICON = { camp: 'tent', grave: 'graves', abbey: 'arch', crypt: 'coffin', belfry: 'belltower' };
+export const SPEAK = { nun: 'nun', smith: 'smith', boy: 'boy', digger: 'digger', ringer: 'ringer', lord: 'lord' };
+export const AREA_ICON = { camp: 'tent', grave: 'graves', abbey: 'arch', crypt: 'coffin', belfry: 'deeptower' };
 export const svg = (name, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 /** 무기 칸은 직업마다 그림이 다르다 */
 export const slotIcon = (slot, cls) => slot === 'weapon' ? `weapon_${cls || 'knight'}` : slot;
 export const attackIcon = cls => CLASSES[cls]?.skills[0].icon || 'sword';
-Object.assign(ICONS, gunnerIcons, witchIcons, lancerIcons);
+Object.assign(ICONS, gunnerIcons, witchIcons, lancerIcons, demonIcons);

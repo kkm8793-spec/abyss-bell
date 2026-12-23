@@ -28,7 +28,7 @@ export function calcStats(h) {
   for (const it of Object.values(h.gear)) { if (!it) continue; const m = mainOf(it); if (it.slot === 'weapon') atk += m; else if (it.slot === 'charm') s.elem += m; else s.armor += m; for (const [a, v] of it.aff) s[a] += v; }
   const t = id => talentRank(h, id); s.dmg += t('might') * 10; s.crit += t('precision') * 6; s.critDmg += t('precision') * 15; s.speed += t('haste') * 7; s.cdr += t('haste') * 8;
   const lv = 1 + .055 * (h.level - 1);
-  h.stats = { atk: atk * lv * (1 + s.dmg / 100), crit: Math.min(.75, s.crit / 100), critMul: 1 + s.critDmg / 100, maxHp: Math.round((C.hp + (h.level - 1) * 15 + s.hp) * (1 + t('vigor') * .15)), armor: s.armor, speed: C.speed * (1 + Math.min(40, s.speed) / 100), cdr: Math.min(.45, s.cdr / 100), loh: s.loh, elem: 1 + s.elem / 100, gold: 1 + s.gold / 100 };
+  h.stats = { atk: atk * lv * (1 + s.dmg / 100), crit: Math.min(.75, s.crit / 100), critMul: 1 + s.critDmg / 100, maxHp: Math.round((C.hp + (h.level - 1) * 15 + s.hp) * (1 + t('vigor') * .15) * (1 + [0, .15, .24, .32][h.pacts?.digger?.burn || 0])), armor: s.armor, speed: C.speed * (1 + Math.min(40, s.speed) / 100), cdr: Math.min(.45, s.cdr / 100), loh: s.loh, elem: 1 + s.elem / 100, gold: 1 + s.gold / 100 };
   return h.stats;
 }
 /** 레벨업 특성 후보 3개 */

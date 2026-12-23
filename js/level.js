@@ -8,11 +8,11 @@ import { CELL } from './level-nav.js';
 import { Lightmap, LM } from './level-light.js';
 import { MiniMap } from './level-map.js';
 import { buildProp } from './level-props.js';
-import { buildWall, build, buildGlass, PORTAL, BELL, GLASS } from './level-walls.js';
+import { buildWall, build, buildGlass, PORTAL, HEART, GLASS } from './level-walls.js';
 import { Geo, lin } from './level-geo.js';
 import * as FM from './level-fxmat.js';
 
-const PI = Math.PI, H2 = PI / 2, VIEW = 23, col = h => new T.Color(h), rest = () => new Promise(r => { const c = rest.c ??= new MessageChannel(); c.port1.onmessage = () => rest.q.shift()?.(); (rest.q ??= []).push(r); c.port2.postMessage(0); });
+const PI = Math.PI, H2 = PI / 2, VIEW = 23, BEAT = 2.3, thump = x => x < 0 ? 0 : (1 - Math.exp(-x * 26)) * Math.exp(-x * 5.2) * 1.5, col = h => new T.Color(h), rest = () => new Promise(r => { const c = rest.c ??= new MessageChannel(); c.port1.onmessage = () => rest.q.shift()?.(); (rest.q ??= []).push(r); c.port2.postMessage(0); });
 const _m = new T.Matrix4(), _p = new T.Vector3(), _q = new T.Quaternion(), _e = new T.Euler(0, 0, 0, 'YXZ'), _s = new T.Vector3();
 /** 지역 분위기. mist: 색·세기·짙기, lm: 라이트맵 세기, base: 라이트맵 바탕빛 */
 const MOOD = {
@@ -20,7 +20,7 @@ const MOOD = {
   grave: { gfx: { ambient: '#66829c', ambientI: 1.3, sun: '#a6c2e8', sunI: 1.9, fog: '#070d11', dark: [11.5, 20.5], lamp: '#ffb878', lampI: 7, bloom: 1, exposure: 1.32, tint: '#f2faff' }, mist: ['#9fbccb', .46, 1.08], lm: .85, base: [.010, .017, .024] },
   abbey: { gfx: { ambient: '#5f72a8', ambientI: 1.25, sun: '#94a9e4', sunI: 1.35, fog: '#020308', dark: [11.5, 20.5], lamp: '#ffbe84', lampI: 7, bloom: 1, exposure: 1.32, tint: '#fdf9f4' }, mist: ['#8797c4', .17, .9], lm: .95, base: [.010, .013, .024] },
   crypt: { gfx: { ambient: '#4f6a66', ambientI: .92, sun: '#8fbcae', sunI: 1.05, fog: '#020404', dark: [10.5, 19.5], lamp: '#ffc08a', lampI: 7.5, bloom: 1.05, exposure: 1.32, tint: '#f6fff8' }, mist: ['#7fb59c', .27, 1], lm: .95, base: [.008, .017, .014] },
-  belfry: { gfx: { ambient: '#606494', ambientI: 1.05, sun: '#a9b6ee', sunI: 1.8, fog: '#040206', dark: [17, 29], lamp: '#ffb27a', lampI: 6, bloom: 1.05, exposure: 1.32, tint: '#fff8f6' }, mist: ['#8f86b8', .2, .9], lm: .8, base: [.013, .013, .024] },
+  belfry: { gfx: { ambient: '#645f7c', ambientI: 1.05, sun: '#b6b2d2', sunI: 1.7, fog: '#040206', dark: [17, 29], lamp: '#ffb27a', lampI: 6, bloom: 1.05, exposure: 1.32, tint: '#fff8f4' }, mist: ['#9a8290', .2, .9], lm: .8, base: [.013, .013, .024] },
 };
 /** 방 성격별 바닥 색조 */
 const TINT = { library: [1.12, .98, .82], cloister: [.86, 1.04, .92], refectory: [1.08, .97, .88], chapel: [1.06, .98, .92], ritual: [.9, .82, 1.12], cages: [1.1, .84, .8], ossuary: [.94, 1.04, .88], opengraves: [.92, .84, .78], pyre: [.9, .8, .74], grove: [.86, 1.02, .84], burial: [.96, .92, .88], embalm: [1, .94, .9] };
@@ -35,7 +35,7 @@ class Pool {
   }
   refresh(x, z, r) { if (!this.im) return; const R = (r + this.rad) ** 2, M = this.im.array, C = this.ic.array; let k = 0; for (const it of this.items) { if (!it.on || (it.x - x) ** 2 + (it.z - z) ** 2 > R) continue; M.set(it.m, k * 16); C[k * 3] = it.c[0]; C[k * 3 + 1] = it.c[1]; C[k * 3 + 2] = it.c[2]; k++; } for (const m of this.meshes) { m.count = k; m.visible = k > 0; } if (k) { this.im.clearUpdateRanges(); this.im.addUpdateRange(0, k * 16); this.im.needsUpdate = true; this.ic.clearUpdateRanges(); this.ic.addUpdateRange(0, k * 3); this.ic.needsUpdate = true; } this.dirty = false; }
 }
-const NOCAST = new Set(['rubble1', 'rubble2', 'dust', 'bones', 'skulls', 'grass', 'shroom', 'mound', 'dirtPile', 'openGrave', 'papers', 'plates', 'rug', 'rugLong', 'candles', 'hangLantern', 'chainWall', 'urnShard', 'sealShard', 'low', 'lowBroken', 'postL', 'books', 'shovel', 'wrap', 'sconce', 'sconceCold', 'bedroll', 'stringLight', 'pot', 'sacks', 'voidPillar', 'voidArch']);
+const NOCAST = new Set(['rubble1', 'rubble2', 'dust', 'bones', 'skulls', 'grass', 'shroom', 'mound', 'dirtPile', 'openGrave', 'papers', 'plates', 'rug', 'rugLong', 'candles', 'hangLantern', 'chainWall', 'urnShard', 'sealShard', 'low', 'lowBroken', 'postL', 'books', 'shovel', 'wrap', 'sconce', 'sconceCold', 'bedroll', 'stringLight', 'pot', 'sacks', 'voidPillar', 'voidArch', 'vesselBroken', 'hookBig', 'plate0', 'plate1', 'plate2']);
 
 export async function buildLevel(areaId, { seed = 1, diff = 0 } = {}) {
   const A = AREAS[areaId], theme = A.theme, mood = MOOD[theme], t0 = performance.now(), g = generate(areaId, (seed | 0) || 1), rnd = seeded(seed * 31 + 5), lap = []; const mark = n => { lap.push([n, Math.round(performance.now() - t0)]); return rest(); }; await mark('gen');
@@ -68,7 +68,8 @@ export async function buildLevel(areaId, { seed = 1, diff = 0 } = {}) {
   const flameMesh = makeFlames(flames, rnd, own); if (flameMesh) group.add(flameMesh.mesh); const beams = makeBeams(g, own); if (beams) group.add(beams); const st = makeStains(g, own); if (st) group.add(st); await mark('fx');
   const mist = new T.Mesh(own(new T.PlaneGeometry(56, 56).rotateX(-H2)), own(FM.mistMat(...mood.mist, g.outdoor ? .4 : .45))); mist.position.y = g.outdoor ? .42 : .3; mist.renderOrder = 3; mist.frustumCulled = false; group.add(mist);
   let abyss = null; if (!g.outdoor) { abyss = new T.Mesh(own(new T.PlaneGeometry(110, 110).rotateX(-H2)), own(FM.abyssMat(mood.mist[0]))); abyss.position.y = -7.5; abyss.renderOrder = 2; abyss.frustumCulled = false; group.add(abyss); }
-  if (g.runeGlow || g.arena) { const tx = own(g.arena ? FM.bellFloorTex() : FM.runeTex()), list = g.arena ? [{ x: 0, z: 0, s: 24.6, c: '#7f9ce0' }] : g.runeGlow, pg = own(new T.PlaneGeometry(1, 1).rotateX(-H2)); S.glyph = []; for (const r of list) { if (g.arena) { const m = new T.Mesh(pg, own(FM.glyphMat(tx, '#ffffff', true))); m.material.uniforms.uK.value = .72; m.scale.setScalar(r.s); m.position.set(r.x, .016, r.z); m.renderOrder = -4; group.add(m); } const m = new T.Mesh(pg, own(FM.glyphMat(tx, r.c, false))); m.material.uniforms.uK.value = g.arena ? .3 : .34; m.scale.setScalar(r.s); m.position.set(r.x, .02, r.z); m.renderOrder = -3; group.add(m); S.glyph.push(m); } }
+  if (g.arena) { const tx = own(FM.ritualTex()), pg = own(new T.PlaneGeometry(FM.RITE, FM.RITE).rotateX(-H2)); S.rite = [true, false].map((mul, i) => { const m = new T.Mesh(pg, own(FM.ritualMat(tx, mul))); m.position.y = .016 + i * .004; m.renderOrder = -4 + i; group.add(m); return m.material.uniforms; })[1]; }
+  if (g.runeGlow) { const tx = own(FM.runeTex()), pg = own(new T.PlaneGeometry(1, 1).rotateX(-H2)); S.glyph = []; for (const r of g.runeGlow) { const m = new T.Mesh(pg, own(FM.glyphMat(tx, r.c, false))); m.material.uniforms.uK.value = .34; m.scale.setScalar(r.s); m.position.set(r.x, .02, r.z); m.renderOrder = -3; group.add(m); S.glyph.push(m); } }
 
   // ── 상호작용 물체 ──
   const relight = (l, k) => { if (!l) return; const d = k - (l.k ?? 1); if (Math.abs(d) < 1e-3) return; l.k = k; lm.add(l, d); lm.encode(...lm.region(l)); lmTex.needsUpdate = true; for (const f of flames) if (f.l === l) f.w = (f.w0 ??= f.w) * k; flameMesh?.sync(); };
@@ -90,7 +91,10 @@ export async function buildLevel(areaId, { seed = 1, diff = 0 } = {}) {
     } else if (t.type === 'waystone') { pool('waystone', () => buildProp('waystone')).add(mat4(t.x, 0, t.z, t.yaw), t.x, t.z); const m = glowMat('#58b8ff'); single(glowGeo('waystoneGlow'), t.x, 0, t.z, t.yaw, { P: m }); let lit = 0; t.pulse = k => setGlow(m, (.55 + .3 * Math.sin(k * 1.4)) * (1 + lit)); t.light = () => anim(.8, k => { lit = 1.4 * Math.sin(k * PI) + .5 * k; }); }
     else if (t.type === 'anvil') pool('anvil', () => buildProp('anvil')).add(mat4(t.x, 0, t.z, t.yaw, 1.1), t.x, t.z);
     else if (t.type === 'gate') { const o = single(buildProp('gate'), t.x, 0, t.z, t.yaw); o.scale.x = t.w / 6; o.visible = false; t.shut = false; t.close = () => { if (t.shut) return; t.shut = true; o.visible = true; anim(.32, k => { o.position.y = 3.2 * (1 - k * k); }, () => { G.fx?.burst('dust', t.x, .2, t.z, { scale: 1.4 }); G.shake(.35); }); t.col.forEach(c => nav.toggle(c, true)); }; t.open = () => { if (!t.shut) return; t.shut = false; t.col.forEach(c => nav.toggle(c, false)); anim(.9, k => { o.position.y = 3.2 * k; }, () => { if (!t.shut) o.visible = false; }); }; }
-    else if (t.type === 'bell') { const o = new T.Group(), top = 6.38; o.position.set(t.x, t.y + top, t.z); o.rotation.y = t.yaw; for (const p of parts(build(BELL))) { const m = new T.Mesh(p.geo, p.mat); m.position.y = -top; m.castShadow = true; o.add(m); } group.add(o); S.bell = { o, a: .012, t: 0, amp: 0 }; t.ring = (k = 1) => { S.bell.amp = .3 * k; S.bell.t = 0; }; }
+    else if (t.type === 'bell') { // 군주의 심장: 살(뛴다)과 쇠(버틴다). ring()은 거대한 박동 한 번
+      const o = new T.Group(), H = build(HEART, 5), [fm, im] = ['F', 'I'].map(k => { const m = own(FM.heartMat()), q = new T.Mesh(own(H[k]), m); q.receiveShadow = k === 'I'; o.add(q); return m; }); fm.userData.u.uGlowAll.value = .022; fm.userData.u.uRim.value.set(1, .16, .08, .07); o.position.set(t.x, 0, t.z); o.rotation.y = t.yaw; group.add(o); const B = S.heart = { t, o, fm, im, p: .9, big: 0, rt: 9 };
+      t.ring = (k = 1) => { B.p = B.rt = 0; B.big = k; const c = Math.SQRT1_2; G.fx?.light?.(t.x + c, 3, t.z + c, { color: '#ff5a2a', intensity: 60 * k, dist: 14, life: .8 }); for (let i = 0; i < 16; i++) { const a = Math.random() * 6.283; G.fx?.spawn?.({ x: t.x + Math.sin(a) * 1.8 + c, y: 2.6 + Math.random() * 2.4, z: t.z + Math.cos(a) * 1.8 + c, vx: Math.sin(a) * 2.2 + 1.2, vy: 1 + Math.random() * 1.6, vz: Math.cos(a) * 2.2 + 1.2, life: 1 + Math.random(), size: .07, size1: .01, color: '#ff6a2a', intensity: 4, sprite: 'glow', grav: 2.2, drag: .8, add: 1 }); } };
+    }
     else if (t.type === 'exit') S.exit = portal(t);
   }
   /** 큰 문: 잠긴 문짝 + 쇠사슬 → unlock()에서 사슬이 타 없어지고 문이 열리며 빛이 쏟아진다 */
@@ -119,8 +123,12 @@ export async function buildLevel(areaId, { seed = 1, diff = 0 } = {}) {
     update(dt) {
       const h = G.hero || level.focus, x = h.x, z = h.z; now += dt; refresh(x, z, false); mist.position.x = Math.round(x); mist.position.z = Math.round(z); if (abyss) { abyss.position.x = Math.round(x) - 5; abyss.position.z = Math.round(z) - 5; }
       for (let i = anims.length - 1; i >= 0; i--) { const a = anims[i]; a.t += dt; const k = Math.min(1, a.t / a.dur); a.fn(k); if (k >= 1) { anims.splice(anims.indexOf(a), 1); a.done?.(); } }
-      for (const t of g.things) if (t.pulse && Math.abs(t.x - x) < 24) t.pulse(now); if (S.exit?.sig) for (const s of S.exit.sig) s.userData.pulse?.(now); if (S.glyph) S.glyph.forEach((m, i) => { m.material.uniforms.uK.value = (g.arena ? .3 : .34) * (1 + .3 * Math.sin(now * 1.1 + i)); });
-      if (S.bell) { const b = S.bell; b.t += dt; b.amp *= Math.exp(-.32 * dt); b.o.rotation.x = Math.sin(b.t * 2.15) * b.amp + Math.sin(now * .6) * .011; b.o.rotation.z = Math.sin(now * .43) * .008; }
+      for (const t of g.things) if (t.pulse && Math.abs(t.x - x) < 24) t.pulse(now); if (S.exit?.sig) for (const s of S.exit.sig) s.userData.pulse?.(now); if (S.glyph) S.glyph.forEach((m, i) => { m.material.uniforms.uK.value = .34 * (1 + .3 * Math.sin(now * 1.1 + i)); });
+      if (S.heart) { // 두근: 심방이 먼저 차고 심실이 크게 뛴 뒤, 조금 약하게 한 번 더
+        const B = S.heart; B.p += dt; B.rt += dt; if (B.p > BEAT) B.p -= BEAT; B.big *= Math.exp(-.8 * dt); const lub = thump(B.p), dub = thump(B.p - .34), b = lub + .62 * dub, k = 1 + 2.4 * B.big; B.fm.userData.uBeat.value.set((thump(B.p + .13) * .5 + thump(B.p - .2) * .7) * .075 * k - .02 * lub * k, b * .062 * k);
+        const e = (.62 + 1.5 * b) * (1 + 1.1 * B.big); B.fm.userData.u.uGlow.value.set(1.5 * e, .36 * e, .085 * e); B.o.position.y = B.rt < 1.2 ? Math.sin(B.rt * 46) * .035 * Math.exp(-B.rt * 4) : 0; B.o.rotation.z = Math.sin(now * .43) * .004;
+        S.rite.uB.value = b * (1 + B.big); S.rite.uW.value.set(B.p * 9, .75 * Math.exp(-B.p * .9), B.rt * 17, B.rt < 5 ? 1.8 * Math.exp(-B.rt * 1.15) : 0);
+      }
       const fx = G.fx, d = G.gfx?.density ?? 1; if (!fx || dt <= 0) return; emT += dt * d; moT += dt * d;
       while (emT > .12) { emT -= .12; if (!lightsNear.length) break; const l = lightsNear[Math.floor(Math.random() * lightsNear.length)], c = EMB[l.fk || 0]; if (l.k !== undefined && l.k < .5) continue; fx.spawn({ x: l.x + (Math.random() - .5) * l.fl * .7, y: l.y + .15, z: l.z + (Math.random() - .5) * l.fl * .7, vx: (Math.random() - .5) * .5, vy: .7 + Math.random() * 1.1, vz: (Math.random() - .5) * .5, life: .8 + Math.random() * 1.1, size: .035 + Math.random() * .03, size1: .005, color: c, intensity: 4, sprite: 'glow', grav: -.25, drag: .6, add: 1 }); }
       while (moT > .3) { moT -= .3; const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * 11, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (!nav.floorAt(px, pz)) continue; if (g.arena && Math.random() < .5) fx.spawn({ x: px, y: .1, z: pz, vx: 0, vy: .35 + Math.random() * .5, vz: 0, life: 4, size: .05, size1: .01, color: '#ff7a3a', intensity: 2.2, sprite: 'glow', drag: 0, add: 1 }); else fx.spawn({ x: px, y: .4 + Math.random() * 2, z: pz, vx: (Math.random() - .5) * .22, vy: .04 + Math.random() * .08, vz: (Math.random() - .5) * .22, life: 5, size: .03 + Math.random() * .025, size1: .02, color: DUST[theme], intensity: .55, sprite: 'glow', drag: 0, add: 1 }); }
@@ -130,7 +138,7 @@ export async function buildLevel(areaId, { seed = 1, diff = 0 } = {}) {
   };
   refresh(g.start.x, g.start.z, true); await mark('done'); level.ms = lap[lap.length - 1][1]; return level;
 }
-const EMB = ['#ff8a30', '#8fe8b4', '#a884e8', '#8fd8ff'], DUST = { camp: '#ffcf9a', grave: '#a8d0dc', abbey: '#cfd8ff', crypt: '#9fe0b8', belfry: '#d8c0ff' };
+const EMB = ['#ff8a30', '#8fe8b4', '#a884e8', '#8fd8ff'], DUST = { camp: '#ffcf9a', grave: '#a8d0dc', abbey: '#cfd8ff', crypt: '#9fe0b8', belfry: '#ffc0a8' };
 const WTINT = { camp: '#ffffff', grave: '#e9eef2', abbey: '#f2f2f6', crypt: '#efe9e2', belfry: '#eeeaf2' }, FTINT = { camp: '#e8e2d8', grave: '#e6e6dc', abbey: '#f0f0f2', crypt: '#eeece6', belfry: '#eeecf4' };
 
 /** 바닥 재질 다듬기: 그림자 경계를 따라 생기는 가짜 하이라이트 줄무늬를 누르고, 야외 흙의 흰 자갈을 가라앉힌다. gfx.js의 해당 구절이 바뀌면 조용히 원래대로 */

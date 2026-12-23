@@ -7,6 +7,8 @@ import { AREA_ICON, slotIcon, svg } from './ui-icons.js';
 import { KEYS } from './ui-controls.js';
 import { setSetting, settings } from './ui-settings.js';
 import { snd } from './ui-sheets.js';
+import { PACTS } from './story.js';
+import { demonOf, taintMeter } from './ui-voice.js';
 
 const BAG = 24, COMMON_ICON = { vigor: 'vigor', might: 'might', precision: 'precision', haste: 'haste', dodge3: 'dodge3', insight: 'insight' };
 /** 특성 아이콘: 스킬 특성은 그 스킬 그림, 공통은 전용 그림 */
@@ -42,13 +44,15 @@ export function createMenus(sheets) {
     function gear() {
       pickSel(); const worn = el('div.worn', null, Object.keys(SLOTS).map(k => { const it = h.gear[k]; return el('div', null, cell(h, it, { slot: k, worn: true, sel: it && it === sel, label: SLOTS[k] + ' 칸, 비어 있음', tap: it ? choose(it) : null }), el('span', { text: SLOTS[k] })); }));
       const grid = el('div.grid', null, Array.from({ length: Math.max(BAG, h.bag.length) }, (_, i) => { const it = h.bag[i]; return cell(h, it, { sel: it && it === sel, tap: it ? choose(it) : null }); }));
-      const junk = h.bag.filter(i => i.rar < 2 && !(h.gear[i.slot] && better(h, i))), all = el('button.sellall', { disabled: !junk.length, 'aria-label': '일반·마법 장비 모두 팔기. 더 좋은 장비는 남긴다' }); if (junk.length) sure(all, '일반·마법 모두 팔기', () => `${junk.length}개, 금 ${num(junk.reduce((a, i) => a + sellPrice(i), 0))}에 팔까요?`, () => { G.emit('sellAll'); s.draw(); }); else all.textContent = '모두 팔기';
+      const junk = h.bag.filter(i => i.rar < 2 && !(h.gear[i.slot] && better(h, i))), all = el('button.sellall', { disabled: !junk.length, 'aria-label': '일반, 마법 장비 모두 팔기. 더 좋은 장비는 남긴다' }); if (junk.length) sure(all, '일반, 마법 모두 팔기', () => `${junk.length}개, 금 ${num(junk.reduce((a, i) => a + sellPrice(i), 0))}에 팔까요?`, () => { G.emit('sellAll'); s.draw(); }); else all.textContent = '모두 팔기';
       const wornNow = sel && h.gear[sel.slot] === sel, right = el('div.b-right'); if (sel) { right.append(itemCard(h, sel, wornNow ? null : h.gear[sel.slot]), wornNow ? el('p.note', { text: '착용 중인 장비예요. 강화는 야영지 대장장이에게 맡기세요.' }) : el('div.acts', null, el('button.plaque.wax', { tap: () => { G.emit('equip', sel); s.draw(); } }, '착용'), el('button.plaque.iron', { tap: () => { const it = sel, i = h.bag.indexOf(it); sel = h.bag[i + 1] || h.bag[i - 1] || null; G.emit('sell', it); s.draw(); } }, '팔기 ', coin(sellPrice(sel))))); } else right.append(el('p.note', { text: '아직 주운 장비가 없어요. 적을 쓰러뜨리거나 상자를 열어 보세요.' }));
       return [el('div.b-left', null, worn, el('div.b-info', null, el('span', { text: `${h.bag.length} / ${BAG}` }), all, coin(h.gold || 0)), grid), right];
     }
     function stat() {
       const t = h.stats, C = CLASSES[h.cls], p = v => Math.round(v * 100) + '%', red = t.armor / (t.armor + 45 + 13 * h.level), R = [['공격력', num(t.atk)], ['치명타 확률', p(t.crit)], ['치명타 피해', p(t.critMul)], ['스킬 피해', p(t.elem)], ['최대 체력', num(t.maxHp)], ['방어력', `${num(t.armor)} (피해 ${p(red)} 감소)`], ['적중할 때 회복', num(t.loh || 0)], ['이동 속도', p(t.speed / C.speed)], ['재사용 대기시간 감소', p(t.cdr)], ['골드 획득', p(t.gold)]], legs = Object.values(h.gear).filter(i => i?.leg).map(legend);
-      return [el('div.leaf', null, el('h3', { text: `${C.name}, 레벨 ${h.level}` }), el('ul.stats', null, R.map(([a, b]) => el('li', null, el('span', { text: a }), el('b', { text: b })))), h.kills ? el('p.leaf-n', { text: `지금까지 ${num(h.kills)}마리를 쓰러뜨렸다.` }) : ''), el('div.leaf', null, el('h3', { text: '전설 효과' }), legs.length ? el('ul.legs', null, legs.map(l => el('li', null, el('b', { text: l.name }), el('span', { text: l.desc })))) : el('p.leaf-n', { text: '전설 장비를 착용하면 여기에 효과가 적힌다. 보스와 큰 상자에서 잘 나온다.' }))];
+      const D = demonOf(h.cls), took = Object.entries(PACTS).flatMap(([k, P]) => ['eat', 'burn'].map(w => [P, w, h.pacts?.[k]?.[w] || 0])).filter(x => x[2] > 0);
+      const vessel = el('div.leaf.vessel', { style: { '--ac': D.color } }, el('div.vs-h', null, el('span', { svg: svg(D.icon) }), el('div', null, el('h3', { text: D.name }), el('p', { text: `몸속에 든 ${D.title}` }))), el('div.vs-t', null, el('span', { text: '타락' }), taintMeter()), took.length ? el('ul', null, took.map(([P, w, n]) => el('li.' + w, null, el('span.vs-i', { svg: svg(w) }), el('div', null, el('b', { text: P[w].name + (n > 1 ? `, ${n}겹` : '') }), el('small', { text: `${P.what}, ${w === 'eat' ? '삼켰다' : '태웠다'}` }), el('p', { text: P[w].desc }))))) : el('p.vs-n', { text: '아직 다른 악마를 만나지 않았다. 보스를 쓰러뜨리면 그 악마를 삼킬지 태울지 고른다.' }));
+      return [vessel, el('div.leaf', null, el('h3', { text: `${C.name}, 레벨 ${h.level}` }), el('ul.stats', null, R.map(([a, b]) => el('li', null, el('span', { text: a }), el('b', { text: b })))), h.kills ? el('p.leaf-n', { text: `지금까지 ${num(h.kills)}마리를 쓰러뜨렸다.` }) : ''), el('div.leaf', null, el('h3', { text: '전설 효과' }), legs.length ? el('ul.legs', null, legs.map(l => el('li', null, el('b', { text: l.name }), el('span', { text: l.desc })))) : el('p.leaf-n', { text: '전설 장비를 착용하면 여기에 효과가 적힌다. 보스와 큰 상자에서 잘 나온다.' }))];
     }
     function tal() {
       const C = CLASSES[h.cls], row = t => { const r = h.talents[t.id] || 0; return el('li' + (r ? '.on' : ''), null, el('span.t-ic', { svg: svg(talentIcon(h.cls, t)) }), el('div', null, el('b', { text: t.name + (t.max > 1 ? ` ${r}/${t.max}` : '') }), el('span', { text: t.desc })), r ? el('i.t-ok', { svg: svg('check') }) : ''); };

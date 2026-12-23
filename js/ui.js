@@ -10,12 +10,13 @@ import { createHud } from './ui-hud.js';
 import { createSheets, snd } from './ui-sheets.js';
 import { createMenus } from './ui-menus.js';
 import { createStory } from './ui-story.js';
+import { demonOf, voice } from './ui-voice.js';
 import { emitSettings, setSetting, settings } from './ui-settings.js';
 
 export function createUI(root) {
   skin(); mountTitle(root); const C = getControls(), sheets = createSheets(root), menus = createMenus(sheets), story = createStory(sheets), float = createFloat(); let titleOn = true, ready = false, told = false, hudOn = false, area = false;
   const may = () => hudOn && !sheets.count && G.input?.enabled !== false && G.mode !== 'load', hud = createHud({ map: () => may() && menus.map(), bag: () => may() && menus.inventory(), set: () => may() && menus.settings() });
-  const going = el('div.going', null, el('span', { svg: svg('belltower') }), el('p')); root.prepend(float.el, C.el, hud.el); root.append(going); hud.show(false);
+  const going = el('div.going', null, el('span', { svg: svg('heart') }), el('p')); root.prepend(float.el, C.el, hud.el); root.append(going); hud.show(false); const wh = el('div.whisper', { 'aria-live': 'polite' }); hud.el.append(wh); let wT = 0;
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return; const s = sheets.top, c = e.code;
     if (s) { if (e.repeat) return; if (typeof s.key === 'function') { if (['Space', 'Enter'].includes(c) && document.activeElement?.closest?.('.sheet button')) return; if (c === 'Space') e.preventDefault(); s.key(c); } else if (c === 'Escape' || c === s.key) { e.preventDefault(); if (!s.sticky) s.close(); } return; }
@@ -35,8 +36,10 @@ export function createUI(root) {
         const menu = () => p.menu.replaceChildren(...(hasSave ? [el('button.plaque.wax', { tap: () => end('continue') }, '이어하기', info ? el('span.t-info', { text: info }) : ''), el('button.t-quiet', { tap: () => { snd('click'); fresh(); } }, '새로 시작')] : [el('button.plaque.wax', { tap: () => end('new') }, '모험 시작하기')])), key = e => { if (e.code === 'Enter' && document.activeElement?.tagName !== 'BUTTON') end(hasSave ? 'continue' : 'new'); }; menu(); addEventListener('keydown', key); p.box.classList.add('ready');
       });
     },
-    classSelect: story.classSelect, dialog: story.dialog, talents: story.talents, death: story.death, ending: story.ending,
-    showHud(on) { hudOn = !!on; if (hudOn && !told) { told = true; emitSettings(); } if (hudOn && titleOn) { titleOn = false; mountTitle(root).box.classList.add('out'); setTimeout(dropTitle, 750); } hud.show(hudOn); if (!on) float.clear(); },
+    classSelect: story.classSelect, dialog: story.dialog, talents: story.talents, devour: story.devour, death: story.death, ending: story.ending,
+    /** 몸속 악마의 속삭임. 싸움을 멈추지 않는다. 새 말이 오면 앞의 말을 밀어낸다 */
+    whisper(text) { if (!text) return; const D = demonOf(), e = el('div.wh', { style: { '--ac': D.color } }, el('span.wh-ic', { svg: svg(D.icon) }), el('p', null, voice(text))); clearTimeout(wT); for (const o of [...wh.children]) { o.classList.add('out'); setTimeout(() => o.remove(), 260); } wh.append(e); wT = setTimeout(() => { e.classList.add('out'); setTimeout(() => e.remove(), 700); }, 3000 + Math.min(1400, text.length * 40)); },
+    showHud(on) { hudOn = !!on; if (hudOn && !told) { told = true; emitSettings(); } if (hudOn && titleOn) { titleOn = false; mountTitle(root).box.classList.add('out'); setTimeout(dropTitle, 750); } hud.show(hudOn); if (!on) { float.clear(); clearTimeout(wT); wh.replaceChildren(); } },
     /** 매 프레임. dt는 실제 시간(초) */
     update(dt) { const load = G.mode === 'load' && !titleOn; if (load !== area) { area = load; going.classList.toggle('on', load); going.lastChild.textContent = load ? '아래로 내려가는 중' : ''; } if (!hudOn) return; hud.update(dt); float.draw(dt); },
     number: float.number, banner: hud.banner, toast: hud.toast, objective: hud.objective, boss: hud.boss, prompt: hud.prompt, loot: float.loot,

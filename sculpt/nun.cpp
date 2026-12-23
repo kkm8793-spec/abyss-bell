@@ -1,5 +1,6 @@
 // 엘리즈 수녀: 쉰 줄의 지친 눈, 흰 두건과 검은 베일, 털실 숄, 흙 묻은 치맛단, 촛대
 #include "sdf.h"
+#include "vessel.h"
 std::vector<Part> parts;
 // ── 얼굴 도구(나이·골격 조절) ── 머리 좌표: 원점 = 눈높이 가운데, z 앞, 크기 1배에서 정수리 .125 턱끝 -.112
 struct FP { float jaw = 1, chin = 1, cheek = 1, brow = 1, nose = 1, crook = 0, lip = 1, age = 0, up = .0052f, lo = .004f, droop = 0, hollow = 0, smile = 0, tilt = 0, frown = 1, neck = 1, ear = 24; bool ears = true, eyes = true; };
@@ -60,10 +61,10 @@ static float skirt(V3 p) { float hem, b = skirtR(p, hem) * .68f; float d = smax(
 static float cord(V3 p) { float hem, b = skirtR(p, hem) * .68f - .006f; if (p.z < 0) return .1f; float sw = .006f * sinf(p.y * 21); float l1 = seg2(p.x + sw, p.y, .046f, .975f, .062f, .585f), l2 = seg2(p.x - sw, p.y, .040f, .975f, .020f, .665f); float r = .0072f + .0014f * sinf(p.y * 420 + 900 * p.x); float kn = 0; for (float y : {.70f, .64f, .59f}) kn += .0062f * gauss(p.y - y, .011f); for (float y : {.67f, .73f}) kn += .0062f * gauss(p.y - y, .011f) * (p.x < .04f); return std::min(onSurf(b, l1, r + kn), onSurf(b, l2, r + kn)) * .85f; }
 static float habT(V3 p) { return H.torso(p) - .017f - .004f * noise(p * 13) - .006f * sinf(p.x * 95 + 2 * noise(p * 10)) * ss(1.17f, 1.0f, p.y) - .014f * gauss(p.y - 1.045f, .035f); }
 static float belt(V3 p) { float A = atan2f(p.x, p.z), hm; float b = smin(habT(p), skirtR(p, hm) * .68f, .02f) - .008f; float tw = .0016f * sinf(A * 46 + p.y * 330); float d = 1; for (int i = 0; i < 2; i++) d = std::min(d, hyp(b, p.y - .978f + i * .017f - .006f * sinf(A + i)) - .0098f - tw); V3 k = p - V3(.044f, .968f, .158f); return smin(d, ellip(rotZ(k, 25), V3(.021f, .015f, .013f)) - .002f * sinf(k.x * 300 + k.y * 220), .006f); }
-// ── 묵주와 작은 종 ──
+// ── 묵주와 작은 그릇 ──
 static float rosary(V3 p) { if (p.z < .02f) return .1f; float b = shawlOff(p) - .013f; float x = std::fabs(p.x + .004f), y = p.y; static const float P[7][2] = {{.150f, 1.445f}, {.118f, 1.37f}, {.084f, 1.30f}, {.058f, 1.25f}, {.034f, 1.212f}, {.010f, 1.193f}, {.0f, 1.190f}}; float best = 1, s = 0, S = 0; for (int i = 0; i < 6; i++) { float ax = P[i][0], ay = P[i][1], dx = P[i + 1][0] - ax, dy = P[i + 1][1] - ay, L = hyp(dx, dy), t = sat(((x - ax) * dx + (y - ay) * dy) / (L * L)), l = hyp(x - ax - dx * t, y - ay - dy * t); if (l < best) { best = l; S = s + t * L; } s += L; } float bd = std::fabs(cosf(S / .0165f * PI * .5f * 2 * .5f)); float d = hyp(b, best) - (.0022f + .0062f * sqrtf(bd)); return smax(d, y - 1.44f, .004f) * .8f; }
-static V3 bellC(V3 p) { static float z0 = -1; if (z0 < 0) { float z = .3f; while (z > 0 && shawlOff({-.004f, 1.15f, z}) > .016f) z -= .001f; z0 = z; } return p - V3(-.004f, 1.182f, z0 + .008f); }
-static float bell(V3 p) { V3 b = bellC(p); float y = -b.y, r = hyp(b.x, b.z); float R = .0115f + .0075f * ss(.0f, .018f, y) + .010f * ss(.026f, .046f, y); float d = smax(std::max(r - R, y - .046f), .002f - y, .006f) * .8f; d = cut(d, std::max(r - R + .004f, .03f - y), .002f); d = std::min(d, sphere(b - V3(0, -.047f, 0), .0065f)); d = std::min(d, hyp(hyp(b.x, b.y - .004f) - .0065f, b.z) - .0022f); return d; }
+static V3 jarC(V3 p) { static float z0 = -1; if (z0 < 0) { float z = .3f; while (z > 0 && shawlOff({-.004f, 1.15f, z}) > .016f) z -= .001f; z0 = z; } return p - V3(-.004f, 1.182f, z0 + .008f); }
+static float jar(V3 p) { V3 b = jarC(p); return vessel(V3(b.x, -b.y, b.z), 1.05f); }
 // ── 손 ──
 static float hands(V3 p) { V3 h = inB(B_hdL, absx(p)); const float g = .84f; if (p.x < 0) return gripHand(h, g); return openHand(h, g, .55f); }
 // ── 신 ──
@@ -90,7 +91,7 @@ void sculpt() {
   add({"belt", B_pelvis, {-.21f, .93f, -.19f}, {.21f, 1.02f, .20f}, .0036f, 300, 1, belt, [](V3 p, V3 n, const Ctx &c, Surf &s) { fabric(p, n, c, s, hex(0x7d6a4c)); s.c = s.c * mix(1.f, .4f, c.cav); }});
   add({"cord", CLOTH + 0, {-.02f, .56f, .09f}, {.11f, .985f, .29f}, .0032f, 260, 1, cord, [](V3 p, V3 n, const Ctx &c, Surf &s) { fabric(p, n, c, s, hex(0x7d6a4c)); }, false});
   add({"rosary", B_chest, {-.17f, 1.17f, .02f}, {.17f, 1.45f, .23f}, .0024f, 420, 1, rosary, [](V3 p, V3 n, const Ctx &c, Surf &s) { s.c = hex(0x4a2415) * (1 + .4f * fbm(p * 40)); s.c = mix(s.c, hex(0x9a6a45), c.edge * .3f); s.c = s.c * mix(1.f, .3f, c.cav); s.r = .42f; }, false});
-  add({"bell", B_chest, {-.04f, 1.12f, .05f}, {.03f, 1.20f, .25f}, .0020f, 160, 1.3f, bell, [](V3 p, V3 n, const Ctx &c, Surf &s) { brass(p, n, c, s, hex(0x9a7038)); }, false});
+  add({"jar", B_chest, {-.04f, 1.12f, .05f}, {.03f, 1.20f, .25f}, .0020f, 160, 1.3f, jar, [](V3 p, V3 n, const Ctx &c, Surf &s) { brass(p, n, c, s, hex(0x9a7038)); }, false});
   add({"hands", MIRROR + B_hdL, {-.68f, .84f, -.10f}, {.68f, 1.08f, .10f}, .0026f, 900, 1.5f, hands, [](V3 p, V3 n, const Ctx &c, Surf &s) { flesh(p, n, c, s, SKIN * .95f, .25f); }});
   add({"feet", MIRROR + B_ftL, {-.24f, -.06f, -.08f}, {.24f, .16f, .22f}, .0045f, 220, .7f, feet, [](V3 p, V3 n, const Ctx &c, Surf &s) { leather(p, n, c, s, hex(0x231a15)); mud(p, s, .0f, .08f, .8f); }});
   add({"candle", B_wR, {-1.67f, .42f, -.07f}, {-1.53f, .75f, .07f}, .0028f, 420, 1.1f, candleAll, [](V3 p, V3 n, const Ctx &c, Surf &s) { V3 w = wp(p); if (flame(w) < .001f) { float t = sat((w.y - .17f) / .066f); s.c = mix(hex(0xffc874), hex(0xff8a30), t); s.e = .5f; s.r = 1; } else if (wax(w) < .0008f) { s.c = mix(hex(0x9c8a68), hex(0xe0a25a), ss(.10f, .16f, w.y)); s.c = s.c * (1 + .2f * fbm(p * 40)); s.r = .5f; if (w.y > .164f) s.c = V3(.02f); else s.e = .22f * ss(.115f, .16f, w.y); } else brass(p, n, c, s, hex(0x7a5a2e)); }, true, false});

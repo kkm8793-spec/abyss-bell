@@ -147,7 +147,7 @@ function judge(h) {
   h.start({
     id: 'judge', clip: 'ult', dur: 1.1, slot: 4, cancelSkill: .8, cancelDodge: .62, cancelAtk: .84, cancelMove: .84, move: 0, turn: false,
     ev: [[.495, () => {
-      const x = h.x, z = h.z; G.shake(.8); G.hitstop(.06); snd('slam', x, z, 1, .7); snd('bell', x, z, .5, .7); fx.burst('slam', x, .05, z, { scale: 1.25 }); flashLight(x, 2, z, RED, 60, 14, .6);
+      const x = h.x, z = h.z; G.shake(.8); G.hitstop(.06); snd('slam', x, z, 1, .7); snd('clang', x, z, .5, .7); fx.burst('slam', x, .05, z, { scale: 1.25 }); flashLight(x, 2, z, RED, 60, 14, .6);
       fx.decal('ring', x, z, { size: S.range, color: EMB, intensity: 1.7, life: .55 }); fx.decal('crack', x, z, { size: 2.6, yaw: rand(6), color: RED, intensity: 3.2, life: 3 }); smash(x, z, 2.5);
       strike(h, foesIn(x, z, 3), { mul: S.mul * .5, element: 'blood', skill: true, knock: 9, stop: .05, sound: 'hitHeavy' });
       rune = fx.decal('rune', x, z, { size: 3.4, color: GOLD, intensity: 1.1, fadeIn: .2, life: 1.5 }); h.add({ t: 0, up(dt) { this.t += dt; if (Math.random() < dt * 30) { const a = rand(6.283), r = rand(2, S.range); puff('streak', h.x + Math.sin(a) * r, rand(4, 8), h.z + Math.cos(a) * r, 0, -rand(10, 18), 0, .35, .08, 0, RED, 4, 0, 0, 1, 2.6); } return this.t > 2.1; }, end() { rune?.kill(); } });
@@ -174,7 +174,7 @@ function finale(h, S) {
   let x = h.x + Math.sin(h.yaw) * 2, z = h.z + Math.cos(h.yaw) * 2; if (bestSpot(h, S.range * .8, 4, O)) { x = O.x; z = O.z; } else { const p = landing(h, x, z); x = p.x; z = p.z; }
   const fx = G.fx; snd('meteorFall', x, z, .9, .8); fx.decal('rune', x, z, { size: 4.6, color: GOLD, intensity: 1.6, life: .5 }); halo('streak', 24, x, .3, z, 5.5, -13, .4, .13, .02, RED, 5, 1, 0, 2);
   sword(h, x, z, 2.9, .42, 1.2, () => {
-    const R = S.range; smash(x, z, R); G.shake(1.4); G.hitstop(.11); G.slowmo(.35, .35); G.input?.vibrate?.(90); snd('boom', x, z, 1, .7); snd('slam', x, z, 1, .6); snd('bellBig', x, z, .45, 1.2);
+    const R = S.range; smash(x, z, R); G.shake(1.4); G.hitstop(.11); G.slowmo(.35, .35); G.input?.vibrate?.(90); snd('boom', x, z, 1, .7); snd('slam', x, z, 1, .6); snd('heart', x, z, .45, 1.2);
     fx.burst('slam', x, .05, z, { scale: 2 }); fx.burst('fireImpact', x, 1, z, { color: '#ff4a2a', scale: 2.4 }); fx.shock(x, 1, z, { radius: 13, strength: 1.3, life: .8 }); flashLight(x, 3, z, '#ff4a2a', 90, 20, .8);
     fx.decal('crack', x, z, { size: 6.5, yaw: rand(6), color: RED, intensity: 4.5, life: 4.5 }); for (let i = 0; i < 3; i++) fx.decal('ring', x, z, { size: R * (.6 + i * .3), color: i ? RED : EMB, intensity: 2.2 - i * .5, life: .45 + i * .16, delay: i * .05 });
     for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + .3; cutLine(x, .5, z, x + Math.sin(a) * R, .15, z + Math.cos(a) * R, i % 2 ? HOT : RED, .22, .3); }
