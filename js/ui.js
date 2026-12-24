@@ -13,12 +13,13 @@ import { createSouls } from './ui-souls.js';
 import { createStory } from './ui-story.js';
 import { createChars, lastOf, where } from './ui-chars.js';
 import { createTower } from './ui-tower.js';
+import { createRank } from './ui-rank.js';
 import { demonOf, voice } from './ui-voice.js';
 import { emitSettings, setSetting, settings } from './ui-settings.js';
 
 export function createUI(root) {
   skin(); mountTitle(root); const C = getControls(), sheets = createSheets(root), power = createSouls(sheets), menus = createMenus(sheets, power.leaf), story = createStory(sheets), float = createFloat(); let titleOn = true, ready = false, told = false, hudOn = false, area = false;
-  const may = () => hudOn && !sheets.count && G.input?.enabled !== false && G.mode !== 'load', hud = createHud({ map: () => may() && menus.map(), bag: () => may() && menus.inventory(), set: () => may() && menus.settings() }), picker = createChars(sheets), tower = createTower(sheets, hud);
+  const may = () => hudOn && !sheets.count && G.input?.enabled !== false && G.mode !== 'load', hud = createHud({ map: () => may() && menus.map(), bag: () => may() && menus.inventory(), set: () => may() && menus.settings() }), rank = createRank(sheets), picker = createChars(sheets, rank), tower = createTower(sheets, hud);
   let gone = 0; /** 첫 화면을 치운다. keep이면 뒤로 돌아올 때를 위해 쉬게만 한다 */ const hideTitle = keep => { titleOn = false; clearTimeout(gone); mountTitle(root).box.classList.add('out'); gone = setTimeout(() => keep ? restTitle(true) : dropTitle(), 750); }, freeTitle = () => { if (!titleOn) { clearTimeout(gone); gone = setTimeout(dropTitle, 750); } }, /** 첫 화면을 거치지 않고 바로 열릴 때(캐릭터 선택으로 나왔을 때) */ cover = () => { if (!told) { told = true; emitSettings(); } if (titleOn) hideTitle(true); };
   const going = el('div.going', null, el('span', { svg: svg('heart') }), el('p')); root.prepend(float.el, C.el, hud.el); root.append(going); hud.show(false); const wh = el('div.whisper', { 'aria-live': 'polite' }); hud.el.append(wh); let wT = 0;
   addEventListener('keydown', e => {
@@ -42,7 +43,7 @@ export function createUI(root) {
     },
     /** 캐릭터 화면. del(slot)은 지운 뒤의 새 slots를 돌려준다 */
     chars: (o = {}) => (cover(), picker.chars(o)).then(r => { if (r.act === 'play') freeTitle(); return r; }), classSelect: cb => (cover(), story.classSelect(cb)).then(c => { if (c) freeTitle(); return c; }),
-    towerHud: tower.towerHud, towerFloor: tower.towerFloor, boon: tower.boon, boonMany: tower.boonMany, towerEnd: tower.towerEnd,
+    towerHud: tower.towerHud, towerFloor: tower.towerFloor, boon: tower.boon, boonMany: tower.boonMany, /** 탑 순위표 rank(slots, 지금 칸) */ rank, towerEnd: tower.towerEnd,
     dialog: story.dialog, talents: story.talents, absorb: power.absorb, souls: power.souls, death: story.death, ending: story.ending,
     /** 몸속 악마의 속삭임. 싸움을 멈추지 않는다. 새 말이 오면 앞의 말을 밀어낸다 */
     whisper(text) { if (!text) return; const D = demonOf(), e = el('div.wh', { style: { '--ac': D.color } }, el('span.wh-ic', { svg: svg(D.icon) }), el('p', null, voice(text))); clearTimeout(wT); for (const o of [...wh.children]) { o.classList.add('out'); setTimeout(() => o.remove(), 260); } wh.append(e); wT = setTimeout(() => { e.classList.add('out'); setTimeout(() => e.remove(), 700); }, 3000 + Math.min(1400, text.length * 40)); },

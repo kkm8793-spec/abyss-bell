@@ -6,6 +6,7 @@ import { svg } from './ui-icons.js';
 import { span } from './ui-chars.js';
 import { snd } from './ui-sheets.js';
 import { demonOf } from './ui-voice.js';
+import { lap } from './ui-rank.js';
 
 /** 이번 열 층: 지나온 층은 차 있고, 지금 층은 크게, 5층은 정예, 10층은 보스 */
 function rungs(floor) { const a = Math.floor((floor - 1) / 10) * 10; return el('div.tw-r', { role: 'img', 'aria-label': `${a + 10}층까지 ${a + 10 - floor}층` }, el('span', { text: String(a + 1) }), Array.from({ length: 10 }, (_, i) => { const n = a + 1 + i; return el('i' + (n < floor ? '.on' : n === floor ? '.now' : '') + (n % 10 === 0 ? '.bs' : n % 5 === 0 ? '.elite' : ''), n % 10 === 0 ? { svg: svg('skull') } : null); }), el('span', { text: String(a + 10) })); }
@@ -48,12 +49,12 @@ export function createTower(sheets, hud) {
   }
   // ── 도전 끝 ──
   /** loot: 얻은 장비 수(또는 배열), boons: 고른 은총 배열 → 'again' | 'camp' | 'title' */
-  function towerEnd({ floor = 1, best: top = floor, isBest = false, kills = 0, time = 0, loot, boons = [] } = {}) {
+  function towerEnd({ floor = 1, best: top = floor, isBest = false, kills = 0, time = 0, loot, boons = [], lapT = 0, place } = {}) {
     return new Promise(ok => {
       const s = sheets.open('towerend', { cls: 'towerend' + (isBest ? ' best' : ''), label: '탑 도전 끝', bare: true, sticky: true, noscroll: true }), D = demonOf(); let over = false; s.el.style.setProperty('--ac', CLASSES[G.hero?.cls]?.color || D.color);
       const go = r => { if (over || performance.now() - s.at < 700) return; over = true; snd('click'); s.close(true); ok(r); }, n = Array.isArray(loot) ? loot.length : +loot || 0, got = []; for (const b of boons || []) { const g = got.find(x => x.b.id === b.id); g ? g.n++ : got.push({ b, n: 1 }); }
       const rows = [['쓰러뜨린 적', kills.toLocaleString('ko-KR')], ['버틴 시간', time < 60 ? `${Math.round(time)}초` : span(time)], ['얻은 장비', `${n}개`]];
-      s.body.append(el('div.te-top', null, el('small', { text: isBest ? '새 기록' : '여기까지 올랐다' }), el('div.te-n', null, el('b', { text: String(floor) }), el('span', { text: '층' })), rungs(floor), el('p.te-b', { text: isBest ? `${top}층까지 넘었다. 지금까지 가장 높다.` : `최고 기록 ${top}층` })),
+      s.body.append(el('div.te-top', null, el('small', { text: isBest ? '새 기록' : '여기까지 올랐다' }), el('div.te-n', null, el('b', { text: String(floor) }), el('span', { text: '층' })), rungs(floor), el('p.te-b', { text: isBest ? `${top}층까지 넘었다. 지금까지 가장 높다.` : `최고 기록 ${top}층` }), place?.of > 1 ? el('p.te-p', null, `내 캐릭터 ${place.of}명 가운데 ${place.rank}위`, lapT ? el('span', { text: `${top}층을 ${lap(lapT)}에 깼다` }) : '') : ''),
         el('div.te-x', null, el('ul.te-s', null, rows.map(([a, b]) => el('li', null, el('b', { text: b }), el('span', { text: a })))), got.length ? el('ul.te-g', { 'aria-label': '이번에 받은 은총' }, got.map(({ b, n }) => el('li', null, el('i', { svg: svg(b.icon) }), el('span', { text: b.name + (n > 1 ? ` ×${n}` : '') })))) : '', el('div.te-a', null, el('button.plaque.wax.wide', { tap: () => go('again') }, '다시 오르기'), el('div.acts', null, el('button.plaque.iron.small', { tap: () => go('camp') }, '야영지로'), el('button.plaque.iron.small', { tap: () => go('title') }, '첫 화면으로')))));
       s.key = c => { if (c === 'Enter') go('again'); else if (c === 'Escape') go('camp'); };
     });

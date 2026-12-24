@@ -17,14 +17,14 @@ const floors = s => Array.from({ length: Math.floor((Math.max(1, s?.check || 1) 
 /** 받침이 있으면 '으로', 없거나 ㄹ이면 '로' */
 const ro = w => { const c = (w.charCodeAt(w.length - 1) - 0xac00) % 28; return w + (c && c !== 8 ? '으로' : '로'); };
 
-export function createChars(sheets) {
-  /** → { act:'play', slot, floor? } | { act:'new' } | { act:'back' }. one: 이미 고른 캐릭터로 층만 고른다 */
-  function chars({ slots = [], last, mode = 'play', max = 6, one = false, del } = {}) {
+export function createChars(sheets, rank) {
+  /** → { act:'play', slot, floor? } | { act:'new' } | { act:'back' }. one: 이미 고른 캐릭터로 층만 고른다. all: 순위표에 올릴 캐릭터 모두(one일 때) */
+  function chars({ slots = [], last, mode = 'play', max = 6, one = false, all, del } = {}) {
     const tower = mode === 'tower'; snd('open');
     return new Promise(ok => {
       const s = sheets.open('chars', { title: tower ? '무한의 탑' : '캐릭터', cls: 'chars' + (tower ? ' tw' : '') + (one ? ' one' : ''), sticky: true, noscroll: true }); let list = slots, ask = null, busy = false, over = false, sel = null, floor = 1, askAt = 0;
       const end = r => { if (over || busy) return; over = true; snd('click'); s.close(true); ok(r); }, back = () => end({ act: 'back' });
-      s.head.prepend(el('button.sh-prev', { 'aria-label': '뒤로', tap: back }, el('span', { svg: svg('left') }))); const count = el('span.ch-n'); if (!tower) s.head.append(count);
+      s.head.prepend(el('button.sh-prev', { 'aria-label': '뒤로', tap: back }, el('span', { svg: svg('left') }))); const count = el('span.ch-n'); if (!tower) s.head.append(count); else if (rank) s.head.append(el('button.rk-o', { tap: () => { if (!busy && !over) rank(one ? all || list : list, sel?.slot); } }, '순위'));
       const box = el('ul.ch-list', { 'data-scroll': '' }), foot = el('div.ch-f'); s.body.append(box, tower ? foot : '');
       const choose = c => { sel = c; floor = c ? floors(c).at(-1) : 1; }; choose(lastOf(list, last));
       const setAsk = (c, focus) => { if (busy) return; ask = c?.slot ?? null; askAt = performance.now(); snd('click'); draw(); if (focus) box.querySelector(c ? '.ch-no' : '.ch-go')?.focus(); };
