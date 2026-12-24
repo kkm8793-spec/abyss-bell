@@ -22,12 +22,12 @@ function keep(o) { Object.assign(whoami(), o); try { localStorage.setItem(KEY, J
 /** 다른 기기에서 옮겨 온 이름표. 이 기기에 이름이 이미 있으면 그대로 둔다 */
 export function adopt(m) { if (!good(m) || !m.nick || whoami().nick) return false; me = { id: m.id, secret: m.secret, nick: String(m.nick).slice(0, 20), sent: '' }; keep({}); return true; }
 
-/** 서버 함수 부르기. 실패하면 code가 달린 오류: net(연결), nick, slow, secret, full, rows, 그 밖에는 bad */
+/** 서버 함수 부르기. 실패하면 code가 달린 오류: net(연결), nick, slow, secret, full, rows, gone(이미 지움), 그 밖에는 bad */
 async function call(fn, body) {
   const c = new AbortController(), t = setTimeout(() => c.abort(), 10000);
   try {
     const r = await fetch(`${NET.url}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: NET.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: c.signal }), d = await r.json().catch(() => null);
-    if (r.ok) return d; throw Object.assign(new Error(d?.message || r.status), { code: ['nick', 'slow', 'secret', 'full', 'rows'].includes(d?.message) ? d.message : r.status >= 500 || r.status === 429 ? 'net' : 'bad' });
+    if (r.ok) return d; throw Object.assign(new Error(d?.message || r.status), { code: ['nick', 'slow', 'secret', 'full', 'rows', 'gone'].includes(d?.message) ? d.message : r.status >= 500 || r.status === 429 ? 'net' : 'bad' });
   } catch (e) { throw e.code && typeof e.code === 'string' ? e : Object.assign(new Error(e.message), { code: 'net' }); } finally { clearTimeout(t); }
 }
 /** 직업마다 가장 좋은 기록 하나씩 */
@@ -36,11 +36,18 @@ const int = v => Number.isFinite(+v) ? Math.round(+v) : 0;
 /** 서버에서 온 줄은 남이 쓴 글이다: 모양을 맞추고, 화면에는 글자로만 넣는다 */
 const row = r => ({ rank: int(r?.rank), nick: String(r?.nick ?? '').slice(0, 20), cls: String(r?.cls ?? ''), level: int(r?.level), tower: int(r?.floor), towerT: int(r?.ms) / 1000, me: r?.me === true });
 export async function top() { const d = await call('tower_top', { p_player: whoami().nick ? whoami().id : null }); return { total: int(d?.total), rows: (Array.isArray(d?.rows) ? d.rows : []).map(row), mine: (Array.isArray(d?.mine) ? d.mine : []).map(row) }; }
-export async function submit(nick, slots) {
-  const L = records(slots), m = whoami(), body = { p_player: m.id, p_secret: m.secret, p_nick: nick, p_rows: L }; let d; try { d = await call('tower_submit', body); } catch (e) { if (e.code !== 'slow') throw e; await new Promise(r => setTimeout(r, 1300)); d = await call('tower_submit', body); }
-  keep({ nick: String(d?.nick || nick).slice(0, 20), sent: JSON.stringify(L) }); return d;
-}
+/** 올리기와 지우기는 하나씩 차례로. 겹치면 지운 기록이 되살아날 수 있다 */
+let line = Promise.resolve(); const queue = fn => { const p = line.then(fn, fn); line = p.catch(() => {}); return p; }, nap = t => new Promise(r => setTimeout(r, t));
+/** nick이 null이면 서버에 있는 이름을 그대로 둔다. 그동안 이름표가 바뀌었으면 아무것도 적지 않는다 */
+export const submit = (nick, slots) => queue(async () => {
+  const L = records(slots), m = whoami(), body = { p_player: m.id, p_secret: m.secret, p_nick: nick, p_rows: L }; let d; if (nick === null && !m.nick) return null;
+  try { d = await call('tower_submit', body); } catch (e) { if (e.code === 'gone' && me === m) keep({ nick: '', sent: '' }); if (e.code !== 'slow') throw e; await nap(1300); d = await call('tower_submit', body); }
+  if (typeof d?.nick !== 'string') throw Object.assign(new Error('empty'), { code: 'bad' }); if (me === m) keep({ nick: d.nick.slice(0, 20), sent: JSON.stringify(L) }); return d;
+});
 /** 이름을 정한 뒤로는 새 기록이 저절로 올라간다. 달라진 것이 없으면 아무것도 하지 않고, 실패하면 다음에 다시 한다 */
-export function sync(slots) { if (!canNet() || !whoami().nick) return Promise.resolve(false); if (busy) return busy.then(() => sync(slots)); if (JSON.stringify(records(slots)) === me.sent) return Promise.resolve(false); return busy = submit(me.nick, slots).then(() => true, () => false).finally(() => { busy = null; }); }
+export function sync(slots) { if (busy) return busy; if (!canNet() || !whoami().nick || JSON.stringify(records(slots)) === me.sent) return Promise.resolve(false); return busy = submit(null, slots).then(Boolean, () => false).finally(() => { busy = null; }); }
 /** 서버에서 내 기록을 모두 지운다. 다시 이름을 정하기 전에는 올라가지 않는다 */
-export async function forget() { const m = whoami(); await call('tower_forget', { p_player: m.id, p_secret: m.secret }); try { localStorage.removeItem(KEY); } catch { /* 무시 */ } me = null; }
+export const forget = () => queue(async () => {
+  const m = whoami(), ok = await call('tower_forget', { p_player: m.id, p_secret: m.secret }); if (ok !== true && (await top()).mine.length) throw Object.assign(new Error('left'), { code: 'secret' }); /* false라도 이미 없으면 지운 것 */
+  try { localStorage.removeItem(KEY); } catch { /* 무시 */ } me = null;
+});

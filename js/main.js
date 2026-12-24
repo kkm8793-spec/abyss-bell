@@ -17,7 +17,7 @@ import { clearLoot, dropGold, dropItem, dropOrb, rollLoot, sweepLoot, updateLoot
 
 const root = document.getElementById('ui'), canvas = document.getElementById('c'), TEST = new URLSearchParams(location.search).has('test');
 const OLD = 'abyss-bell-save', SAVES = 'abyss-bell-saves', SLOTN = 6; let book = null, slot = 0, run = null; /* 탑 도전 */ let mods = {}, P = null, preview = null, booted = false;
-const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 저장 불가 환경 */ } }, del(k) { try { localStorage.removeItem(k); } catch { /* 무시 */ } } };
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; /* 저장 불가 환경 */ } }, del(k) { try { localStorage.removeItem(k); } catch { /* 무시 */ } } };
 /** P: 진행 상황. done[area], flags, diff, open: 최고 도달 지역 index */
 const freshP = () => ({ v: 1, diff: 0, maxDiff: 0, done: {}, flags: {}, open: 1, time: 0, deaths: 0 });
 
@@ -35,9 +35,9 @@ const wipe = async i => { delete shelf().slots[i]; if (book.last === i) book.las
 const sendOut = () => { save(); const m = whoami(); return encode({ v: 1, slots: Object.values(shelf().slots), rank: m.nick ? { id: m.id, secret: m.secret, nick: m.nick } : null }); };
 /** 코드의 캐릭터를 빈 칸에 더한다. 이미 있는 것(같은 직업, 같은 때 저장)은 건너뛰고, 있던 것은 건드리지 않는다 */
 async function takeIn(code) {
-  const d = await decode(code), L = (Array.isArray(d?.slots) ? d.slots : []).slice(0, SLOTN).map(mend).filter(Boolean); if (!L.length) return null; const S = shelf().slots; let added = 0, left = 0, same = 0;
-  for (const m of L) { if (Object.values(S).some(x => x.hero.cls === m.hero.cls && x.at === m.at && x.P.time === m.P.time)) { same++; continue; } const i = Array.from({ length: SLOTN }, (_, i) => i).find(i => !S[i]); if (i === undefined) { left++; continue; } S[i] = m; added++; }
-  if (added) { if (!S[book.last] || added === Object.keys(S).length) book.last = briefs()[0].slot; store.set(SAVES, book); } if (added || same) adopt(d.rank); return { added, left, same };
+  const d = await decode(code), L = (Array.isArray(d?.slots) ? d.slots : []).slice(0, SLOTN).map(mend).filter(m => m && JSON.stringify(m).length < 2e5); if (!L.length) return null; const S = shelf().slots; let added = 0, left = 0, same = 0; const put = [], last = book.last;
+  for (const m of L) { if (Object.values(S).some(x => x.hero.cls === m.hero.cls && x.at === m.at && x.P.time === m.P.time)) { same++; continue; } const i = Array.from({ length: SLOTN }, (_, i) => i).find(i => !S[i]); if (i === undefined) { left++; continue; } S[i] = m; put.push(i); added++; }
+  if (added) { if (!S[book.last] || added === Object.keys(S).length) book.last = briefs()[0].slot; if (!store.set(SAVES, book)) { for (const i of put) delete S[i]; book.last = last; return 'full'; } } if (added || same) adopt(d.rank); return { added, left, same };
 }
 const moveSaves = () => G.ui.move({ out: sendOut, take: takeIn, count: briefs().length });
 function pack() { const h = G.hero; if (!h || !P) return null; const { cls, level, xp, gold, gear, bag, talents, potions, kills, souls, equip } = h; return { P, area: G.area === 'tower' ? 'camp' : G.area, hero: { cls, level, xp, gold, gear, bag, talents, potions, kills, souls, equip, owed: h.owed || 0 }, at: Date.now() }; }
