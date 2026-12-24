@@ -1,5 +1,5 @@
 // 무한의 탑: 전투 중 층 표시, 새 층 배너, 은총 고르기, 도전이 끝난 화면
-import { CLASSES } from './data.js';
+import { BOON_MAX, CLASSES } from './data.js';
 import { G } from './core.js';
 import { REDUCED, el } from './ui-dom.js';
 import { svg } from './ui-icons.js';
@@ -32,6 +32,20 @@ export function createTower(sheets, hud) {
       s.body.append(el('div.tl-head', null, el('span.sigil', { svg: svg('tower') }), el('small', { text: now ? `${now.floor}층을 넘었다` : '탑의 은총' }), el('h2', { text: '은총을 고른다' }), el('p', { text: '이번 도전이 끝날 때까지 이어진다.' })), el('div.cards', null, cards), btn); s.key = c => { const n = { Digit1: 0, Digit2: 1, Digit3: 2 }[c]; if (n !== undefined) cards[n]?.click(); else if (c === 'Enter') take(); };
     });
   }
+  /** 건너뛴 층의 은총 total개를 한 화면에서 나눠 고른다. last {id: 수}는 지난번 선택 → {id: 수}. 다 골라야 닫힌다 */
+  function boonMany(list, total, { floor = 1, last } = {}) {
+    if (!list?.length || total < 1) return Promise.resolve({}); snd('open'); return new Promise(ok => {
+      const s = sheets.open('boonmany', { cls: 'talent boon many', label: '은총 고르기', bare: true, sticky: true, noscroll: true }), N = Object.fromEntries(list.map(b => [b.id, 0])), left = () => total - list.reduce((a, b) => a + N[b.id], 0); let over = false;
+      for (const b of list) N[b.id] = Math.max(0, Math.min(BOON_MAX, left(), Math.floor(last?.[b.id]) || 0));
+      const sum = (b, n) => b.desc.replace(/([+-]?)(\d+)%/g, (_, g, v) => `${g}${v * Math.max(1, n)}%`), rows = list.map(b => { const pips = Array.from({ length: BOON_MAX }, () => el('i')), p = el('p'), less = el('button.bm-b', { 'aria-label': `${b.name} 빼기`, tap: () => put(b, -1) }, '−'), more = el('button.bm-b', { 'aria-label': `${b.name} 더하기`, tap: () => put(b, 1) }, '+'), r = el('div.bm-r', { 'data-boon': b.id }, el('span.cd-ic.com', { svg: svg(b.icon) }), el('div.bm-t', null, el('b', { text: b.name }), p, el('span.bm-p', { role: 'img' }, pips)), less, more); return { b, r, p, pips, less, more }; });
+      const put = (b, d) => { if (over || d > 0 && (left() < 1 || N[b.id] >= BOON_MAX) || d < 0 && !N[b.id]) return; N[b.id] += d; snd('click'); draw(); };
+      /** 남은 만큼 적게 가진 것부터 고르게 채운다 */
+      const even = () => { if (over) return; if (!left()) for (const b of list) N[b.id] = 0; while (left() > 0) { const b = list.filter(x => N[x.id] < BOON_MAX).sort((x, y) => N[x.id] - N[y.id])[0]; if (!b) break; N[b.id]++; } snd('click'); draw(); };
+      const go = el('button.plaque.wax.wide', { tap: () => { if (over || left() > 0 || performance.now() - s.at < 450) return; over = true; snd('equip'); s.close(true); ok({ ...N }); } }), fill = el('button.plaque.iron.small', { tap: even }), head = el('p');
+      function draw() { const k = left(); for (const o of rows) { const n = N[o.b.id]; o.p.textContent = sum(o.b, n); o.r.classList.toggle('on', n > 0); o.pips.forEach((i, j) => i.classList.toggle('on', j < n)); o.pips[0].parentNode.setAttribute('aria-label', `${BOON_MAX}번 가운데 ${n}번`); o.less.disabled = !n; o.more.disabled = !k || n >= BOON_MAX; } go.disabled = k > 0; go.textContent = k ? `${k}개 더 고르세요` : `${floor}층으로`; fill.textContent = k ? '고르게 채우기' : '고르게 다시'; head.textContent = k ? `${total}개 가운데 ${k}개 남았다.` : `${total}개를 모두 골랐다.`; }
+      s.body.append(el('div.tl-head', null, el('span.sigil', { svg: svg('tower') }), el('small', { text: `${floor}층부터 오른다` }), el('h2', { text: '건너뛴 층의 은총' }), head), el('div.bm', null, rows.map(o => o.r)), el('div.bm-a', null, fill, go)); s.key = c => { if (c === 'Enter') go.click(); }; draw();
+    });
+  }
   // ── 도전 끝 ──
   /** loot: 얻은 장비 수(또는 배열), boons: 고른 은총 배열 → 'again' | 'camp' | 'title' */
   function towerEnd({ floor = 1, best: top = floor, isBest = false, kills = 0, time = 0, loot, boons = [] } = {}) {
@@ -44,5 +58,5 @@ export function createTower(sheets, hud) {
       s.key = c => { if (c === 'Enter') go('again'); else if (c === 'Escape') go('camp'); };
     });
   }
-  return { towerHud, towerFloor, boon, towerEnd, get climbing() { return !!now; } };
+  return { towerHud, towerFloor, boon, boonMany, towerEnd, get climbing() { return !!now; } };
 }

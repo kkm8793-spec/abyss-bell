@@ -48,7 +48,7 @@
 - 요약: `{ slot, cls, level, area, ch, diff, tower: 최고 층, check: 이어서 시작할 수 있는 층, time, at, souls:[id…] }`
 - `classSelect(cb)`: 지금 그대로, 뒤로 가기 버튼을 더해 뒤로면 null.
 - 설정 메뉴에 「캐릭터 선택으로」 → `G.emit('quit')`.
-- `towerHud({ floor, best, left, wave, waves } | null)`: 전투 화면 위쪽에 층수, 최고 층, 남은 적. null이면 숨김. `towerFloor(n, sub)`: 새 층 배너. `boon(list)` → 고른 BOONS 항목(레벨업 특성 화면처럼 두 번 눌러 확정). `towerEnd({ floor, best, isBest, kills, time, loot, boons })` → `'again' | 'camp' | 'title'`.
+- `towerHud({ floor, best, left, wave, waves } | null)`: 전투 화면 위쪽에 층수, 최고 층, 남은 적. null이면 숨김. `towerFloor(n, sub)`: 새 층 배너. `boon(list)` → 고른 BOONS 항목(레벨업 특성 화면처럼 두 번 눌러 확정). `boonMany(list, 수, { floor, last })` → `{ id: 수 }`(중간 층에서 시작할 때 건너뛴 층의 은총을 한 화면에서 모두 고른다. 수는 `boonsAt(층)`, 지난 선택은 `P.boons`). `towerEnd({ floor, best, isBest, kills, time, loot, boons })` → `'again' | 'camp' | 'title'`.
 - `waystone(list)`: 장별로 묶어 보여 준다(CHAPTERS). 스크롤. `ending(lines, st)`: st.title(‘제2장을 마쳤다’ 같은 머리글), st.next(다음에 열린 것 안내 문구) 추가.
 - 아이콘: `soul_<id>` 7개(prior embalm lamp bather sleep warden echo), 말하는 이 아이콘 SPEAK와 보스 아이콘(prior embalm lamp bather sleep warden echo self), AREA_ICON 6개와 탑. 보스 체력바의 단계 눈금은 `f.phases`에서 읽는다. 조합 목록·힘 목록은 이미 늘어날 것을 가정했으니 9개로 확인.
 - 레벨 상한 24, 챕터 이름은 CHAPTERS에서.
@@ -58,3 +58,5 @@
 - `TALK` 추가: `<보스>In`/`<보스>Out`(priorIn, priorOut … selfIn, selfOut; 말하는 이 id = 보스 id), 수녀: `nunMid`(없으면 생략 가능), 1장 끝난 뒤 2장으로 보내는 `nunCity`, `nunBath`, `nunBed`, 2장 끝 `nunEnd2`, 3장 `nunRegrave`, `nunRehouse`, `nunMirror`, 3장 끝 `nunEnd3`. 기존 `nunEnd`는 1장 끝 직후. 수녀·대장장이·소년의 2·3장용 잡담 `smith2 smith3 boy2 boy3`.
 - `ENDINGS = [null, 1장 배열, 2장 배열, 3장 배열]`(기존 ENDING은 ENDINGS[1]로, `ENDING` export도 남긴다). 3장 결말은 이야기 전체의 끝. 직업별로 달라지는 한두 줄은 `ENDINGS3[cls]`(배열)로.
 - `NPC`에 새 보스 이름은 필요 없다(총괄이 FOES에서 읽는다).
+
+- 탑 재시작은 5층 단위(1, 6, 11 …: `startOf(최고 층)`). 은총은 1층부터 오른 것과 같은 수를 준다.

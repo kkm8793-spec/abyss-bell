@@ -233,12 +233,16 @@ export const ORDER = ['camp', 'grave', 'abbey', 'crypt', 'belfry', 'city', 'bath
 export const CHAPTERS = [null, { name: '제1장', title: '가라앉은 수도원', areas: ['grave', 'abbey', 'crypt', 'belfry'] }, { name: '제2장', title: '모두가 잠든 도시', areas: ['city', 'bath', 'bed'] }, { name: '제3장', title: '내 얼굴을 한 것', areas: ['regrave', 'rehouse', 'mirror'] }];
 
 // ── 무한의 탑 ──
-/** 층 n: 5층마다 정예, 10층마다 보스, 10층마다 무대가 바뀐다. 죽거나 나가면 끝나고 최고 층이 남는다. 10층 단위로 이어서 시작할 수 있다 */
+/** 층 n: 5층마다 정예, 10층마다 보스, 10층마다 무대가 바뀐다. 죽거나 나가면 끝나고 최고 층이 남는다. 5층 단위로 이어서 시작할 수 있다(startOf) */
 export const TOWER = {
   lv: n => 2 + Math.min(n, 28) * .8 + Math.max(0, n - 28) * 1.6, themes: ['belfry', 'bed', 'mirror'], bosses: ['digger', 'prior', 'embalm', 'ringer', 'lamp', 'bather', 'sleep', 'warden', 'echo', 'self'], waves: n => n % 10 === 0 ? 1 : 2 + (n > 12 ? 1 : 0),
   foes: [['zombie', 'skel', 'hound'], ['skel', 'archer', 'cultist', 'zombie'], ['wraith', 'bloater', 'hound', 'archer'], ['sleeper', 'lampman', 'hound', 'wraith'], ['sleeper', 'cultist', 'bloater', 'skel', 'lampman']],
 };
-/** 탑에서 5층마다 셋 중 하나를 고른다. 이번 도전 동안만. fx는 player/items가 읽는다 */
+/** 탑에서 5층마다 셋 중 하나를 고른다. 이번 도전 동안만. fx는 player/items가 읽는다. 하나를 네 번까지 겹칠 수 있다.
+ *  중간 층에서 시작하면 건너뛴 층의 몫(boonsAt)을 들어가기 전에 한꺼번에 고른다: 1층부터 오른 것과 수가 같다 */
+export const BOON_MAX = 4, boonsAt = floor => Math.min(BOONS.length * BOON_MAX, Math.floor((floor - 1) / 5));
+/** 최고 층이 best일 때 이어서 시작할 수 있는 가장 높은 층: 1, 6, 11, 16 … */
+export const STEP = 5, startOf = best => Math.floor((best || 0) / STEP) * STEP + 1;
 export const BOONS = [
   { id: 'might', name: '날 선 손', icon: 'sword', desc: '피해 +20%', fx: { dmg: .2 } }, { id: 'life', name: '두꺼운 피', icon: 'potion', desc: '최대 체력 +25%', fx: { hp: .25 } }, { id: 'swift', name: '가벼운 발', icon: 'dodge', desc: '이동 속도 +8%, 대기시간 -10%', fx: { speed: .08, cdr: .1 } },
   { id: 'crit', name: '벌어진 틈', icon: 'insight', desc: '치명타 확률 +10%', fx: { crit: .1 } }, { id: 'leech', name: '마른 목', icon: 'whirl', desc: '적을 쓰러뜨릴 때마다 체력 2% 회복', fx: { leech: .02 } }, { id: 'soul', name: '열린 가슴', icon: 'soul_ringer', desc: '흡수 스킬 피해 +40%, 대기시간 -20%', fx: { soul: .4, soulCd: .2 } },

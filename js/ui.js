@@ -42,7 +42,7 @@ export function createUI(root) {
     },
     /** 캐릭터 화면. del(slot)은 지운 뒤의 새 slots를 돌려준다 */
     chars: (o = {}) => (cover(), picker.chars(o)).then(r => { if (r.act === 'play') freeTitle(); return r; }), classSelect: cb => (cover(), story.classSelect(cb)).then(c => { if (c) freeTitle(); return c; }),
-    towerHud: tower.towerHud, towerFloor: tower.towerFloor, boon: tower.boon, towerEnd: tower.towerEnd,
+    towerHud: tower.towerHud, towerFloor: tower.towerFloor, boon: tower.boon, boonMany: tower.boonMany, towerEnd: tower.towerEnd,
     dialog: story.dialog, talents: story.talents, absorb: power.absorb, souls: power.souls, death: story.death, ending: story.ending,
     /** 몸속 악마의 속삭임. 싸움을 멈추지 않는다. 새 말이 오면 앞의 말을 밀어낸다 */
     whisper(text) { if (!text) return; const D = demonOf(), e = el('div.wh', { style: { '--ac': D.color } }, el('span.wh-ic', { svg: svg(D.icon) }), el('p', null, voice(text))); clearTimeout(wT); for (const o of [...wh.children]) { o.classList.add('out'); setTimeout(() => o.remove(), 260); } wh.append(e); wT = setTimeout(() => { e.classList.add('out'); setTimeout(() => e.remove(), 700); }, 3000 + Math.min(1400, text.length * 40)); },

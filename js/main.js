@@ -1,7 +1,7 @@
 // 게임 흐름: 부팅, 지역 이동, 만남, 진행, 저장, 메인 루프
 import * as T from 'three';
 import { G, chance, clamp, dist, pick, rand } from './core.js';
-import { AFFIX, AFFIXES, AREAS, CLASS_ORDER, CLASSES, DIFFS, FOES, MAX_LEVEL, ORDER, RARITY, SCALE, SLOTS, SOULS, UPGRADE, BOONS, CHAPTERS, TOWER } from './data.js';
+import { AFFIX, AFFIXES, AREAS, CLASS_ORDER, CLASSES, DIFFS, FOES, MAX_LEVEL, ORDER, RARITY, SCALE, SLOTS, SOULS, UPGRADE, BOONS, BOON_MAX, boonsAt, startOf, CHAPTERS, TOWER } from './data.js';
 import { calcStats, hasLegend, makeItem, power, sellPrice, talentOffer } from './items.js';
 import { createUI } from './ui.js';
 import { corpses, healHero } from './combat.js';
@@ -26,7 +26,7 @@ function shelf() {
   else { const o = mend(store.get(OLD)); if (o) { if (o.P.diff > 0) Object.assign(o.P, { diff: 0, maxDiff: 0, open: 5, done: { grave: true, abbey: true, crypt: true, belfry: true } }); /* 1장이 끝이던 때 다음 난이도로 넘어간 저장: 2장부터 잇는다 */ book.slots[0] = o; } if (o || !store.get(OLD)) { store.set(SAVES, book); if (o && store.get(SAVES)) store.del(OLD); } }
   if (!book.slots[book.last]) book.last = +Object.keys(book.slots)[0] || 0; return book;
 }
-const brief = i => { const v = shelf().slots[i]; if (!v) return null; const { P: p, hero: h } = v, n = ORDER.slice(1).find(a => !p.done[a]) || 'mirror', c = AREAS[v.area]?.ch || AREAS[n].ch; return { slot: i, cls: h.cls, level: h.level, area: v.area, ch: c, diff: p.diff, tower: p.tower || 0, check: Math.max(1, Math.floor((p.tower || 0) / 10) * 10 + 1), time: Math.round(p.time), at: v.at || 0, souls: Object.keys(SOULS).filter(k => h.souls[k]) }; };
+const brief = i => { const v = shelf().slots[i]; if (!v) return null; const { P: p, hero: h } = v, n = ORDER.slice(1).find(a => !p.done[a]) || 'mirror', c = AREAS[v.area]?.ch || AREAS[n].ch; return { slot: i, cls: h.cls, level: h.level, area: v.area, ch: c, diff: p.diff, tower: p.tower || 0, check: startOf(p.tower), time: Math.round(p.time), at: v.at || 0, souls: Object.keys(SOULS).filter(k => h.souls[k]) }; };
 const briefs = () => Object.keys(shelf().slots).map(i => brief(+i)).filter(Boolean).sort((a, b) => b.at - a.at);
 const wipe = async i => { delete shelf().slots[i]; if (book.last === i) book.last = briefs()[0]?.slot ?? 0; store.set(SAVES, book); return briefs(); };
 function pack() { const h = G.hero; if (!h || !P) return null; const { cls, level, xp, gold, gear, bag, talents, potions, kills, souls, equip } = h; return { P, area: G.area === 'tower' ? 'camp' : G.area, hero: { cls, level, xp, gold, gear, bag, talents, potions, kills, souls, equip, owed: h.owed || 0 }, at: Date.now() }; }
@@ -240,7 +240,17 @@ async function climb(n) {
   if (!run) { run = { from: n, floor: n, best0: P.tower || 0, kills: 0, t0: P.time, loot: 0, boons: [] }; G.hero.boons = null; } run.floor = n; const k = Math.floor((n - 1) / 10), F = TOWER.foes; run.theme = TOWER.themes[k % TOWER.themes.length]; run.foes = F[(n - 1) % F.length]; run.boss = n % 10 ? null : TOWER.bosses[(k) % TOWER.bosses.length]; run.waves = TOWER.waves(n); run.wave = 0; await travel('tower');
 }
 /** 층에 들어섰다 */
-function floorIn() { const h = G.hero; zone.calm = 0; G.demon.taint(h.taint); G.ui.towerFloor?.(run.floor, run.boss ? FOES[run.boss].name : run.floor % 5 ? '' : '정예'); if (run.floor === run.from) murmur(DEMONS[h.cls].tower); hudTower(); const z = zone; G.after(1.3, () => { if (zone === z) nextWave(); }); }
+async function floorIn() {
+  const h = G.hero, z = zone; zone.calm = 0; G.demon.taint(h.taint); hudTower(); if (run.floor === run.from && !run.picked) { run.picked = true; await headStart(); if (zone !== z || !run) return; }
+  G.ui.towerFloor?.(run.floor, run.boss ? FOES[run.boss].name : run.floor % 5 ? '' : '정예'); if (run.floor === run.from) murmur(DEMONS[h.cls].tower); hudTower(); G.after(1.3, () => { if (zone === z) nextWave(); }); }
+/** 지금 겹칠 수 있는 은총. 흡수한 힘을 끼우지 않았으면 「열린 가슴」은 빠진다 */
+const boonList = () => BOONS.filter(b => run.boons.filter(x => x.id === b.id).length < BOON_MAX && (b.id !== 'soul' || G.hero.equip.some(Boolean)));
+function wearBoons() { const S = {}, h = G.hero; for (const x of run.boons) for (const k in x.fx) S[k] = (S[k] || 0) + x.fx[k]; h.boons = S; h.refresh(); }
+/** 중간 층에서 시작하면 건너뛴 층의 은총을 모두 고르고 들어간다. 지난번에 고른 대로(P.boons) 미리 채워 준다 */
+async function headStart() {
+  const L = boonList(), n = Math.min(boonsAt(run.from), L.length * BOON_MAX), h = G.hero, z = zone; if (n < 1 || !G.ui.boonMany) return; G.mode = 'talk'; G.input.enabled = false; const got = await G.ui.boonMany(L, n, { floor: run.from, last: P.boons }); if (zone !== z || !run) return;
+  P.boons = {}; for (const b of L) { const k = got?.[b.id] || 0; if (k) P.boons[b.id] = k; for (let i = 0; i < k; i++) run.boons.push(b); } wearBoons(); h.hp = h.stats.maxHp; G.audio.play('equip'); save(); G.mode = 'play'; G.input.enabled = true; G.input.queue.length = 0;
+}
 const hudTower = () => run && G.ui.towerHud?.({ floor: run.floor, best: Math.max(P.tower || 0, 0), left: G.foes.filter(f => !f.dead).length, wave: run.wave, waves: run.waves });
 function nextWave() {
   const h = G.hero, n = run.floor, lv = lvOf('tower'), spot = (d0, d1) => { for (let i = 0; i < 14; i++) { const p = G.level.near(0, 0, 1, 10.5); if (p && dist(p, h) > d0 && dist(p, h) < d1) return p; } return G.level.near(0, 0, 2, 9) || { x: 0, z: 0 }; }; run.wave++; zone.awaiting = false;
@@ -253,7 +263,7 @@ function towerTick(dt) { if (zone.done || !run.wave) return; if ((zone.spawning 
 async function floorDone() {
   if (zone.done || !run) return; const here = zone, h = G.hero, n = run.floor, best = n > (P.tower || 0); zone.done = true; if (best) P.tower = n; G.audio.play('questDone'); hudTower();
   const lv = Math.min(lvOf('tower'), 25 + 20 * P.maxDiff) /* 탑에서 다음 난이도를 건너뛸 장비는 안 나온다 */, q = { cls: h.cls, luck: 1 + n * .04 }, drop = (o = {}) => { run.loot++; const p = G.level.near(h.x, h.z, .8, 2.6) || h; dropItem(makeItem(lv + 1, { ...q, ...o }), p.x, p.z); }; if (run.boss) { drop({ rar: 3 }); drop({ rar: 2, slot: 'weapon' }); drop({ rar: 2 }); } else if (n % 5 === 0) { drop({ rar: 2, slot: weakSlot(1) }); drop(); } else if (chance(.5)) drop(); dropGold(Math.round((12 + n * 5) * h.stats.gold), h.x, h.z); unlockExit(true); G.ui.toast(best && n > 1 ? `${n}층, 새 기록이에요` : `${n}층을 비웠어요`, '#ffe08a'); save(); await real(1.1); if (zone !== here || moving || h.dead) return;
-  if (n % 5 === 0 && G.ui.boon) { const have = run.boons, L = BOONS.filter(b => have.filter(x => x.id === b.id).length < 4 && (b.id !== 'soul' || h.equip.some(Boolean))).sort(() => Math.random() - .5).slice(0, 3); G.mode = 'talk'; G.input.enabled = false; const b = await G.ui.boon(L); if (zone !== here) return; if (b) { have.push(b); const S = {}; for (const x of have) for (const k in x.fx) S[k] = (S[k] || 0) + x.fx[k]; h.boons = S; h.refresh(); G.audio.play('equip'); } G.mode = 'play'; G.input.enabled = true; G.input.queue.length = 0; }
+  if (n % 5 === 0 && G.ui.boon) { const L = boonList().sort(() => Math.random() - .5).slice(0, 3); G.mode = 'talk'; G.input.enabled = false; const b = await G.ui.boon(L); if (zone !== here) return; if (b) { run.boons.push(b); wearBoons(); G.audio.play('equip'); } G.mode = 'play'; G.input.enabled = true; G.input.queue.length = 0; }
 }
 async function towerOver() {
   const h = G.hero, r = run, from = r.floor; const go = await G.ui.towerEnd({ floor: from, best: P.tower || 0, isBest: r.best0 !== undefined && (P.tower || 0) > r.best0, kills: r.kills, time: Math.round(P.time - r.t0), loot: r.loot, boons: r.boons }); run = null; h.boons = null; h.refresh(); G.ui.towerHud?.(null); save();

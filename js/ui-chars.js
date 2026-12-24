@@ -1,5 +1,5 @@
 // 캐릭터 고르기: 여섯 칸, 카드 안에서 묻는 지우기, 탑에 오를 때의 시작 층
-import { AREAS, CHAPTERS, CLASSES, DIFFS, SOULS } from './data.js';
+import { AREAS, CHAPTERS, CLASSES, DIFFS, SOULS, STEP, boonsAt } from './data.js';
 import { el } from './ui-dom.js';
 import { svg } from './ui-icons.js';
 import { snd } from './ui-sheets.js';
@@ -10,8 +10,8 @@ export const span = t => { const m = Math.floor((t || 0) / 60), h = Math.floor(m
 export const where = s => [CHAPTERS[s.ch]?.name, AREAS[s.area]?.name].filter(Boolean).join(', ');
 /** 마지막에 한 칸. last가 비었으면 가장 최근에 저장한 칸 */
 export const lastOf = (slots, last) => slots.find(s => s.slot === last) || [...slots].sort((a, b) => (b.at || 0) - (a.at || 0))[0] || null;
-/** 고를 수 있는 시작 층: 1, 11, 21 … check까지 */
-const floors = s => Array.from({ length: Math.floor((Math.max(1, s?.check || 1) - 1) / 10) + 1 }, (_, i) => i * 10 + 1);
+/** 고를 수 있는 시작 층: 1, 6, 11 … check까지 */
+const floors = s => Array.from({ length: Math.floor((Math.max(1, s?.check || 1) - 1) / STEP) + 1 }, (_, i) => i * STEP + 1);
 /** 받침이 있으면 '으로', 없거나 ㄹ이면 '로' */
 const ro = w => { const c = (w.charCodeAt(w.length - 1) - 0xac00) % 28; return w + (c && c !== 8 ? '으로' : '로'); };
 
@@ -45,7 +45,7 @@ export function createChars(sheets) {
       function steps() {
         if (!sel) { foot.replaceChildren(el('p.note', { text: '탑에 오를 캐릭터가 없어요.' })); return; } const F = floors(sel), x = foot.querySelector('.ch-fl')?.scrollLeft;
         const row = el('div.ch-fl', { 'data-scroll': 'x', role: 'radiogroup', 'aria-label': '시작할 층' }, F.map(f => el('button.ch-fb' + (f === floor ? '.on' : ''), { role: 'radio', 'aria-checked': String(f === floor), 'data-floor': String(f), tap: () => { if (f === floor) return; floor = f; snd('click'); steps(); } }, el('b', { text: String(f) }), '층')));
-        foot.replaceChildren(el('div.ch-big', null, el('b', { text: String(floor) }), el('span', null, '층부터', el('small', { text: sel.tower > 0 ? `최고 ${sel.tower}층` : '첫 도전' }))), F.length > 1 ? row : el('p.ch-1', { text: '10층을 넘으면 11층에서 시작할 수 있어요.' }), el('button.plaque.wax.wide', { tap: () => end({ act: 'play', slot: sel.slot, floor }) }, one ? '오르기' : `${ro(CLASSES[sel.cls].name)} 오르기`));
+        foot.replaceChildren(el('div.ch-big', null, el('b', { text: String(floor) }), el('span', null, '층부터', el('small', { text: (sel.tower > 0 ? `최고 ${sel.tower}층` : '첫 도전') + (boonsAt(floor) ? `, 은총 ${boonsAt(floor)}개` : '') }))), F.length > 1 ? row : el('p.ch-1', { text: '5층을 넘으면 6층에서 시작할 수 있어요.' }), el('button.plaque.wax.wide', { tap: () => end({ act: 'play', slot: sel.slot, floor }) }, one ? '오르기' : `${ro(CLASSES[sel.cls].name)} 오르기`));
         if (x === undefined) row.scrollLeft = 1e5; else row.scrollLeft = x; const on = row.querySelector('.on'); if (on && (on.offsetLeft < row.scrollLeft || on.offsetLeft + on.offsetWidth > row.scrollLeft + row.clientWidth)) row.scrollLeft = on.offsetLeft - row.clientWidth / 2 + on.offsetWidth / 2;
       }
       s.key = k => {
