@@ -32,7 +32,7 @@ const brief = i => { const v = shelf().slots[i]; if (!v) return null; const { P:
 const briefs = () => Object.keys(shelf().slots).map(i => brief(+i)).filter(Boolean).sort((a, b) => b.at - a.at);
 const wipe = async i => { delete shelf().slots[i]; if (book.last === i) book.last = briefs()[0]?.slot ?? 0; store.set(SAVES, book); return briefs(); };
 /** 저장 옮기기: 모든 캐릭터와 순위 이름표를 코드 하나로 */
-const sendOut = () => { save(); const m = whoami(); return encode({ v: 1, slots: Object.values(shelf().slots), rank: m.nick ? { id: m.id, secret: m.secret, nick: m.nick } : null }); };
+const sendOut = () => { save(); const m = whoami(); return encode({ v: 1, slots: Object.values(shelf().slots), rank: m.nick || m.on ? { id: m.id, secret: m.secret, nick: m.nick, on: m.on } : null }); };
 /** 코드의 캐릭터를 빈 칸에 더한다. 이미 있는 것(같은 직업, 같은 때 저장)은 건너뛰고, 있던 것은 건드리지 않는다 */
 async function takeIn(code) {
   const d = await decode(code), L = (Array.isArray(d?.slots) ? d.slots : []).slice(0, SLOTN).map(mend).filter(m => m && JSON.stringify(m).length < 2e5); if (!L.length) return null; const S = shelf().slots; let added = 0, left = 0, same = 0; const put = [], last = book.last;
@@ -72,6 +72,7 @@ async function titleFlow(to) {
   for (;;) {
     const L = briefs(); let go = to === 'chars' && L.length ? { go: 'chars' } : await G.ui.title({ slots: L, last: book.last }); to = null;
     if (go.go === 'continue') { const i = go.slot ?? book.last; if (!book.slots[i]) continue; slot = i; return resume(book.slots[i]); }
+    if (go.go === 'nick') { await G.ui.nick({ slots: briefs() }); continue; }
     if (go.go === 'move') { await moveSaves(); continue; }
     if (go.go === 'chars' || go.go === 'tower') {
       const c = await G.ui.chars({ slots: L, last: book.last, mode: go.go === 'tower' ? 'tower' : 'play', max: SLOTN, del: wipe, move: async () => { await moveSaves(); return briefs(); } }); if (c.act === 'back') continue;
@@ -79,7 +80,7 @@ async function titleFlow(to) {
     }
     const free = Array.from({ length: SLOTN }, (_, i) => i).find(i => !book.slots[i]); if (free === undefined) { G.ui.toast('빈 칸이 없어요. 캐릭터를 하나 지워 주세요', '#ff8a6a'); to = 'chars'; continue; }
     G.ui.loading(.7, '사람들을 부르는 중'); await Promise.race([mods.model.preload([CLASS_ORDER[0]]), nap(20000)]); G.ui.loading(1, '');
-    G.mode = 'select'; G.gfx.setFloor(1.25); startPreview('knight'); const cls = await G.ui.classSelect(c => startPreview(c)); stopPreview(); if (cls) { slot = free; return begin(cls); } G.mode = 'title'; to = L.length ? 'chars' : null;
+    G.mode = 'select'; G.gfx.setFloor(1.25); startPreview('knight'); const cls = await G.ui.classSelect(c => startPreview(c)); stopPreview(); if (cls) { if (!whoami().nick) await G.ui.nick({ first: true }); slot = free; return begin(cls); } G.mode = 'title'; to = L.length ? 'chars' : null;
   }
 }
 let heroJob = null;

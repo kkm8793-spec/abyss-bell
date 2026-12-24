@@ -1,4 +1,5 @@
 // 메뉴 화면: 가방, 대장간, 지도, 지도석, 설정
+import { whoami } from './rank.js';
 import { CELL, G, clamp } from './core.js';
 import { AFFIX, AREAS, CHAPTERS, CLASSES, COMMON_TALENTS, DIFFS, FOES, RARITY, SLOTS, UPGRADE } from './data.js';
 import { MAIN, legend, mainOf, power, sellPrice } from './items.js';
@@ -49,7 +50,7 @@ export function createMenus(sheets, leaf) {
     }
     function stat() {
       const t = h.stats, C = CLASSES[h.cls], p = v => Math.round(v * 100) + '%', red = t.armor / (t.armor + 45 + 13 * h.level), R = [['공격력', num(t.atk)], ['치명타 확률', p(t.crit)], ['치명타 피해', p(t.critMul)], ['스킬 피해', p(t.elem)], ['최대 체력', num(t.maxHp)], ['방어력', `${num(t.armor)} (피해 ${p(red)} 감소)`], ['적중할 때 회복', num(t.loh || 0)], ['이동 속도', p(t.speed / C.speed)], ['재사용 대기시간 감소', p(t.cdr)], ['골드 획득', p(t.gold)]], legs = Object.values(h.gear).filter(i => i?.leg).map(legend);
-      return [leaf(h), el('div.leaf', null, el('h3', { text: `${C.name}, 레벨 ${h.level}` }), el('ul.stats', null, R.map(([a, b]) => el('li', null, el('span', { text: a }), el('b', { text: b })))), h.kills ? el('p.leaf-n', { text: `지금까지 ${num(h.kills)}마리를 쓰러뜨렸다.` }) : ''), el('div.leaf', null, el('h3', { text: '전설 효과' }), legs.length ? el('ul.legs', null, legs.map(l => el('li', null, el('b', { text: l.name }), el('span', { text: l.desc })))) : el('p.leaf-n', { text: '전설 장비를 착용하면 여기에 효과가 적힌다. 보스와 큰 상자에서 잘 나온다.' }))];
+      return [leaf(h), el('div.leaf', null, whoami().nick ? el('p.leaf-nick', { text: whoami().nick }) : '', el('h3', { text: `${C.name}, 레벨 ${h.level}` }), el('ul.stats', null, R.map(([a, b]) => el('li', null, el('span', { text: a }), el('b', { text: b })))), h.kills ? el('p.leaf-n', { text: `지금까지 ${num(h.kills)}마리를 쓰러뜨렸다.` }) : ''), el('div.leaf', null, el('h3', { text: '전설 효과' }), legs.length ? el('ul.legs', null, legs.map(l => el('li', null, el('b', { text: l.name }), el('span', { text: l.desc })))) : el('p.leaf-n', { text: '전설 장비를 착용하면 여기에 효과가 적힌다. 보스와 큰 상자에서 잘 나온다.' }))];
     }
     function tal() {
       const C = CLASSES[h.cls], row = t => { const r = h.talents[t.id] || 0; return el('li' + (r ? '.on' : ''), null, el('span.t-ic', { svg: svg(talentIcon(h.cls, t)) }), el('div', null, el('b', { text: t.name + (t.max > 1 ? ` ${r}/${t.max}` : '') }), el('span', { text: t.desc })), r ? el('i.t-ok', { svg: svg('check') }) : ''); };
