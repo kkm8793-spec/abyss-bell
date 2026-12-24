@@ -6,7 +6,7 @@ import { svg } from './ui-icons.js';
 import { span } from './ui-chars.js';
 import { snd } from './ui-sheets.js';
 import { demonOf } from './ui-voice.js';
-import { lap } from './ui-rank.js';
+import { lap } from './rank.js';
 
 /** 이번 열 층: 지나온 층은 차 있고, 지금 층은 크게, 5층은 정예, 10층은 보스 */
 function rungs(floor) { const a = Math.floor((floor - 1) / 10) * 10; return el('div.tw-r', { role: 'img', 'aria-label': `${a + 10}층까지 ${a + 10 - floor}층` }, el('span', { text: String(a + 1) }), Array.from({ length: 10 }, (_, i) => { const n = a + 1 + i; return el('i' + (n < floor ? '.on' : n === floor ? '.now' : '') + (n % 10 === 0 ? '.bs' : n % 5 === 0 ? '.elite' : ''), n % 10 === 0 ? { svg: svg('skull') } : null); }), el('span', { text: String(a + 10) })); }
