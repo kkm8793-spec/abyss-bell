@@ -4,8 +4,8 @@ import { el } from './ui-dom.js';
 import { svg } from './ui-icons.js';
 import { snd } from './ui-sheets.js';
 
-/** 층을 깬 시간. 1분 아래는 소수 한 자리까지: 28.4초, 2분 05초 */
-export const lap = t => !(t > 0) ? '' : t < 59.95 ? `${t.toFixed(1)}초` : `${Math.floor(Math.round(t) / 60)}분 ${String(Math.round(t) % 60).padStart(2, '0')}초`;
+/** 층을 깬 시간. 소수 한 자리까지 줄을 세우므로 보이는 것도 같다: 28.4초, 2분 5.3초 */
+export const lap = t => { const d = Math.round(t * 10); return !(d > 0) ? '' : d < 600 ? `${(d / 10).toFixed(1)}초` : `${Math.floor(d / 600)}분 ${(d % 600 / 10).toFixed(1)}초`; };
 /** 순위: [{ rank, ...캐릭터 }]. 층과 시간이 모두 같으면 같은 순위다. 아직 오르지 않은 캐릭터는 rank 0으로 맨 뒤 */
 export function ranking(slots) {
   const T = s => s.towerT > 0 ? s.towerT : Infinity, L = [...slots].sort((a, b) => (b.tower || 0) - (a.tower || 0) || (T(a) === T(b) ? 0 : T(a) - T(b)) || (b.level || 0) - (a.level || 0)); let r = 0;
