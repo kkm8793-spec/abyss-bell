@@ -3,6 +3,9 @@
 <link rel="stylesheet" href="../style.css"><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script></head>
 <body><canvas id="c"></canvas><div id="ui"></div>
 <script type="module">
+// 이 시험대에는 가짜 캐릭터가 들어 있다. 인터넷 주소에서 열면 온라인 순위를 끊어 가짜 기록이 올라가지 않게 한다
+import { NET } from '../js/rank.js'; if (!/^(game|localhost|127\.0\.0\.1)$/.test(location.hostname)) NET.url = '';
+
 // UI 시험대. 주소 뒤 ?show=이름&cls=knight|mage|rogue 또는 콘솔에서 show('이름')
 // 이름: loading title titlesave titleask select hud hud2(전투·수치) aim boss bag bagleg bagstat bagtal bagempty smith talents dialog dialogfoe way map set setask death ending levelup cd absorb absorb2(두 번째) souls souls0 souls10(아홉 개 모두) soulsfield(야영지 밖) hudsoul hudcombo born
 // 캐릭터·탑: chars(여섯 칸) chars1 chars3 charsnone charsask(지우기 묻기) charstw(탑, 층 고르기) charsone(야영지에서 탑) towerhud towerboss floor floorboss boon rank rank1(기록 없음) rankwide(가장 넓은 글) rank2(탑 화면에서 열기) boonmany boonmany4 towerend towerbest way1 way2 wayall setcamp settower ending2 ending3(가장 긴 결말) boss2 bosses(말하는 보스)

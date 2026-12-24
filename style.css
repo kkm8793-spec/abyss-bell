@@ -307,6 +307,6 @@ kbd { display: none; font: 500 12px/18px var(--text); color: #f0e3c4; background
 .mv-m:empty { display: none; } .rk-form .mv-m, .move .sh-body > .mv-m { margin: 0 !important; }
 @media (min-aspect-ratio: 105/100) and (max-height: 440px) and (max-width: 780px) { .chars:not(.tw) .ch-tm { display: none; } .chars:not(.tw) .ch-h b { font-size: 16px !important; } .chars:not(.tw) .ch-h { gap: 5px; } } @media (max-width: 340px) { .chars:not(.tw) .ch-tm, .chars:not(.tw) .ch-l { display: none; } .chars:not(.tw) .ch-h b { font-size: 17px !important; } .chars:not(.tw) .ch-h span { font-size: 12px; } }
 /* 닉네임 */
-.nick { z-index: 23; } .leaf-nick { font: 600 18px/1.3 var(--text); color: #6e1d10; overflow-wrap: anywhere; } .rk-x > .mv-m { margin: 6px 0 !important; } .rk-x > .rk-del { display: block; margin: 12px auto 0; }
+.nick { z-index: 23; } .leaf-nick { font: 600 18px/1.3 var(--text); color: #6e1d10; overflow-wrap: anywhere; } .rk-x > .mv-m { margin: 6px 0 !important; } #ui .rk-x > .rk-del { display: block; width: 100%; margin: 12px 0 0; text-align: center; }
 @media (max-height: 440px) { }
 .t-menu .t-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .t-menu .t-row .plaque { padding: 0 2px !important; font-size: 17px !important; white-space: nowrap; } .t-menu .t-info { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } @media (max-width: 340px) { .t-menu .t-row .plaque { font-size: 15.5px !important; } }
