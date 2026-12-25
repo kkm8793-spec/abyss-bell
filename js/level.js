@@ -32,16 +32,16 @@ const BAN = [['#a32420', '#8d1f22', '#7b1a1a'], ['#2f5a50', '#35506b', '#46552d'
 // ───────── 화면에 드는 것만 올리기 ─────────
 /** 카메라 옆면 넷으로 거른다(회전이 고정이라 조금 넓혀 두고 카메라가 움직였을 때만 다시 고른다). 그림자는 해 쪽에서 내려온 그늘이 화면에 닿는 것만 */
 class View {
-  constructor() { this.P = new Float64Array(16); this.at = new T.Vector3(1e9, 0, 0); this.k = 0; this.S = new T.Vector3(); this.X = new T.Vector3(); this.Y = new T.Vector3(); this.o = new T.Vector3(); this.hx = this.hz = 1e9; this.R = 23; }
+  constructor() { this.P = new Float64Array(16); this.at = new T.Vector3(1e9, 0, 0); this.k = 0; this.S = new T.Vector3(); this.X = new T.Vector3(); this.Y = new T.Vector3(); this.o = new T.Vector3(); this.hx = this.hz = this.fx = this.fz = 1e9; this.R = 23; }
   /** 다시 골라야 하면 참 */
   aim(g, x, z, R, force) {
     const c = g.camera, k = c.projectionMatrix.elements[0]; if (!force && k === this.k && R === this.R && _p.setFromMatrixPosition(c.matrixWorld).distanceToSquared(this.at) < .5 && (x - this.hx) ** 2 + (z - this.hz) ** 2 < 1.5) return false;
-    this.k = k; aim.set(c.aspect); this.at.setFromMatrixPosition(c.matrixWorld); this.hx = x; this.hz = z; this.R = R; _f.setFromProjectionMatrix(_m.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); for (let i = 0; i < 4; i++) { const q = _f.planes[i]; this.P.set([q.normal.x, q.normal.y, q.normal.z, q.constant + SLACK], i * 4); }
+    this.k = k; aim.set(c.aspect); this.at.setFromMatrixPosition(c.matrixWorld); { const e = c.matrixWorld.elements, t = this.at.y / Math.max(.2, e[9]); this.fx = this.at.x - e[8] * t; this.fz = this.at.z - e[10] * t; } /* 화면 한가운데가 닿는 땅: 보스 등장처럼 카메라가 영웅을 떠나 있을 때 */ this.hx = x; this.hz = z; this.R = R; _f.setFromProjectionMatrix(_m.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); for (let i = 0; i < 4; i++) { const q = _f.planes[i]; this.P.set([q.normal.x, q.normal.y, q.normal.z, q.constant + SLACK], i * 4); }
     const s = g.sun, S = this.S.subVectors(s.position, s.target.position).normalize(); if (!(S.y > .2)) S.set(0, 1, .01).normalize(); this.X.set(S.z, 0, -S.x).normalize(); this.Y.crossVectors(S, this.X); this.o.copy(s.target.position); this.w = s.shadow.camera.right + 1; return true;
   }
   /** 0 안 보임, 1 그림자만, 2 보임 */
-  test(b, cast) {
-    const { x, y, z, r } = b, P = this.P, d = r + this.R; if ((x - this.hx) ** 2 + (z - this.hz) ** 2 > d * d) return 0; let see = 2; for (let i = 0; i < 16; i += 4) if (P[i] * x + P[i + 1] * y + P[i + 2] * z + P[i + 3] < -r) { see = 0; break; } if (see || !cast) return see;
+  test(b, cast, wide = false) {
+    const { x, y, z, r } = b, P = this.P, d = r + this.R; if (!wide && (x - this.hx) ** 2 + (z - this.hz) ** 2 > d * d && (x - this.fx) ** 2 + (z - this.fz) ** 2 > d * d) return 0; let see = 2; for (let i = 0; i < 16; i += 4) if (P[i] * x + P[i + 1] * y + P[i + 2] * z + P[i + 3] < -r) { see = 0; break; } if (see || !cast) return see;
     const S = this.S, t = Math.max(0, (y + r) / S.y); for (let i = 0; i < 16; i += 4) { const k = P[i] * x + P[i + 1] * y + P[i + 2] * z + P[i + 3], e = P[i] * S.x + P[i + 1] * S.y + P[i + 2] * S.z; if (k - Math.min(0, e * t) < -r) return 0; }
     const X = this.X, Y = this.Y, u = x - this.o.x, v = y - this.o.y, w = z - this.o.z, l = this.w + r; return Math.abs(u * X.x + w * X.z) < l && Math.abs(u * Y.x + v * Y.y + w * Y.z) < l ? 1 : 0;
   }
@@ -53,7 +53,7 @@ class Sheet {
     const g = mesh.geometry, I = g.index.array, P = g.attributes.position.array, M = new Map(); for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, k = Math.floor((P[a] + P[b] + P[c]) / 3 / cell) * 4096 + Math.floor((P[a + 2] + P[b + 2] + P[c + 2]) / 3 / cell); let q = M.get(k); if (!q) M.set(k, q = { I: [], x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 }); q.I.push(I[i], I[i + 1], I[i + 2]); for (const v of [a, b, c]) { q.x0 = Math.min(q.x0, P[v]); q.x1 = Math.max(q.x1, P[v]); q.y0 = Math.min(q.y0, P[v + 1]); q.y1 = Math.max(q.y1, P[v + 1]); q.z0 = Math.min(q.z0, P[v + 2]); q.z1 = Math.max(q.z1, P[v + 2]); } }
     this.cells = [...M.values()].map(q => ({ I: I.constructor.from(q.I), x: (q.x0 + q.x1) / 2, y: (q.y0 + q.y1) / 2, z: (q.z0 + q.z1) / 2, r: Math.hypot(q.x1 - q.x0, q.y1 - q.y0, q.z1 - q.z0) / 2, v: false })); this.g = g; this.mesh = mesh; g.setIndex(new T.BufferAttribute(I, 1)); g.index.setUsage(T.DynamicDrawUsage); mesh.frustumCulled = false; this.first = true;
   }
-  cull(V) { let ch = this.first; for (const c of this.cells) { const v = V.test(c, false) > 0; if (v !== c.v) { c.v = v; ch = true; } } if (!ch) return; this.first = false; const x = this.g.index; let n = 0; for (const c of this.cells) if (c.v) { x.array.set(c.I, n); n += c.I.length; } this.mesh.visible = n > 0; this.g.setDrawRange(0, n); x.clearUpdateRanges(); x.addUpdateRange(0, n); x.needsUpdate = true; }
+  cull(V) { let ch = this.first; for (const c of this.cells) { const v = V.test(c, false, true) > 0; if (v !== c.v) { c.v = v; ch = true; } } if (!ch) return; this.first = false; const x = this.g.index; let n = 0; for (const c of this.cells) if (c.v) { x.array.set(c.I, n); n += c.I.length; } this.mesh.visible = n > 0; this.g.setDrawRange(0, n); x.clearUpdateRanges(); x.addUpdateRange(0, n); x.needsUpdate = true; }
 }
 /** 인스턴스 묶음: [보이는 것 | 그림자만 드는 것] 차례로 올리고, 색을 그릴 때는 앞쪽만 센다 */
 class Pool {
@@ -75,7 +75,7 @@ export async function buildLevel(areaId, { seed = 1, diff = 0, theme: stage } = 
   const t0 = performance.now(), g = generate(areaId, (seed | 0) || 1, { theme: stage }), theme = g.theme, kit = g.kit, mood = MOOD[kit], rnd = seeded(seed * 31 + 5), lap = []; const mark = n => { lap.push([n, Math.round(performance.now() - t0)]); return rest(); }; await mark('gen');
   const nav = g.nav, group = new T.Group(), trash = [], own = x => { trash.push(x); return x; }, anims = []; group.name = 'level-' + areaId; group.matrixAutoUpdate = false;
   // ── 텍스처와 재질 ──
-  const texP = loadTextures(theme, own, TEX2[kit]);
+  const texP = loadTextures(theme, own, TEX2[kit]), rite = g.arena && !g.emblem ? loadTex(new URL('../tex/rite.webp', import.meta.url).href, { flipY: true }).catch(() => null) : null; // 의식 원은 미리 구워 둔 그림(tools/bake_rite.py)
   // ── 라이트맵 ──
   const lm = new Lightmap(g); lm.prepare(); await mark('lm0'); for (const l of g.lights) l.i *= mood.lm; g.lights.forEach(l => lm.add(l)); await mark('lm1'); lm.bounce(.55, 7); for (const q of g.glass) lm.pool(q, GLASS[q.v].map(lin)); if (g.outdoor) dapple(lm, seed); lm.encode(undefined, undefined, undefined, undefined, mood.base);
   const lmTex = own(new T.DataTexture(lm.data, lm.W, lm.H, T.RGBAFormat)); lmTex.minFilter = lmTex.magFilter = T.LinearFilter; lmTex.generateMipmaps = false; lmTex.needsUpdate = true; await mark('lm2');
@@ -103,7 +103,7 @@ export async function buildLevel(areaId, { seed = 1, diff = 0, theme: stage } = 
   const mist = new T.Mesh(own(new T.PlaneGeometry(56, 56).rotateX(-H2)), own(FM.mistMat(...mood.mist, g.outdoor ? .4 : .45))); mist.position.y = g.outdoor ? .42 : .3; mist.renderOrder = 3; mist.frustumCulled = false; group.add(mist);
   let abyss = null; if (!g.outdoor) { abyss = new T.Mesh(own(new T.PlaneGeometry(110, 110).rotateX(-H2)), own(FM.abyssMat(mood.mist[0]))); abyss.position.y = -7.5; abyss.renderOrder = 2; abyss.frustumCulled = false; group.add(abyss); }
   if (g.emblem) { const mir = g.emblem === 'mirror', pg = own(new T.PlaneGeometry(mir ? 26 : 23, mir ? 26 : 23).rotateX(-H2)), m = new T.Mesh(pg, own(mir ? FM.mirrorMat(own(FM.shardTex())) : FM.glyphMat(own(FM.moonTex()), '#a9a4ff', false))); m.position.y = .018; m.renderOrder = -4; if (!mir) S.moon = m.material.uniforms.uK; group.add(m); }
-  else if (g.arena) { const tx = own(FM.ritualTex()), pg = own(new T.PlaneGeometry(FM.RITE, FM.RITE).rotateX(-H2)); S.rite = [true, false].map((mul, i) => { const m = new T.Mesh(pg, own(FM.ritualMat(tx, mul))); m.position.y = .016 + i * .004; m.renderOrder = -4 + i; group.add(m); return m.material.uniforms; })[1]; }
+  else if (g.arena) { const tx = own(await rite || FM.ritualTex()), pg = own(new T.PlaneGeometry(FM.RITE, FM.RITE).rotateX(-H2)); S.rite = [true, false].map((mul, i) => { const m = new T.Mesh(pg, own(FM.ritualMat(tx, mul))); m.position.y = .016 + i * .004; m.renderOrder = -4 + i; group.add(m); return m.material.uniforms; })[1]; }
   if (g.runeGlow) { const tx = own(FM.runeTex()), pg = own(new T.PlaneGeometry(1, 1).rotateX(-H2)); S.glyph = []; for (const r of g.runeGlow) { const m = new T.Mesh(pg, own(FM.glyphMat(tx, r.c, false))); m.material.uniforms.uK.value = .34; m.scale.setScalar(r.s); m.position.set(r.x, .02, r.z); m.renderOrder = -3; group.add(m); S.glyph.push(m); } }
 
   // ── 상호작용 물체 ──
