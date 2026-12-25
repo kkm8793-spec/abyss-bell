@@ -1,6 +1,8 @@
 // 몸속의 악마: 영웅 뒤에서 솟는 거대한 형상, 보스의 악마를 흡수하는 연출, 몸에 남는 타락의 흔적.
 // 조각은 sculpt/demon.cpp(몸 하나 + 머리 일곱)에서 나온다. 몸과 고른 머리만 읽어 한 메시로 합친다.
 // 그리기: 악마 하나 = 2번(깊이 → 색), 타락 = 최대 2번. 보이지 않을 때는 0번이고, 매 프레임 새로 만드는 것은 없다.
+import { loadTex } from './tex.js';
+import { lodMesh, loadPack } from './meshpack.js';
 import * as T from 'three';
 import { G, CAM_YAW, clamp, smooth, wrap } from './core.js';
 import { shared, sharedU } from './gfx.js';
@@ -85,12 +87,8 @@ const BLEND = { transparent: true, blending: T.CustomBlending, blendEquation: T.
 
 // ───────────────────────── 파일 ─────────────────────────
 const raws = new Map(), skins = new Map();
-function parse(buf) {
-  const dv = new DataView(buf); if (dv.getUint32(0, true) !== 0x314E4D44) throw new Error('악마 모델 형식이 달라요'); const nv = dv.getUint32(4, true), ni = dv.getUint32(8, true), f = i => dv.getFloat32(12 + i * 4, true); let o = 36;
-  const q = new Uint16Array(buf, o, nv * 4); o += nv * 8; const nor = new Int8Array(buf, o, nv * 4); o += nv * 4; const uv = new Uint16Array(buf, o, nv * 2); o += nv * 4; const b = new Uint8Array(buf, o, nv * 4); o += nv * 4; const ix = new Uint16Array(buf, o, ni), pos = new Float32Array(nv * 3); for (let i = 0; i < nv; i++) for (let k = 0; k < 3; k++) pos[i * 3 + k] = f(k) + q[i * 4 + k] / 65535 * f(3 + k); return { nv, pos, nor, uv, b, ix };
-}
-const loadTex = url => new Promise((ok, no) => new T.TextureLoader().load(url, t => { t.flipY = false; t.colorSpace = T.NoColorSpace; t.anisotropy = 2; t.minFilter = T.LinearMipmapLinearFilter; ok(t); }, undefined, no));
-function raw(name) { if (!raws.has(name)) raws.set(name, Promise.all([fetch(base + name + '.json').then(r => { if (!r.ok) throw new Error(name + ' ' + r.status); return r.json(); }).then(s => { const a = atob(s), u = new Uint8Array(a.length); for (let i = 0; i < u.length; i++) u[i] = a.charCodeAt(i); return parse(u.buffer); }), loadTex(base + name + '.webp')]).then(([m, tex]) => ({ ...m, tex })).catch(e => { raws.delete(name); throw e; })); return raws.get(name); }
+const demonTex = url => loadTex(url, { aniso: 2 });
+function raw(name) { if (!raws.has(name)) raws.set(name, Promise.all([loadPack(base + name + '.mpk'), demonTex(base + name + '.webp')]).then(([{ nv, pos, st, ix }, tex]) => ({ nv, pos, nor: new Int8Array(st[1]), uv: new Uint16Array(st[2]), b: new Uint8Array(st[3]), ix, tex })).catch(e => { raws.delete(name); throw e; })); return raws.get(name); }
 /** 몸 + 머리를 한 메시로 */
 async function skin(k) {
   if (skins.has(k)) return skins.get(k); const [a, h] = await Promise.all([raw('body'), raw(k)]); if (skins.has(k)) return skins.get(k);
@@ -243,7 +241,7 @@ export function createDemon() {
     ta.cmat = new T.ShaderMaterial({ vertexShader: CVS, fragmentShader: CFS, uniforms: u, ...BLEND, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   }
   /** 영웅의 메시·뼈대를 빌린 겹. 영웅이 바뀌면 다시 만든다 */
-  function shell(rig) { if (cm && cm.rig === rig) return; if (cm) cm.parent?.remove(cm); cm = new T.SkinnedMesh(rig.mesh.geometry, ta.cmat); cm.bindMode = 'detached'; cm.bind(rig.mesh.skeleton, IDM); cm.bindMatrixInverse.identity(); cm.boundingSphere = BIG; cm.boundingBox = BOX; cm.frustumCulled = false; cm.matrixAutoUpdate = false; cm.renderOrder = 8; cm.name = 'taint'; cm.rig = rig; }
+  function shell(rig) { if (cm && cm.rig === rig) return; if (cm) cm.parent?.remove(cm); cm = new T.SkinnedMesh(rig.mesh.geometry, ta.cmat); cm.bindMode = 'detached'; cm.bind(rig.mesh.skeleton, IDM); cm.bindMatrixInverse.identity(); cm.boundingSphere = BIG; cm.boundingBox = BOX; cm.frustumCulled = false; cm.matrixAutoUpdate = false; cm.renderOrder = 8; cm.name = 'taint'; cm.rig = rig; lodMesh(cm, { mate: rig.mesh }); }
   function boneTo(o, M, b, c, k) { const e = o.elements, i = b * 16; for (let a = 0; a < 3; a++) { const l = Math.hypot(M[i + a * 4], M[i + a * 4 + 1], M[i + a * 4 + 2]) || 1; for (let r = 0; r < 3; r++) e[a * 4 + r] = M[i + a * 4 + r] / l * k; } e[12] = c ? c.x : M[i + 12]; e[13] = c ? c.y : M[i + 13]; e[14] = c ? c.z : M[i + 14]; e[3] = e[7] = e[11] = 0; e[15] = 1; }
   function taStep(dt) {
     const h = ta.host || G.hero; if (!ta.n || !okHost(h) || gone(h) || !h.rig?.core?.M || !h.rig.head) { if (ta.on) hideTaint(); return; } const s = skins.get(h.cls); if (!s) { if (ta.want !== h.cls) { ta.want = h.cls; skin(h.cls).catch(() => {}); } return; }

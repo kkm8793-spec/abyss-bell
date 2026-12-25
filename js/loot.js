@@ -15,6 +15,8 @@ function add(kind, x, z, o = {}) {
   assets(); const m = new T.Mesh(geo[kind], kind === 'item' ? mats.item[o.item.rar] : mats[kind]); G.scene.add(m);
   const p = G.level.near(x, z, .3, 1.5) || { x, z }, d = { kind, m, x, z, x0: x, z0: z, x1: p.x, z1: p.z, t: 0, spin: rand(6), ...o }; drops.push(d); m.position.set(x, .6, z); return d;
 }
+/** 첫 전리품이 떨어질 때 멈칫하지 않게 셰이더를 미리 준비한다 */
+G.spare.push(() => { if (geo) return null; assets(); return new T.Mesh(geo.orb, mats.orb); });
 export function dropItem(item, x, z) {
   const d = add('item', x, z, { item }), r = RARITY[item.rar]; if (item.rar >= 1) G.after(.45, () => { if (!d.gone) d.beam = G.fx.beam(d.x1, d.z1, { color: r.color, height: [0, 2.6, 4.5, 9][item.rar], width: [0, .25, .4, .75][item.rar] }); });
   G.after(.45, () => { if (item.rar === 3) { G.audio.play('legend'); G.shake(.35); G.fx.burst('holy', d.x1, .5, d.z1, { color: r.color }); G.fx.decal('ring', d.x1, d.z1, { size: 3.5, color: r.color, life: .8 }); G.ui.toast('전설 아이템이 떨어졌어요', r.color); } else G.audio.play('item', { x: d.x1, z: d.z1, vol: item.rar ? .9 : .5 }); });

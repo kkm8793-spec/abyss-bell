@@ -1,4 +1,6 @@
-// 조각한 모델(mdl/<kind>.json = base64 + 텍스처) 불러오기와 바인드 자세. sculpt/ 도구와 같은 바인드 자세를 쓴다.
+// 조각한 모델(mdl/<kind>.mpk + 텍스처) 불러오기와 바인드 자세. sculpt/ 도구와 같은 바인드 자세를 쓴다.
+import { loadTex } from './tex.js';
+import { geometryOf, loadPack } from './meshpack.js';
 import * as T from 'three';
 import { B, NB, Biped, Cloth, NC } from './model-rig.js';
 import { Beast } from './model-beast.js';
@@ -28,19 +30,12 @@ export function applyBind(src, inv, out, nb) {
 
 const store = new Map(), base = new URL('../mdl/', import.meta.url).href;
 export const sculpted = kind => store.get(kind);
-/** 파일: 'SCP1', nv u32, ni u32, 최소xyz f32×3, 범위 f32×3, pos u16×3+pad, nor i8×4, uv u16×2, 뼈 u8×4, 무게 u8×4, 색인 u16 */
-function parse(buf) {
-  const dv = new DataView(buf); if (dv.getUint32(0, true) !== 0x31504353) throw new Error('모델 형식이 달라요'); const nv = dv.getUint32(4, true), ni = dv.getUint32(8, true), mn = [12, 16, 20].map(o => dv.getFloat32(o, true)), sz = [24, 28, 32].map(o => dv.getFloat32(o, true)); let o = 36;
-  const q = new Uint16Array(buf, o, nv * 4); o += nv * 8; const n = new Int8Array(buf, o, nv * 4); o += nv * 4; const uv = new Uint16Array(buf, o, nv * 2); o += nv * 4; const si = new Uint8Array(buf, o, nv * 4); o += nv * 4; const sw = new Uint8Array(buf, o, nv * 4); o += nv * 4; const ix = new Uint16Array(buf, o, ni);
-  const p = new Float32Array(nv * 3); for (let i = 0; i < nv; i++) for (let k = 0; k < 3; k++) p[i * 3 + k] = mn[k] + q[i * 4 + k] / 65535 * sz[k];
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(n, 4, true)); g.setAttribute('uv', new T.BufferAttribute(uv, 2, true)); g.setAttribute('skinIndex', new T.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(sw, 4, true)); g.setIndex(new T.BufferAttribute(ix, 1)); return g;
-}
-const tex = (url, srgb) => new Promise((ok, no) => new T.TextureLoader().load(url, t => { t.flipY = false; t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; ok(t); }, undefined, no));
+const tex = (url, srgb) => loadTex(url, { srgb });
 const jobs = new Map();
 /** 모델 하나를 읽는다. 실패하면 null(기존 절차 모델로 그린다) */
 export function loadSculpt(kind) {
-  if (!jobs.has(kind)) jobs.set(kind, (async () => { try { const [buf, alb, nor, orm] = await Promise.all([fetch(base + kind + '.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(t => { const b = atob(t), u = new Uint8Array(b.length); for (let i = 0; i < u.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }), tex(base + kind + '_a.webp', true), tex(base + kind + '_n.webp'), tex(base + kind + '_m.webp')]); const s = { geo: parse(buf), alb, nor, orm }; store.set(kind, s); return s; } catch (e) { console.warn('조각 모델 없음:', kind, String(e).slice(0, 80)); jobs.delete(kind); return null; } })());
+  if (!jobs.has(kind)) jobs.set(kind, (async () => { try { const [m, alb, nor, orm] = await Promise.all([loadPack(base + kind + '.mpk'), tex(base + kind + '_a.webp', true), tex(base + kind + '_n.webp'), tex(base + kind + '_m.webp')]); const s = { geo: geometryOf(m), alb, nor, orm }; store.set(kind, s); return s; } catch (e) { console.warn('조각 모델 없음:', kind, String(e).slice(0, 80)); jobs.delete(kind); return null; } })());
   return jobs.get(kind);
 }
-export function dropSculpts(keep) { for (const [k, s] of store) if (!keep.includes(k)) { s.geo.dispose(); s.alb.dispose(); s.nor.dispose(); s.orm.dispose(); s.mat?.dispose(); store.delete(k); jobs.delete(k); } }
+export function dropSculpts(keep) { for (const [k, s] of store) if (!keep.includes(k)) { s.gone = true; s.geo.dispose(); s.alb.dispose(); s.nor.dispose(); s.orm.dispose(); s.mat?.dispose(); store.delete(k); jobs.delete(k); } }
 void Cloth;

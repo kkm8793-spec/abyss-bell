@@ -14,14 +14,17 @@ const MAX_SAME = { step: 2, coin: 3, swing: 3, swing2: 3, whoosh: 2, foeDie: 4, 
 const KEEP = new Set(['supernova', 'perfect', 'die', 'heart', 'devour', 'ashburn', 'demonRise', 'whisper', 'bossRoar', 'bossDie', 'legend', 'levelup', 'questDone', 'hurt', 'crit', 'seal']);
 /** 음악 이름 → 울릴 트랙과 크기 */
 const LAYERS = { title: { title: 1 }, camp: { camp: .95 }, dark: { dark: 1, battle: 0 }, battle: { dark: .8, battle: 1 }, boss: { boss: 1 } };
+/** 지금 음악 → 다음에 올 법한 음악. music()의 next로 바꿀 수 있다 */
+const NEXT = { title: 'camp', camp: 'dark', dark: 'boss', battle: 'boss', boss: 'dark' };
+const LATE = 2500;                                     // 새 곡이 이만큼(ms) 늦으면 앞 곡을 먼저 끈다
 const NOOP = { vol() { return NOOP; }, rate() { return NOOP; }, pos() { return NOOP; }, stop() {} };
 
 export function createAudio() {
   const AC = globalThis.AudioContext || globalThis.webkitAudioContext, OAC = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
   const base = new URL('../snd/', import.meta.url);
-  let ctx = null, sfxBus, musBus, duckG, sfxLP, musLP, table = null, ready = false, want = null, wantFade = 1.5, token = 0, muffled = false, duckUntil = 0, unlocked = false, loading = null;
+  let ctx = null, sfxBus, musBus, duckG, sfxLP, musLP, table = null, ready = false, want = null, wantFade = 1.5, token = 0, muffled = false, duckUntil = 0, unlocked = false, loading = null, after = null, next = null, soon = false, missed = false, turn = 0;
   const vol = { music: 1, sfx: 1 }, bufs = {}, raw = {}, dec = {}, voices = [], loops = new Set(), tracks = {}, last = {}, lastVar = {};
-  const now = () => ctx.currentTime, live = () => ctx && ready && ctx.state === 'running';
+  const now = () => ctx.currentTime, live = () => ctx && table && ctx.state === 'running';
 
   // ── 받기·풀기 ──
   const grab = (file, onK) => new Promise((ok, no) => {                    // XHR: 진행률이 나오고 file 응답에도 안전
@@ -35,22 +38,33 @@ export function createAudio() {
   /** 모음 파일 앞의 동기 펄스를 찾아 디코더마다 다른 앞 여백(0~50 ms)을 잰다 */
   const offset = b => { const d = b.getChannelData(0), n = Math.min(d.length, Math.floor(b.sampleRate * .25)); let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(d[i])); if (m < .2) return 0; let i = 0; while (Math.abs(d[i]) < m * .5) i++; return i / b.sampleRate - table.sync; };
 
-  async function load(onProgress) {
+  /** 효과음을 받는다. 먼저 온 파일의 소리부터 난다. first: 음악은 이 약속이 끝난 뒤에 받는다(더 급한 파일) */
+  async function load(onProgress, first) {
     return loading ??= (async () => {
-      if (!AC) { onProgress?.(1); return; }
+      if (!AC) { onProgress?.(1); return; } after = first;
       try {
         const k = {}, tell = () => onProgress?.(Math.min(.99, ((k.t || 0) * .02 + (k.a || 0) * .5 + (k.w || 0) * .4)));
-        table = JSON.parse(new TextDecoder().decode(await grab('table.json', v => { k.t = v; tell(); })));
-        await Promise.all(Object.entries(table.files).map(async ([id, f]) => { const b = await decode(await grab(f, v => { k[id] = v; tell(); }), RATE_SFX); bufs[id] = { b, off: offset(b) }; }));
-        ready = true; wake();
-        setTimeout(prefetch, 400);                                             // 음악은 뒤에서 하나씩
+        table = JSON.parse(new TextDecoder().decode(await grab('table.json', v => { k.t = v; tell(); }))); wake();
+        await Promise.all(Object.entries(table.files).map(async ([id, f]) => { const b = await decode(await grab(f, v => { k[id] = v; tell(); }), RATE_SFX); bufs[id] = { b, off: offset(b) }; if (live()) for (const l of loops) l.begin(); }));
+        ready = true;
       } catch (e) { console.info('소리를 불러오지 못함:', e?.message || e); }
-      onProgress?.(1);
+      onProgress?.(1); prefetch();
     })();
   }
+  // 음악은 지금 곡과 다음 곡만 받는다. 받은 파일(raw)은 두고, 푼 소리(dec, 곡마다 10~24 MB)는 지금 곡과 바로 다음 곡만 남긴다
   const rawMusic = n => raw[n] ??= grab(table.music[n].f).catch(e => { delete raw[n]; throw e; });
-  async function prefetch() { for (const n of ['title', 'camp', 'dark', 'battle', 'boss']) if (table.music?.[n]) try { await rawMusic(n); } catch { /* 나중에 다시 */ } }
-  const music4 = n => dec[n] ??= rawMusic(n).then(ab => decode(ab.slice(0), RATE_MUSIC)).catch(e => { delete dec[n]; throw e; });
+  const music4 = n => { const p = dec[n] ??= rawMusic(n).then(ab => decode(ab.slice(0), RATE_MUSIC)).catch(e => { if (dec[n] === p) delete dec[n]; throw e; }); return p; };
+  const parts = n => Object.keys(LAYERS[n] || {}).filter(t => table?.music?.[t]);
+  const trim = () => { const L = vol.music ? [...parts(want), ...(soon ? parts(next) : [])] : []; for (const n in dec) if (!tracks[n] && !L.includes(n)) delete dec[n]; };
+  const idle = () => new Promise(ok => globalThis.requestIdleCallback ? requestIdleCallback(() => ok(), { timeout: 2000 }) : setTimeout(ok, 400));
+  /** 지금 곡, 다음 곡 차례로 하나씩 뒤에서 받아 둔다. 음악을 꺼 두었으면 받지 않는다 */
+  async function prefetch() {
+    const my = ++turn; await loading; try { await after; } catch { /* 무시 */ }
+    for (const n of [...parts(want), ...parts(next)]) {
+      for (let i = 0; i < 4; i++) { if (!raw[n]) await idle(); if (my !== turn || !vol.music) return; try { await rawMusic(n); break; } catch { await new Promise(ok => setTimeout(ok, 3000 << i)); } } if (my !== turn) return;
+      if (missed && live() && want) { missed = false; applyMusic(want, wantFade); }                                    // 받다가 끊겼던 곡을 이제 튼다
+    }
+  }
 
   // ── 회로 ──
   function build() {
@@ -89,7 +103,7 @@ export function createAudio() {
   const drop = v => { const i = voices.indexOf(v); if (i >= 0) voices.splice(i, 1); };
   function cut(v, s = .02) { drop(v); try { ramp(v.g.gain, 0, s); v.src.stop(now() + s + .01); } catch { /* 이미 끝남 */ } }
   function play(name, o) {
-    if (!live()) return; const e = table.sfx[name]; if (!e) return;       // 없는 이름은 조용히 넘어간다
+    if (!live()) return; const e = table.sfx[name]; if (!bufs[e?.f]) return;       // 없는 이름, 아직 못 받은 파일은 조용히 넘어간다
     const { x, z, vol: v0 = 1, rate = 1, vary = .06, delay = 0 } = o || {}, t = now(); if (t + delay - (last[name] ?? -9) < SAME) return;
     const [v, pan, d] = place(x, z, v0); if (d > FAR || v < .012) return;
     let same = 0, old = null; for (const q of voices) if (q.name === name) { same++; old ??= q; } if (same >= (MAX_SAME[name] || 6)) cut(old, .04);
@@ -110,7 +124,7 @@ export function createAudio() {
     if (!AC) return NOOP; let g = null, p = null, src = null, dead = false, v = o.vol ?? 1, r = o.rate ?? 1, pan = 0, k = 1; const at = (x, z) => { [k, pan] = place(x, z, 1); }; if (o.x != null) at(o.x, o.z);
     const h = {
       begin() {
-        if (src || dead || !live()) return; const e = table.sfx[name]; if (!e) return; const { b, off } = bufs[e.f], [s0, d] = e.v[0]; ({ g, p } = chain(0, pan, 0, 'move')); src = ctx.createBufferSource(); src.buffer = b; src.loop = true; src.loopStart = s0 + off; src.loopEnd = s0 + off + d; src.playbackRate.value = r; src.connect(g); src.start(0, s0 + off); ramp(g.gain, v * k, .06);
+        if (src || dead || !live()) return; const e = table.sfx[name]; if (!bufs[e?.f]) return; const { b, off } = bufs[e.f], [s0, d] = e.v[0]; ({ g, p } = chain(0, pan, 0, 'move')); src = ctx.createBufferSource(); src.buffer = b; src.loop = true; src.loopStart = s0 + off; src.loopEnd = s0 + off + d; src.playbackRate.value = r; src.connect(g); src.start(0, s0 + off); ramp(g.gain, v * k, .06);
       },
       vol(x) { v = Math.max(0, x); if (g) g.gain.setTargetAtTime(v * k, now(), .04); return h; }, rate(x) { r = x; if (src) src.playbackRate.setTargetAtTime(x, now(), .05); return h; },
       pos(x, z) { at(x, z); if (g) { g.gain.setTargetAtTime(v * k, now(), .06); p?.pan.setTargetAtTime(pan, now(), .06); } return h; },
@@ -119,26 +133,31 @@ export function createAudio() {
   }
 
   // ── 음악 ──
-  function music(name, fade = 1.5) { if (name && !LAYERS[name]) return; want = name || null; wantFade = fade; if (live()) applyMusic(want, fade); }
+  /** 음악을 바꾼다. to: 그다음에 올 음악. 이름이 null이면(보스 등장 전의 고요) to를 바로 풀어 둔다 */
+  function music(name, fade = 1.5, to) {
+    if (name && !LAYERS[name]) return; want = name || null; wantFade = fade; next = to === undefined ? NEXT[want] || next : to; soon = !want && !!to; missed = false; trim();
+    if (live()) applyMusic(want, fade); if (soon && table && vol.music) for (const n of parts(next)) music4(n).then(trim, () => {}); else prefetch();
+  }
   async function applyMusic(name, fade) {
-    const my = ++token, L = LAYERS[name] || {};
-    for (const n in tracks) if (!(n in L)) { const k = tracks[n]; delete tracks[n]; ramp(k.g.gain, 0, fade); try { k.src.stop(now() + fade + .05); } catch { /* 무시 */ } setTimeout(() => { if (!tracks[n]) delete dec[n]; }, fade * 1000 + 300); }   // 안 쓰는 트랙의 풀린 소리는 버린다
+    const my = ++token, L = LAYERS[name] || {}, need = vol.music ? parts(name).filter(n => !tracks[n]) : [];
+    const leave = () => { for (const n in tracks) if (!(n in L)) { const k = tracks[n]; delete tracks[n]; ramp(k.g.gain, 0, fade); try { k.src.stop(now() + fade + .05); } catch { /* 무시 */ } setTimeout(trim, fade * 1000 + 300); } };   // 안 쓰는 트랙의 풀린 소리는 버린다
     for (const n in L) if (tracks[n]) ramp(tracks[n].g.gain, L[n], L[n] > tracks[n].lv ? Math.min(fade, .7) : fade), tracks[n].lv = L[n];
-    for (const n in L) {
-      if (tracks[n] || !table.music?.[n]) continue;
-      let b; try { b = await music4(n); } catch { continue; } if (my !== token) { if (!(n in (LAYERS[want] || {}))) delete dec[n]; return; } if (tracks[n]) continue;
+    if (!need.length) return leave(); const late = setTimeout(() => { if (my === token) leave(); }, LATE); for (const n of need) rawMusic(n).catch(() => {});
+    for (const n of need) {                                                     // 새 곡이 준비되는 순간 앞 곡과 엇갈린다
+      let b; try { b = await music4(n); } catch { missed = true; continue; } if (my !== token) return trim(); leave();
       const m = table.music[n], g = ctx.createGain(), src = ctx.createBufferSource(); g.gain.value = 0; src.buffer = b; src.loop = true; src.loopStart = m.pre; src.loopEnd = m.pre + m.len; src.connect(g).connect(musBus);
       const lead = n === 'battle' ? tracks.dark : null, t = now() + .04; src.start(t, m.pre + (lead ? (t - lead.t0) % m.len : 0)); tracks[n] = { src, g, t0: t, lv: L[n] };                                  // 전투 층은 어둠과 박자를 맞춰 들어온다
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(L[n], t + Math.max(.03, fade));
     }
+    clearTimeout(late); leave();
   }
 
   const api = {
     unlock, load, play, music, loop, duck,
-    set(o) { for (const k of ['music', 'sfx']) if (o?.[k] != null) vol[k] = clamp(+o[k] || 0, 0, 1); if (ctx) { ramp(sfxBus.gain, vol.sfx ** 1.6 * SFX_VOL, .05); ramp(musBus.gain, vol.music ** 1.6 * MUSIC_VOL, .05); } },
+    set(o) { const off = !vol.music; for (const k of ['music', 'sfx']) if (o?.[k] != null) vol[k] = clamp(+o[k] || 0, 0, 1); if (ctx) { ramp(sfxBus.gain, vol.sfx ** 1.6 * SFX_VOL, .05); ramp(musBus.gain, vol.music ** 1.6 * MUSIC_VOL, .05); } if (off && vol.music) { if (live() && want) applyMusic(want, .5); prefetch(); } },
     muffle(on) { muffled = !!on; if (!ctx) return; const t = now(); for (const [f, lo] of [[sfxLP, 850], [musLP, 420]]) { f.frequency.cancelScheduledValues(t); f.frequency.setTargetAtTime(on ? lo : 20000, t, on ? .035 : .12); } },
     /** 모든 효과음을 끈다(지역 이동) */ hush(s = .15) { for (const v of [...voices]) cut(v, s); for (const l of [...loops]) l.stop(s); },
-    get ctx() { return ctx; }, get ready() { return ready; }, get state() { return { voices: voices.length, loops: loops.size, tracks: Object.fromEntries(Object.entries(tracks).map(([n, k]) => [n, { lv: k.lv, t0: k.t0 }])), decoded: Object.keys(dec), want, muffled, names: table ? Object.keys(table.sfx) : [], off: Object.fromEntries(Object.entries(bufs).map(([k, b]) => [k, b.off])) }; }, get nodes() { return { sfxBus, musBus, duckG, bufs, table }; },
+    get ctx() { return ctx; }, get ready() { return ready; }, get state() { return { voices: voices.length, loops: loops.size, tracks: Object.fromEntries(Object.entries(tracks).map(([n, k]) => [n, { lv: k.lv, t0: k.t0 }])), fetched: Object.keys(raw), decoded: Object.keys(dec), want, next, muffled, names: table ? Object.keys(table.sfx) : [], off: Object.fromEntries(Object.entries(bufs).map(([k, b]) => [k, b.off])) }; }, get nodes() { return { sfxBus, musBus, duckG, bufs, table }; },
   };
   return api;
 }

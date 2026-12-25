@@ -4,7 +4,7 @@
 <script>
 // ?real=1 이면 진짜 level.js 지역(area=belfry 등)을 쓰고, 아니면 시험용 둥근 방. ?play=1 이면 직접 움직여 볼 수 있다(WASD, J 공격, K 구르기)
 // ?box=1 이면 model.js 대신 상자 인형을 쓴다
-const im = { three: 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js' }, H = { zombie: 1.75, skel: 1.8, archer: 1.8, hound: 1, cultist: 1.9, bloater: 1.8, wraith: 2, brute: 2.7, digger: 3, ringer: 4 };
+const im = { three: '../lib/three.min.js' }, H = { zombie: 1.75, skel: 1.8, archer: 1.8, hound: 1, cultist: 1.9, bloater: 1.8, wraith: 2, brute: 2.7, digger: 3, ringer: 4 };
 if (location.search.includes('box=1')) im['../js/model.js'] = 'data:text/javascript,' + encodeURIComponent(`import * as T from 'three';const H=${JSON.stringify(H)};const f=o=>{o.x=o.y=o.z=0;return o;};export function updateGhosts(){}export function preload(){}export function createRig(k,o={}){const h=(H[k]||1.85)*(o.scale||1),g=new T.Group(),m=new T.MeshStandardMaterial({color:'#8a7f70'}),b=new T.Mesh(new T.CapsuleGeometry(h*.2,h*.6),m),n=new T.Mesh(new T.BoxGeometry(h*.1,h*.1,h*.35),m);b.position.y=h/2;n.position.set(0,h*.7,h*.25);g.add(b,n);return{object:g,height:h,clips:[],deadT:0,update(dt,p){g.position.set(p.x,p.y||0,p.z);g.rotation.y=p.yaw;if(this.dead)b.rotation.x=1.5},play(){},stop(){},flash(){},tint(){},freeze(){},dissolve(){},glow(){},aura(){},alpha(){},tip:f,base:f,tip2:f,base2:f,hand:f,head:f,afterimage(){},die(){this.dead=1},dispose(){}};}`);
 document.write('<script type="importmap">' + JSON.stringify({ imports: im }) + '<\/script>');
 </script>

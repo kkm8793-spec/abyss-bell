@@ -1,5 +1,6 @@
 // 지역 만들기: level-gen(배치) → level-light(조명) → 인스턴스 메시. 규약은 CONTRACT.md의 level.js 항목.
 import * as T from 'three';
+import { loadTex } from './tex.js';
 import { G, seeded, clamp, damp } from './core.js';
 import { AREAS } from './data.js';
 import { uber, cloneUber, shared } from './gfx.js';
@@ -9,7 +10,7 @@ import { Lightmap, LM } from './level-light.js';
 import { MiniMap } from './level-map.js';
 import { buildProp } from './level-props.js';
 import { buildWall, build, buildGlass, PORTAL, HEART, GLASS } from './level-walls.js';
-import { Geo, lin } from './level-geo.js';
+import { Geo, lin, prune, facing, twoFace, aim } from './level-geo.js';
 import * as FM from './level-fxmat.js';
 import { MOOD2, WARM2, DUST2, TINT2, WATER2, TEX2, WTINT2, FTINT2 } from './level-mood2.js';
 
@@ -28,14 +29,45 @@ const MOOD = {
 const TINT = { library: [1.12, .98, .82], cloister: [.86, 1.04, .92], refectory: [1.08, .97, .88], chapel: [1.06, .98, .92], ritual: [.9, .82, 1.12], cages: [1.1, .84, .8], ossuary: [.94, 1.04, .88], opengraves: [.92, .84, .78], pyre: [.9, .8, .74], grove: [.86, 1.02, .84], burial: [.96, .92, .88], embalm: [1, .94, .9], ...TINT2 };
 const BAN = [['#a32420', '#8d1f22', '#7b1a1a'], ['#2f5a50', '#35506b', '#46552d'], ['#4a2a52', '#3f2a5a', '#52304c']], TENTC = [['#b6a78c', '#a49679'], ['#9a7f66', '#8a5a48']];
 
-// ───────── 인스턴스 묶음: 영웅 둘레만 골라 올린다 ─────────
-class Pool {
-  constructor(name, parts, cast) { this.name = name; this.items = []; this.dirty = true; this.parts = parts; this.cast = cast; this.meshes = []; this.rad = Math.max(...parts.map(p => p.geo.boundingSphere.radius + p.geo.boundingSphere.center.length() * .5)); }
-  add(m, x, z, c) { const it = { m: new Float32Array(m.elements), x, z, c: c || [1, 1, 1], on: true }; this.items.push(it); return it; }
-  finish(group) {
-    const n = this.items.length; if (!n) { for (const p of this.parts) p.geo.dispose(); return; } let a = null, b = null; for (const p of this.parts) { const im = new T.InstancedMesh(p.geo, p.mat, n); if (a) { im.instanceMatrix = a; im.instanceColor = b; } else { a = im.instanceMatrix; a.setUsage(T.DynamicDrawUsage); b = im.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3), 3); b.setUsage(T.DynamicDrawUsage); } im.frustumCulled = false; im.castShadow = this.cast && !p.nocast; im.receiveShadow = true; im.count = 0; im.name = this.name; im.matrixAutoUpdate = false; group.add(im); this.meshes.push(im); } this.im = a; this.ic = b;
+// ───────── 화면에 드는 것만 올리기 ─────────
+/** 카메라 옆면 넷으로 거른다(회전이 고정이라 조금 넓혀 두고 카메라가 움직였을 때만 다시 고른다). 그림자는 해 쪽에서 내려온 그늘이 화면에 닿는 것만 */
+class View {
+  constructor() { this.P = new Float64Array(16); this.at = new T.Vector3(1e9, 0, 0); this.k = 0; this.S = new T.Vector3(); this.X = new T.Vector3(); this.Y = new T.Vector3(); this.o = new T.Vector3(); this.hx = this.hz = 1e9; this.R = 23; }
+  /** 다시 골라야 하면 참 */
+  aim(g, x, z, R, force) {
+    const c = g.camera, k = c.projectionMatrix.elements[0]; if (!force && k === this.k && R === this.R && _p.setFromMatrixPosition(c.matrixWorld).distanceToSquared(this.at) < .5 && (x - this.hx) ** 2 + (z - this.hz) ** 2 < 1.5) return false;
+    this.k = k; aim.set(c.aspect); this.at.setFromMatrixPosition(c.matrixWorld); this.hx = x; this.hz = z; this.R = R; _f.setFromProjectionMatrix(_m.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); for (let i = 0; i < 4; i++) { const q = _f.planes[i]; this.P.set([q.normal.x, q.normal.y, q.normal.z, q.constant + SLACK], i * 4); }
+    const s = g.sun, S = this.S.subVectors(s.position, s.target.position).normalize(); if (!(S.y > .2)) S.set(0, 1, .01).normalize(); this.X.set(S.z, 0, -S.x).normalize(); this.Y.crossVectors(S, this.X); this.o.copy(s.target.position); this.w = s.shadow.camera.right + 1; return true;
   }
-  refresh(x, z, r) { if (!this.im) return; const R = (r + this.rad) ** 2, M = this.im.array, C = this.ic.array; let k = 0; for (const it of this.items) { if (!it.on || (it.x - x) ** 2 + (it.z - z) ** 2 > R) continue; M.set(it.m, k * 16); C[k * 3] = it.c[0]; C[k * 3 + 1] = it.c[1]; C[k * 3 + 2] = it.c[2]; k++; } for (const m of this.meshes) { m.count = k; m.visible = k > 0; } if (k) { this.im.clearUpdateRanges(); this.im.addUpdateRange(0, k * 16); this.im.needsUpdate = true; this.ic.clearUpdateRanges(); this.ic.addUpdateRange(0, k * 3); this.ic.needsUpdate = true; } this.dirty = false; }
+  /** 0 안 보임, 1 그림자만, 2 보임 */
+  test(b, cast) {
+    const { x, y, z, r } = b, P = this.P, d = r + this.R; if ((x - this.hx) ** 2 + (z - this.hz) ** 2 > d * d) return 0; let see = 2; for (let i = 0; i < 16; i += 4) if (P[i] * x + P[i + 1] * y + P[i + 2] * z + P[i + 3] < -r) { see = 0; break; } if (see || !cast) return see;
+    const S = this.S, t = Math.max(0, (y + r) / S.y); for (let i = 0; i < 16; i += 4) { const k = P[i] * x + P[i + 1] * y + P[i + 2] * z + P[i + 3], e = P[i] * S.x + P[i + 1] * S.y + P[i + 2] * S.z; if (k - Math.min(0, e * t) < -r) return 0; }
+    const X = this.X, Y = this.Y, u = x - this.o.x, v = y - this.o.y, w = z - this.o.z, l = this.w + r; return Math.abs(u * X.x + w * X.z) < l && Math.abs(u * Y.x + v * Y.y + w * Y.z) < l ? 1 : 0;
+  }
+}
+const SLACK = 1, _f = new T.Frustum();
+/** 넓게 깔린 메시(바닥·빛줄기): 삼각형을 네모 칸으로 모아 두고 보이는 칸의 인덱스만 올린다. 드로콜은 하나 */
+class Sheet {
+  constructor(mesh, cell = 4) {
+    const g = mesh.geometry, I = g.index.array, P = g.attributes.position.array, M = new Map(); for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, k = Math.floor((P[a] + P[b] + P[c]) / 3 / cell) * 4096 + Math.floor((P[a + 2] + P[b + 2] + P[c + 2]) / 3 / cell); let q = M.get(k); if (!q) M.set(k, q = { I: [], x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 }); q.I.push(I[i], I[i + 1], I[i + 2]); for (const v of [a, b, c]) { q.x0 = Math.min(q.x0, P[v]); q.x1 = Math.max(q.x1, P[v]); q.y0 = Math.min(q.y0, P[v + 1]); q.y1 = Math.max(q.y1, P[v + 1]); q.z0 = Math.min(q.z0, P[v + 2]); q.z1 = Math.max(q.z1, P[v + 2]); } }
+    this.cells = [...M.values()].map(q => ({ I: I.constructor.from(q.I), x: (q.x0 + q.x1) / 2, y: (q.y0 + q.y1) / 2, z: (q.z0 + q.z1) / 2, r: Math.hypot(q.x1 - q.x0, q.y1 - q.y0, q.z1 - q.z0) / 2, v: false })); this.g = g; this.mesh = mesh; g.setIndex(new T.BufferAttribute(I, 1)); g.index.setUsage(T.DynamicDrawUsage); mesh.frustumCulled = false; this.first = true;
+  }
+  cull(V) { let ch = this.first; for (const c of this.cells) { const v = V.test(c, false) > 0; if (v !== c.v) { c.v = v; ch = true; } } if (!ch) return; this.first = false; const x = this.g.index; let n = 0; for (const c of this.cells) if (c.v) { x.array.set(c.I, n); n += c.I.length; } this.mesh.visible = n > 0; this.g.setDrawRange(0, n); x.clearUpdateRanges(); x.addUpdateRange(0, n); x.needsUpdate = true; }
+}
+/** 인스턴스 묶음: [보이는 것 | 그림자만 드는 것] 차례로 올리고, 색을 그릴 때는 앞쪽만 센다 */
+class Pool {
+  constructor(name, parts, cast) { this.name = name; this.items = []; this.dirty = true; this.parts = parts; this.cast = cast; this.meshes = []; this.list = []; this.n = this.n2 = 0; }
+  add(m, x, z, c) { const it = { m: new Float32Array(m.elements), x, y: 0, z, r: 0, c: c || [1, 1, 1], on: true, v: 0 }; this.items.push(it); return it; }
+  finish(group) {
+    const n = this.items.length; if (!n) { for (const p of this.parts) p.geo.dispose(); return; } const D = this.live ? null : facing(this.items.map(q => q.m)); let a = null, b = null; for (const p of this.parts) { if (p.mat.side !== T.DoubleSide) prune(p.geo, D); const im = new T.InstancedMesh(p.geo, p.mat, n); if (a) { im.instanceMatrix = a; im.instanceColor = b; } else { a = im.instanceMatrix; a.setUsage(T.DynamicDrawUsage); b = im.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3), 3); b.setUsage(T.DynamicDrawUsage); } im.frustumCulled = false; im.castShadow = this.cast && !p.nocast; im.receiveShadow = true; im.count = 0; im.visible = false; im.name = this.name; im.matrixAutoUpdate = false; twoFace(im, () => { im.count = this.n; }, () => { im.count = this.n2; }); group.add(im); this.meshes.push(im); } this.im = a; this.ic = b;
+    // 조각을 감싸는 공을 구해 인스턴스마다 옮겨 둔다
+    const B = new T.Box3(); for (const p of this.parts) { p.geo.computeBoundingBox(); B.union(p.geo.boundingBox); } const c = B.getCenter(new T.Vector3()); let R = 0; for (const p of this.parts) { const q = p.geo.attributes.position.array; for (let i = 0; i < q.length; i += 3) R = Math.max(R, (q[i] - c.x) ** 2 + (q[i + 1] - c.y) ** 2 + (q[i + 2] - c.z) ** 2); } R = Math.sqrt(R); for (const it of this.items) { _p.copy(c).applyMatrix4(_m.fromArray(it.m)); it.x = _p.x; it.y = _p.y; it.z = _p.z; it.r = R * _m.getMaxScaleOnAxis() + (it.pad || 0); }
+  }
+  cull(V) {
+    if (!this.im) return; const L = this.list; let k = 0, ch = this.dirty; for (const it of this.items) if ((it.v = it.on ? V.test(it, this.cast) : 0) === 2) { if (L[k] !== it) { L[k] = it; ch = true; } k++; } const n = k; if (this.cast) for (const it of this.items) if (it.v === 1) { if (L[k] !== it) { L[k] = it; ch = true; } k++; } this.dirty = false; if (!ch && k === this.n2) { this.n = n; return; }
+    this.n = n; this.n2 = k; const M = this.im.array, C = this.ic.array; for (let i = 0; i < k; i++) { const it = L[i]; M.set(it.m, i * 16); C[i * 3] = it.c[0]; C[i * 3 + 1] = it.c[1]; C[i * 3 + 2] = it.c[2]; } for (const m of this.meshes) { m.count = n; m.visible = (m.castShadow ? k : n) > 0; } if (k) { this.im.clearUpdateRanges(); this.im.addUpdateRange(0, k * 16); this.im.needsUpdate = true; this.ic.clearUpdateRanges(); this.ic.addUpdateRange(0, k * 3); this.ic.needsUpdate = true; }
+  }
 }
 const NOCAST = new Set(['rubble1', 'rubble2', 'dust', 'bones', 'skulls', 'grass', 'shroom', 'mound', 'dirtPile', 'openGrave', 'papers', 'plates', 'rug', 'rugLong', 'candles', 'hangLantern', 'chainWall', 'urnShard', 'sealShard', 'low', 'lowBroken', 'postL', 'books', 'shovel', 'wrap', 'sconce', 'sconceCold', 'bedroll', 'stringLight', 'pot', 'sacks', 'voidPillar', 'voidArch', 'vesselBroken', 'hookBig', 'plate0', 'plate1', 'plate2', 'pillow', 'clogs', 'voidHouse', 'wallLamp', 'globeLamp', 'ladder', 'starString', 'moonHang', 'cradleHang', 'wallChunk', 'isleTomb', 'isleTree', 'doorRow']);
 
@@ -52,7 +84,7 @@ export async function buildLevel(areaId, { seed = 1, diff = 0, theme: stage } = 
   const MAT = { S: own(uber({ tiled: tiled('wall'), cut: true })), W: own(calmFloor(uber({ tiled: tiled('floor') }), g.outdoor)), P: own(uber({})), C: own(uber({ cut: true })), D: own(uber({ side: T.DoubleSide })), E: own(uber({ side: T.DoubleSide, cut: true })) };
   const parts = o => Object.keys(o).map(k => ({ geo: own(o[k]), mat: MAT[k], nocast: k === 'D' || k === 'E' }));
   // ── 바닥 ──
-  const fm = new T.Mesh(own(floorGeo(g, rnd)), MAT.W); fm.receiveShadow = true; fm.matrixAutoUpdate = false; group.add(fm); await mark('floor');
+  const fm = new T.Mesh(own(floorGeo(g, rnd)), MAT.W); fm.receiveShadow = true; fm.matrixAutoUpdate = false; fm.name = 'floor'; fm.renderOrder = 1; /* 가려지는 곳이 많으니 불투명한 것 중 맨 나중에 */ group.add(fm); const sheets = [new Sheet(fm)]; await mark('floor');
   // ── 벽 ──
   const pools = new Map(), pool = (key, make) => { let p = pools.get(key); if (!p) { const o = make(); if (!o) return null; pools.set(key, p = new Pool(key, parts(o), !NOCAST.has(key.replace(/^w:/, '')))); if (key.startsWith('w:') && o.S && g.skin in SKIN2) p.parts.forEach(q => { if (q.mat === MAT.C) q.nocast = true; }); /* 새 지역 벽: 그림자는 몸통만 */ if (key === 'w:niche' && theme === 'crypt') p.parts.forEach(q => { if (q.mat === MAT.C) q.nocast = true; }); } return p; };
   const mat4 = (x, y, z, yaw, s = 1, sy = s, sx = s, pitch = 0, roll = 0, sz = s) => _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(pitch, yaw, roll)), _s.set(sx, sy, sz)), shade = (a, b) => { const v = a + rnd() * (b - a); return [v, v, v]; };
@@ -62,12 +94,12 @@ export async function buildLevel(areaId, { seed = 1, diff = 0, theme: stage } = 
   // ── 소품 ──
   const floaters = []; let n = 0; for (const p of g.props) {
     const q = pool(p.t, () => buildProp(p.t, 1)); if (!q) continue; let c = shade(.84, 1.14); if (p.t === 'banner') { const h = lin(BAN[p.tint || 0][Math.floor(rnd() * 3)]); c = h.map(v => v * 1.35); } else if (p.t.startsWith('tent')) { const h = lin(TENTC[p.tint || 0][Math.floor(rnd() * 2)]); c = h.map(v => v * 2); } else if (p.t === 'grass') { const v = .7 + rnd() * .7, w = rnd(); c = kit === 'mem_grave' ? [v * 1.05, v * 1.1, v * 1.75] : [v * (.9 + w * .4), v, v * (.9 - w * .2)]; } else if (p.t === 'rugLong' && p.tint === 2) c = [.7, .62, .66]; if (p.c) c = c.map((v, i) => v * p.c[i]);
-    const it = q.add(mat4(p.x, p.y || 0, p.z, p.yaw, p.s, p.s * (p.sy ?? 1), p.s, p.pitch || 0, p.roll || 0), p.x, p.z, c); if (p.bob) floaters.push({ it, q, x: p.x, z: p.z, y: p.y || 0, b: p.bob, w: .4 + p.bob * 1.5, p: p.x + p.z }); if (++n % 260 === 0) await rest();
+    const it = q.add(mat4(p.x, p.y || 0, p.z, p.yaw, p.s, p.s * (p.sy ?? 1), p.s, p.pitch || 0, p.roll || 0), p.x, p.z, c); if (p.bob) it.pad = p.bob, floaters.push({ it, q, x: p.x, z: p.z, y: p.y || 0, b: p.bob, w: .4 + p.bob * 1.5, p: p.x + p.z }); if (++n % 260 === 0) await rest();
   } await mark('props');
   // ── 불꽃·후광 ──
   const flames = []; for (const l of g.lights) { if (!l.h) continue; const k = l.fk || 0, f = l.fl; if (f) { const m = f > 1 ? 7 : f > .8 ? 4 : f > .5 ? 2 : 1; for (let i = 0; i < m; i++) { const a = i / m * 6.283, d = m > 1 ? f * (m > 4 ? .34 : .22) : 0; flames.push({ l, x: l.x + Math.sin(a) * d, y: l.y - (m > 4 ? .5 : .1), z: l.z + Math.cos(a) * d, s: f * (m > 1 ? .72 + rnd() * .4 : 1), k, w: m > 4 ? .5 : m > 1 ? .75 : 1 }); } if (m > 4) flames.push({ l, x: l.x, y: l.y - .4, z: l.z, s: f * 1.15, k, w: .6 }); } flames.push({ l, x: l.x, y: l.y, z: l.z, s: clamp(l.r * .2, .7, 2.4), k: -1 - k, w: f > .3 ? .16 : .1 }); }
   const S = {}; // 이 지역만의 동적 물체
-  const flameMesh = makeFlames(flames, rnd, own); if (flameMesh) group.add(flameMesh.mesh); const beams = makeBeams(g, own); if (beams) group.add(beams); const st = makeStains(g, own); if (st) group.add(st); const wt = makeWater(g, kit, own); if (wt) group.add(wt); await mark('fx');
+  const flameMesh = makeFlames(flames, rnd, own); if (flameMesh) group.add(flameMesh.mesh); const beams = makeBeams(g, own); if (beams) { group.add(beams); sheets.push(new Sheet(beams)); } const st = makeStains(g, own); if (st) group.add(st); const wt = makeWater(g, kit, own); if (wt) group.add(wt); await mark('fx');
   const mist = new T.Mesh(own(new T.PlaneGeometry(56, 56).rotateX(-H2)), own(FM.mistMat(...mood.mist, g.outdoor ? .4 : .45))); mist.position.y = g.outdoor ? .42 : .3; mist.renderOrder = 3; mist.frustumCulled = false; group.add(mist);
   let abyss = null; if (!g.outdoor) { abyss = new T.Mesh(own(new T.PlaneGeometry(110, 110).rotateX(-H2)), own(FM.abyssMat(mood.mist[0]))); abyss.position.y = -7.5; abyss.renderOrder = 2; abyss.frustumCulled = false; group.add(abyss); }
   if (g.emblem) { const mir = g.emblem === 'mirror', pg = own(new T.PlaneGeometry(mir ? 26 : 23, mir ? 26 : 23).rotateX(-H2)), m = new T.Mesh(pg, own(mir ? FM.mirrorMat(own(FM.shardTex())) : FM.glyphMat(own(FM.moonTex()), '#a9a4ff', false))); m.position.y = .018; m.renderOrder = -4; if (!mir) S.moon = m.material.uniforms.uK; group.add(m); }
@@ -77,14 +109,14 @@ export async function buildLevel(areaId, { seed = 1, diff = 0, theme: stage } = 
   // ── 상호작용 물체 ──
   const relight = (l, k) => { if (!l) return; const d = k - (l.k ?? 1); if (Math.abs(d) < 1e-3) return; l.k = k; lm.add(l, d); lm.encode(...lm.region(l)); lmTex.needsUpdate = true; for (const f of flames) if (f.l === l) f.w = (f.w0 ??= f.w) * k; flameMesh?.sync(); };
   const anim = (dur, fn, done) => anims.push({ t: 0, dur, fn, done }), glowMat = c => { const m = own(cloneUber(MAT.P)); m.userData.c = col(c); m.userData.u.uGlowAll.value = 0; return m; }, setGlow = (m, k) => { const c = m.userData.c; m.userData.u.uGlow.value.set(c.r * k, c.g * k, c.b * k); };
-  const single = (o, x, y, z, yaw, mats = {}) => { const r = new T.Group(); r.position.set(x, y, z); r.rotation.y = yaw; for (const p of parts(o)) { const k = Object.keys(MAT).find(q => MAT[q] === p.mat), m = new T.Mesh(p.geo, mats[k] || p.mat); m.castShadow = !p.nocast; m.receiveShadow = true; r.add(m); } group.add(r); return r; };
+  const single = (o, x, y, z, yaw, mats = {}, still = true) => { const r = new T.Group(); r.position.set(x, y, z); r.rotation.y = yaw; r.updateMatrix(); for (const p of parts(o)) { if (still && p.mat.side !== T.DoubleSide) prune(p.geo, facing([r.matrix.elements])); const k = Object.keys(MAT).find(q => MAT[q] === p.mat), m = new T.Mesh(p.geo, mats[k] || p.mat); m.castShadow = !p.nocast; m.receiveShadow = true; r.add(twoFace(m)); } group.add(r); return r; };
   const glowGeo = name => { const o = buildProp(name); const a = o.P.attributes.aMat.array; for (let i = 2; i < a.length; i += 3) if (a[i] > 0) a[i] = -a[i]; return o; }; // 발광 칸을 uGlow로 조절
   let sealsLeft = g.things.filter(t => t.type === 'seal').length;
   for (const t of g.things) {
     t.open = t.break = t.light = t.ring = t.unlock = t.close = () => {}; const L = t.lampI !== undefined ? g.lights[t.lampI] : null;
     if (t.type === 'urn') { const v = t.v % 2, p = pool('urn' + v, () => buildProp('urn' + v, 2)), k = .88 + rnd() * .28, it = p.add(mat4(t.x, 0, t.z, t.yaw, k, k * (.94 + rnd() * .14)), t.x, t.z, shade(.75, 1.2)), sp = pool('urnShard', () => buildProp('urnShard', 4)), sh = sp.add(mat4(t.x, 0, t.z, t.yaw * 3, k), t.x, t.z); sh.on = false; t.break = () => { it.on = false; sh.on = true; p.dirty = sp.dirty = true; t.col.forEach(c => nav.toggle(c, false)); }; }
     else if (t.type === 'chest' || t.type === 'bigchest') {
-      const big = t.type === 'bigchest', a = pool(big ? 'bigBase' : 'chestBase', () => buildProp(big ? 'bigBase' : 'chestBase')), b = pool(big ? 'bigLid' : 'chestLid', () => buildProp(big ? 'bigLid' : 'chestLid')), hy = big ? .66 : .5, hz = big ? -.41 : -.29; a.add(mat4(t.x, 0, t.z, t.yaw), t.x, t.z); const base = new T.Matrix4().copy(mat4(t.x, 0, t.z, t.yaw)), lid = k => _m.compose(_p.set(0, hy, hz), _q.setFromEuler(_e.set(-k, 0, 0)), _s.set(1, 1, 1)).premultiply(base), it = b.add(lid(0), t.x, t.z);
+      const big = t.type === 'bigchest', a = pool(big ? 'bigBase' : 'chestBase', () => buildProp(big ? 'bigBase' : 'chestBase')), b = pool(big ? 'bigLid' : 'chestLid', () => buildProp(big ? 'bigLid' : 'chestLid')), hy = big ? .66 : .5,  hz = big ? -.41 : -.29; b.live = true; /* 돌아가는 뚜껑은 면을 걷지 않는다 */ a.add(mat4(t.x, 0, t.z, t.yaw), t.x, t.z); const base = new T.Matrix4().copy(mat4(t.x, 0, t.z, t.yaw)), lid = k => _m.compose(_p.set(0, hy, hz), _q.setFromEuler(_e.set(-k, 0, 0)), _s.set(1, 1, 1)).premultiply(base), it = b.add(lid(0), t.x, t.z);
       t.open = () => { if (t.opened) return; t.opened = true; anim(.55, k => { const e = 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2; it.m.set(lid(1.95 * e).elements); b.dirty = true; }); };
     } else if (t.type === 'shrine') {
       const p = pool('shrine', () => buildProp('shrine')); p.add(mat4(t.x, 0, t.z, t.yaw), t.x, t.z); const m = glowMat('#ffbe58'), o = single(glowGeo('shrineGlow'), t.x, 0, t.z, t.yaw, { P: m }); setGlow(m, 1); t.pulse = k => { if (!t.dark) setGlow(m, .8 + .25 * Math.sin(k * 2.1 + t.x)); }; t.open = () => { if (t.dark) return; t.dark = true; anim(1.1, k => { setGlow(m, (1 - k) * (1 + 3 * (1 - k))); if (!(t.lt = !t.lt) || k === 1) relight(L, 1 - k * .93); }, () => { o.visible = false; }); };
@@ -93,9 +125,9 @@ export async function buildLevel(areaId, { seed = 1, diff = 0, theme: stage } = 
       t.break = () => { if (t.broken) return; t.broken = true; it.on = false; sh.on = true; p.dirty = sp.dirty = true; t.col.forEach(c => nav.toggle(c, false)); sealsLeft--; S.exit?.sigils?.[sealsLeft]?.(); anim(.7, k => relight(L, 1 - k)); };
     } else if (t.type === 'waystone') { pool('waystone', () => buildProp('waystone')).add(mat4(t.x, 0, t.z, t.yaw), t.x, t.z); const m = glowMat('#58b8ff'); single(glowGeo('waystoneGlow'), t.x, 0, t.z, t.yaw, { P: m }); let lit = 0; t.pulse = k => setGlow(m, (.55 + .3 * Math.sin(k * 1.4)) * (1 + lit)); t.light = () => anim(.8, k => { lit = 1.4 * Math.sin(k * PI) + .5 * k; }); }
     else if (t.type === 'anvil') pool('anvil', () => buildProp('anvil')).add(mat4(t.x, 0, t.z, t.yaw, 1.1), t.x, t.z);
-    else if (t.type === 'gate') { const o = single(buildProp('gate'), t.x, 0, t.z, t.yaw); o.scale.x = t.w / 6; o.visible = false; t.shut = false; t.close = () => { if (t.shut) return; t.shut = true; o.visible = true; anim(.32, k => { o.position.y = 3.2 * (1 - k * k); }, () => { G.fx?.burst('dust', t.x, .2, t.z, { scale: 1.4 }); G.shake(.35); }); t.col.forEach(c => nav.toggle(c, true)); }; t.open = () => { if (!t.shut) return; t.shut = false; t.col.forEach(c => nav.toggle(c, false)); anim(.9, k => { o.position.y = 3.2 * k; }, () => { if (!t.shut) o.visible = false; }); }; }
+    else if (t.type === 'gate') { const o = single(buildProp('gate'), t.x, 0, t.z, t.yaw, {}, false); o.scale.x = t.w / 6; o.visible = false; t.shut = false; t.close = () => { if (t.shut) return; t.shut = true; o.visible = true; anim(.32, k => { o.position.y = 3.2 * (1 - k * k); }, () => { G.fx?.burst('dust', t.x, .2, t.z, { scale: 1.4 }); G.shake(.35); }); t.col.forEach(c => nav.toggle(c, true)); }; t.open = () => { if (!t.shut) return; t.shut = false; t.col.forEach(c => nav.toggle(c, false)); anim(.9, k => { o.position.y = 3.2 * k; }, () => { if (!t.shut) o.visible = false; }); }; }
     else if (t.type === 'bell') { // 군주의 심장: 살(뛴다)과 쇠(버틴다). ring()은 거대한 박동 한 번
-      const o = new T.Group(), H = build(HEART, 5), [fm, im] = ['F', 'I'].map(k => { const m = own(FM.heartMat()), q = new T.Mesh(own(H[k]), m); q.receiveShadow = k === 'I'; o.add(q); return m; }); fm.userData.u.uGlowAll.value = .022; fm.userData.u.uRim.value.set(1, .16, .08, .07); o.position.set(t.x, 0, t.z); o.rotation.y = t.yaw; group.add(o); const B = S.heart = { t, o, fm, im, p: .9, big: 0, rt: 9 };
+      const o = new T.Group(), H = build(HEART, 5), [fm, im] = ['F', 'I'].map(k => { const m = own(FM.heartMat()), q = new T.Mesh(own(H[k]), m); q.receiveShadow = k === 'I'; o.add(q); return m; }); fm.userData.u.uGlowAll.value = .022; fm.userData.u.uRim.value.set(1, .16, .08, .07); o.position.set(t.x, 0, t.z); o.rotation.y = t.yaw; o.updateMatrix(); for (const q of o.children) { prune(q.geometry, facing([o.matrix.elements]), .25); twoFace(q); } group.add(o); const B = S.heart = { t, o, fm, im, p: .9, big: 0, rt: 9 };
       t.ring = (k = 1) => { B.p = B.rt = 0; B.big = k; const c = Math.SQRT1_2; G.fx?.light?.(t.x + c, 3, t.z + c, { color: '#ff5a2a', intensity: 60 * k, dist: 14, life: .8 }); for (let i = 0; i < 16; i++) { const a = Math.random() * 6.283; G.fx?.spawn?.({ x: t.x + Math.sin(a) * 1.8 + c, y: 2.6 + Math.random() * 2.4, z: t.z + Math.cos(a) * 1.8 + c, vx: Math.sin(a) * 2.2 + 1.2, vy: 1 + Math.random() * 1.6, vz: Math.cos(a) * 2.2 + 1.2, life: 1 + Math.random(), size: .07, size1: .01, color: '#ff6a2a', intensity: 4, sprite: 'glow', grav: 2.2, drag: .8, add: 1 }); } };
     }
     else if (t.type === 'tower') { // 무한의 탑 입구: 문 안쪽 빛이 천천히 숨 쉰다
@@ -105,8 +137,8 @@ export async function buildLevel(areaId, { seed = 1, diff = 0, theme: stage } = 
   }
   /** 큰 문: 잠긴 문짝 + 쇠사슬 → unlock()에서 사슬이 타 없어지고 문이 열리며 빛이 쏟아진다 */
   function portal(t) {
-    const r = new T.Group(); r.position.set(t.wx, 0, t.wz); r.rotation.y = t.yaw; r.scale.x = t.narrow || 1; group.add(r); const put = (o, mats = {}, cast = true) => { const l = []; for (const p of parts(o)) { const k = Object.keys(MAT).find(q => MAT[q] === p.mat), m = new T.Mesh(p.geo, mats[k] || p.mat); m.castShadow = cast; m.receiveShadow = true; r.add(m); l.push(m); } return l; };
-    put(build(PORTAL.frame, 7)); const leaves = [1, -1].map(s => { const h = new T.Group(), sg = -s; h.position.set(s * 1.32, 0, -.62); for (const p of parts({ P: null, ...build({ P: PORTAL.leaf(sg) }, 9) })) { const m = new T.Mesh(p.geo, MAT.P); m.receiveShadow = m.castShadow = true; h.add(m); } r.add(h); return h; });
+    const r = new T.Group(); r.position.set(t.wx, 0, t.wz); r.rotation.y = t.yaw; r.scale.x = t.narrow || 1; r.updateMatrix(); group.add(r); const put = (o, mats = {}, cast = true) => { const l = []; for (const p of parts(o)) { prune(p.geo, facing([r.matrix.elements])); const k = Object.keys(MAT).find(q => MAT[q] === p.mat), m = new T.Mesh(p.geo, mats[k] || p.mat); m.castShadow = cast; m.receiveShadow = true; r.add(twoFace(m)); l.push(m); } return l; };
+    put(build(PORTAL.frame, 7)); const leaves = [1, -1].map(s => { const h = new T.Group(), sg = -s; h.position.set(s * 1.32, 0, -.62); for (const p of parts({ P: null, ...build({ P: PORTAL.leaf(sg) }, 9) })) { const m = new T.Mesh(p.geo, MAT.P); m.receiveShadow = m.castShadow = true; h.add(twoFace(m)); } r.add(h); return h; });
     const chainM = own(cloneUber(MAT.C)); chainM.userData.u.uDisCol.value.set('#ffb45a'); const lock = put(build(PORTAL.lock, 4), { C: chainM }); lock.forEach(m => { m.position.z = -.72; });
     const warm = WARM2[areaId === 'tower' ? theme : areaId] ?? (theme === 'belfry' ? '#ffe0a8' : areaId === 'belfry' ? '#ffe0a8' : areaId === 'crypt' ? '#b98aff' : areaId === 'abbey' ? '#8fc4ff' : '#ffc27a'), gm = glowMat(warm), light = put(build(PORTAL.light), { P: gm }, false); setGlow(gm, 0); light.forEach(m => { m.visible = false; });
     const bm = own(FM.beamMat({ uK: { value: 0 } })), spill = new T.Mesh(own(spillGeo(warm)), bm); spill.visible = false; spill.renderOrder = 4; r.add(spill); const lamp = { x: t.wx + t.nx * 1.2, y: 1.8, z: t.wz + t.nz * 1.2, c: lin(warm), i: 3.4 * mood.lm, r: 10, h: 1.6, k: 0 };
@@ -115,13 +147,16 @@ export async function buildLevel(areaId, { seed = 1, diff = 0, theme: stage } = 
       anim(.8, k => { chainM.userData.u.uDis.value = k; }, () => lock.forEach(m => { m.visible = false; })); anim(2.4, k => { const e = clamp((k - .22) / .7, 0, 1), o = e * e * (3 - 2 * e); leaves[0].rotation.y = -1.75 * o; leaves[1].rotation.y = 1.75 * o; const b = clamp((k - .2) / .5, 0, 1); setGlow(gm, 1.35 * b); bm.uniforms.uK.value = b; E.k = b; if (step++ % 4 === 0 || k === 1) relight(lamp, b); }); }; t.locked = true; return E;
   }
   if (flames.some(f => f.late)) { flameMesh && group.remove(flameMesh.mesh); } const FL = flames.some(f => f.late) ? makeFlames(flames, rnd, own) : flameMesh; if (FL !== flameMesh) { group.add(FL.mesh); flameMesh.sync = () => FL.sync(); }
-  for (const p of pools.values()) p.finish(group); await mark('things');
+  { let t = performance.now(); for (const p of pools.values()) { p.finish(group); if (performance.now() - t > 8) { await rest(); t = performance.now(); } } } await mark('things');
   G.gfx?.setMood?.(mood.gfx); G.gfx?.setLightmap?.(lmTex, g.ox, g.oz, g.W * CELL, g.H * CELL); shared.uLMk.value = 1;
 
   // ── 규약 객체 ──
   const lightsNear = [], hot = g.lights.filter(l => l.fl > .3), mm = typeof document !== 'undefined' ? new MiniMap(g, g.things) : null; let lx = 1e9, lz = 1e9, now = 0, emT = 0, moT = 0, stT = 0, far = 0; for (const p of g.packs) { p.along = 0; } { nav.updateFlow(g.start.x, g.start.z); for (const p of g.packs) far = Math.max(far, p.d0 = nav.pathLen(p.x, p.z)); for (const p of g.packs) p.along = far > 1 ? clamp(p.d0 / far, 0, 1) : 0; nav.dirty = true; }
   for (const t of g.things) if (t.type === 'exit') Object.defineProperty(t, 'open', { get: () => t.openNow, set() {} });
-  const refresh = (x, z, force) => { const mv = (x - lx) ** 2 + (z - lz) ** 2 > 4; if (mv) { lx = x; lz = z; } for (const p of pools.values()) if (mv || p.dirty || force) p.refresh(lx, lz, VIEW + (g.arena ? 8 : theme === 'camp' ? 3 : 0)); if (mv) { lightsNear.length = 0; for (const l of hot) if ((l.x - x) ** 2 + (l.z - z) ** 2 < 200) lightsNear.push(l); } };
+  const VR = VIEW + (g.arena ? 8 : theme === 'camp' ? 3 : 0), view = new View(); let stale = true;
+  /** 그리기 직전: 카메라가 움직였거나 물체가 바뀌었을 때만 다시 고른다 */
+  const cull = () => { const h = G.hero || level.focus, all = view.aim(G.gfx, h.x, h.z, VR, stale); if (all) for (const s of sheets) s.cull(view); for (const p of pools.values()) if (all || p.dirty) p.cull(view); stale = false; };
+  const refresh = (x, z, force) => { if (!force && (x - lx) ** 2 + (z - lz) ** 2 < 4) return; lx = x; lz = z; if (force) stale = true; lightsNear.length = 0; for (const l of hot) if ((l.x - x) ** 2 + (l.z - z) ** 2 < 200) lightsNear.push(l); };
   const level = {
     id: areaId, theme, seed, diff, gen: g, nav, group, W: g.W, H: g.H, ox: g.ox, oz: g.oz, start: g.start, exit: g.exit, packs: g.packs, things: g.things, rooms: g.rooms, arena: g.arena || null, focus: { x: g.start.x, z: g.start.z }, lap, lightmap: lm,
     floor: (cx, cz) => g.isF(cx, cz), move: (e, dx, dz, r) => nav.move(e, dx, dz, r), blocked: (x, z, r) => nav.blocked(x, z, r), los: (a, b, c, d) => nav.los(a, b, c, d), clamp: (x, z, fx, fz, r) => nav.clamp(x, z, fx, fz, r), near: (x, z, a, b) => nav.near(x, z, a, b), updateFlow: (x, z) => nav.updateFlow(x, z), flow: (x, z, o, r) => nav.flow(x, z, o, r), pathLen: (x, z) => nav.pathLen(x, z),
@@ -141,9 +176,9 @@ export async function buildLevel(areaId, { seed = 1, diff = 0, theme: stage } = 
       while (moT > .3) { moT -= .3; const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * 11, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (!nav.floorAt(px, pz)) continue; if (g.arena && Math.random() < .5) fx.spawn({ x: px, y: .1, z: pz, vx: 0, vy: .35 + Math.random() * .5, vz: 0, life: 4, size: .05, size1: .01, color: theme === 'belfry' ? '#ff7a3a' : DUST[kit], intensity: theme === 'belfry' ? 2.2 : 1.3, sprite: 'glow', drag: 0, add: 1 }); else fx.spawn({ x: px, y: .4 + Math.random() * 2, z: pz, vx: (Math.random() - .5) * .22, vy: .04 + Math.random() * .08, vz: (Math.random() - .5) * .22, life: 5, size: .03 + Math.random() * .025, size1: .02, color: DUST[kit], intensity: .55, sprite: 'glow', drag: 0, add: 1 }); }
     },
     map(ctx, w, h, o = {}) { mm?.paint(ctx, w, h, o); }, reveal(x, z, r = 9) { mm?.reveal(x, z, r); }, explored: (x, z) => !!mm?.at(x, z),
-    dispose() { G.gfx?.setLightmap?.(null); group.removeFromParent(); group.traverse(o => { if (o.isInstancedMesh) { o.dispose(); } }); for (const x of trash) x.dispose?.(); trash.length = 0; anims.length = 0; pools.clear(); group.clear(); if (mm) mm.cv.width = mm.cv.height = 1; },
+    dispose() { const pre = G.gfx?.pre, i = pre ? pre.indexOf(cull) : -1; if (i >= 0) pre.splice(i, 1); G.gfx?.setLightmap?.(null); group.removeFromParent(); group.traverse(o => { if (o.isInstancedMesh) { o.dispose(); } }); for (const x of trash) x.dispose?.(); trash.length = 0; anims.length = 0; pools.clear(); group.clear(); if (mm) mm.cv.width = mm.cv.height = 1; },
   };
-  refresh(g.start.x, g.start.z, true); await mark('done'); level.ms = lap[lap.length - 1][1]; return level;
+  refresh(g.start.x, g.start.z, true); G.gfx?.pre.push(cull); await mark('done'); level.ms = lap[lap.length - 1][1]; return level;
 }
 const SKIN2 = { city: 1, bath: 1, house: 1 };
 const EMB = ['#ff8a30', '#8fe8b4', '#a884e8', '#8fd8ff'], DUST = { camp: '#ffcf9a', grave: '#a8d0dc', abbey: '#cfd8ff', crypt: '#9fe0b8', belfry: '#ffc0a8', ...DUST2 };
@@ -155,7 +190,7 @@ function calmFloor(m, outdoor) { const f = m.onBeforeCompile, k = m.customProgra
 function makeWater(g, kit, own) { const W = g.waters; if (!W?.length) return null; const n = W.length, P = new Float32Array(n * 12), A = new Float32Array(n * 8), B = new Float32Array(n * 16), I = []; W.forEach((w, i) => { const hx = w.w / 2, hz = w.d / 2; [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b], k) => { const j = i * 4 + k; P.set([w.x + a * hx, w.y, w.z + b * hz], j * 3); A.set([a * hx, b * hz], j * 2); B.set([hx, w.round ? -1 : hz, w.rim, w.k], j * 4); }); I.push(i * 4, i * 4 + 2, i * 4 + 1, i * 4, i * 4 + 3, i * 4 + 2); }); const q = new T.BufferGeometry(); q.setAttribute('position', new T.BufferAttribute(P, 3)); q.setAttribute('aW', new T.BufferAttribute(A, 2)); q.setAttribute('aH', new T.BufferAttribute(B, 4)); q.setIndex(I); const c = WATER2[kit] || ['#0a3a40', '#6fe0d4'], m = new T.Mesh(own(q), own(FM.waterMat(...c))); m.frustumCulled = false; m.renderOrder = -2; m.matrixAutoUpdate = false; return m; }
 /** 텍스처. 없거나 늦으면 단색으로 진행 */
 function loadTextures(theme, own, alt = {}) {
-  const L = new T.TextureLoader(), out = {}, one = n => new Promise(res => { let done = false; const end = t => { if (done) { t?.dispose(); return; } done = true; if (t) { own(t); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = n.endsWith('_a') ? T.SRGBColorSpace : T.NoColorSpace; t.anisotropy = 4; out[n] = t; } res(); }; setTimeout(() => end(null), 12000); L.load(new URL(`../tex/${alt[n] || theme}_${n}.jpg`, import.meta.url).href, end, undefined, () => end(null)); }); return Promise.all(['floor_a', 'floor_nr', 'wall_a', 'wall_nr'].map(one)).then(() => out);
+  const out = {}, one = n => new Promise(res => { let done = false; const end = t => { if (done) { t?.dispose(); return; } done = true; if (t) { own(t); out[n] = t; } res(); }; setTimeout(() => end(null), 12000); loadTex(new URL(`../tex/${alt[n] || theme}_${n}.jpg`, import.meta.url).href, { srgb: n.endsWith('_a'), wrap: true, flipY: true }).then(end, () => end(null)); }); return Promise.all(['floor_a', 'floor_nr', 'wall_a', 'wall_nr'].map(one)).then(() => out);
 }
 /** 바닥: 한 칸 2×2 분할, 길은 밝게·벽 밑은 어둡게·방마다 색조 */
 function floorGeo(g, rnd) {

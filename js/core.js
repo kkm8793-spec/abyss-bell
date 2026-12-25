@@ -15,7 +15,7 @@ export const chance = p => Math.random() < p;
 export function seeded(s) { s = (s | 0) || 1; return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 const timers = new Set(), subs = {};
-export const G = {
+export const G = { /** 나중에야 나타나는 것(잔상, 전리품, 보스 소품)을 구역에 들어갈 때 미리 컴파일하도록 메시를 돌려주는 함수들. 이미 만들었으면 null */ spare: [], /** 구역에 들어갈 때 미리 올릴 캐릭터 텍스처 묶음 */ uploads: [],
   scene: null, camera: null, gfx: null, fx: null, audio: null, ui: null, input: null, level: null, hero: null,
   foes: [], time: 0, real: 0, mode: 'boot', area: null, diff: 0,
   shakeAmt: 0, stopT: 0, slowT: 0, slowK: 1,

@@ -13,6 +13,7 @@ import { RIG2 } from './model-ch2.js';
 import { RIG2F } from './model-ch2foe.js';
 import { RIG3 } from './model-ch3.js';
 import { Beast } from './model-beast.js';
+import { lodMesh } from './meshpack.js';
 import { applyBind, bindInverse, dropSculpts, loadSculpt, sculpted } from './model-skin.js';
 export const KINDS = { ...HEROES, ...FOES, ...BOSSES, ...RIG1, ...RIG2, ...RIG2F, ...RIG3 };
 for (const [k, v] of Object.entries({ prior: 'digger', embalm: 'digger', lamp: 'digger', bather: 'digger', sleep: 'digger', warden: 'digger', echo: 'ringer', sleeper: 'zombie', lampman: 'cultist' })) KINDS[k] ??= { ...KINDS[v] }; // 조각이 끝나기 전의 대역
@@ -24,19 +25,20 @@ const cache = new Map(), _v = V(), _c = new T.Color(), _m = new T.Matrix4();
 let base = null, baseT = null;
 const material = tr => tr ? (baseT ??= uber({ rough: .8, skinned: true, transparent: true })) : (base ??= uber({ rough: .8, skinned: true }));
 
-/** kind별 지오메트리·클립은 한 번만 만든다 */
+/** kind별 클립은 한 번만 만든다. 절차 모델(geo)은 조각 파일을 못 읽었을 때만 필요하므로 처음 찾을 때 만든다(한 종류에 폰에서 수백 ms) */
 function data(kind) {
   let d = cache.get(kind); if (d) return d; const K = KINDS[kind]; if (!K) throw new Error('모르는 종류: ' + kind);
-  const D = K.D, clothN = (K.cloth || []).reduce((a, c) => a + c.cols * c.rows, 0), nb = (K.beast ? Beast.NB : NB) + clothN, core = make(K, D, new Float32Array(nb * 16)), b = new Builder(); K.build(b, D, core.cloth);
-  core.seed = 0; core.update(0, { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0 }); b.bake(core.M, D.s, { post: K.post, ...(K.bake || {}) });
-  const geo = b.geometry(), clips = {}; for (const k in K.clips) { const c = K.clips[k]; clips[k] = Array.isArray(c) ? mk(c[0], c[1]) : c; }
-  cache.set(kind, d = { geo, nb, clips, K }); return d;
+  const D = K.D, clothN = (K.cloth || []).reduce((a, c) => a + c.cols * c.rows, 0), nb = (K.beast ? Beast.NB : NB) + clothN, clips = {}; for (const k in K.clips) { const c = K.clips[k]; clips[k] = Array.isArray(c) ? mk(c[0], c[1]) : c; } let geo = null;
+  cache.set(kind, d = { nb, clips, K, get geo() {
+    if (geo) return geo; const core = make(K, D, new Float32Array(nb * 16)), b = new Builder(); K.build(b, D, core.cloth);
+    core.seed = 0; core.update(0, { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0 }); b.bake(core.M, D.s, { post: K.post, ...(K.bake || {}) }); return geo = b.geometry();
+  } }); return d;
 }
 /** 이 지역에 안 나오는 조각 모델의 텍스처를 내려놓는다(폰 메모리) */
 export function evict(keep) { for (const g of GH) { g.t = g.life; g.m.parent?.remove(g.m); g.m.geometry = new T.BufferGeometry(); } dropSculpts(keep); }
 function make(K, D, M) { const c = K.beast ? new Beast(D, M) : new Biped(D, M); let n = K.beast ? Beast.NB : NB; c.cloth = (K.cloth || []).map(d => { const q = new Cloth(d, n); n += q.n; return q; }); c.nb = K.beast ? Beast.NB : NB; return c; }
 /** 조각 모델까지 읽는다(약속). 파일이 없으면 절차 모델로 대신한다 */
-export async function preload(kinds) { await Promise.all(kinds.filter(k => KINDS[k]?.sculpt).map(async k => { const s = await loadSculpt(k); if (s && !s.inv) { s.inv = bindInverse(KINDS[k], k); const tr = !!KINDS[k].transparent; s.mat = uber({ skinned: true, transparent: tr, maps: { alb: s.alb, nor: s.nor, orm: s.orm } }); } })); for (const k of kinds) if (KINDS[k]) data(k); }
+export async function preload(kinds) { await Promise.all(kinds.filter(k => KINDS[k]?.sculpt).map(async k => { const s = await loadSculpt(k); if (s && !s.inv) { s.inv = bindInverse(KINDS[k], k); const tr = !!KINDS[k].transparent; s.mat = uber({ skinned: true, transparent: tr, maps: { alb: s.alb, nor: s.nor, orm: s.orm } }); G.uploads.push(s); } })); for (const k of kinds) if (KINDS[k] && !sculpted(k)) void data(k).geo; }
 /** 행렬을 우리가 직접 쓰는 뼈대 */
 function skeleton(n) { const s = new T.Skeleton(new Array(n).fill(null)); s.computeBoneTexture(); s.dirty = true; s.update = () => { if (s.dirty) { s.boneTexture.needsUpdate = true; s.dirty = false; } }; return s; }
 
@@ -44,7 +46,7 @@ class Rig {
   constructor(kind, { scale = 1, seed = Math.random() * 1e6, tint = null, weaponGlow = null, elite = false } = {}) {
     const d = data(kind), K = d.K; this.kind = kind; this.def = K; this.nb = d.nb; this.map = d.clips; this.clips = [...Object.keys(d.clips), 'hurt']; const D = this.D = { ...K.D, s: K.D.s * scale };
     const sc = this.sc = sculpted(kind)?.mat ? sculpted(kind) : null, mat = this.mat = cloneUber(sc ? sc.mat : material(!!K.transparent)), u = this.u = mat.userData.u, r = (seed % 97) / 97 - .5, sk = this.skeleton = skeleton(d.nb); if (u.uGlowAll) u.uGlowAll.value = 0; if (tint) mat.color.set(tint); if (K.vary) { mat.color.r *= 1 + r * K.vary; mat.color.g *= 1 + r * K.vary * .7; mat.color.b *= 1 + r * K.vary * .5; }
-    const m = this.mesh = this.object = new T.SkinnedMesh(sc ? sc.geo : d.geo, mat); m.bindMode = 'detached'; m.bind(sk, new T.Matrix4()); m.bindMatrixInverse.identity(); m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; m.boundingSphere = new T.Sphere(V(), 4); m.boundingBox = new T.Box3(new T.Vector3(-1e3, -1e3, -1e3), new T.Vector3(1e3, 1e3, 1e3)); m.name = kind; m.userData.rig = this;
+    const m = this.mesh = this.object = new T.SkinnedMesh(sc ? sc.geo : d.geo, mat); m.bindMode = 'detached'; m.bind(sk, new T.Matrix4()); m.bindMatrixInverse.identity(); m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; m.boundingSphere = new T.Sphere(V(), 4); m.boundingBox = new T.Box3(new T.Vector3(-1e3, -1e3, -1e3), new T.Vector3(1e3, 1e3, 1e3)); m.name = kind; m.userData.rig = this; if (sc) lodMesh(m, { k: D.s });
     this.core = make(K, D, sc ? new Float32Array(sk.boneMatrices.length) : sk.boneMatrices); this.core.seed = seed % 100; this.height = K.height * scale; this.radius = Math.max(this.height * .8, 1.4) + (K.reach || .8) * scale; this.clip = null; this.deadT = 0; this.dead = null; this.flashK = 0; this.frozen = false; this.want = 1; this.glowDef = weaponGlow || K.glow || null; this.dis = 0; this.glow(null); this.aura(null); this.alpha(1); if (!HEROES[kind]) mat.color.multiplyScalar(1.3); this.st = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, look: null }; if (K.init) K.init(this);
   }
   get clipT() { return this.core.cur ? this.core.t : 0; }
@@ -104,13 +106,16 @@ export function createRig(kind, opts) { return new Rig(kind, opts); }
 
 // ── 잔상 ──
 const GH = []; let ghostMat = null;
-function ghost(rig, color, life, mtx) {
-  const parent = rig.object.parent || G.scene; if (!parent) return; let g = GH.find(q => q.t >= q.life); if (!g && GH.length < 8) {
+/** 잔상 하나를 싸움 전에 만들어 셰이더를 미리 컴파일해 둔다 */
+G.spare.push(() => { const geo = !GH.length && G.hero?.rig?.mesh.geometry; if (!geo) return null; const g = newGhost(geo); g.m.visible = false; GH.push(g); return g.m; });
+function newGhost(geo) {
     ghostMat ??= new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uC: { value: new T.Color() }, uA: { value: 1 }, uK: { value: 0 } },
       vertexShader: `#include <common>\n#include <skinning_pars_vertex>\nvarying vec3 vN;varying vec3 vV;varying vec3 vP;uniform float uK;\nvoid main(){\n#include <skinbase_vertex>\n#include <beginnormal_vertex>\n#include <skinnormal_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\ntransformed+=normalize(objectNormal)*uK*.05;vec4 mv=modelViewMatrix*vec4(transformed,1.);vP=transformed;vN=normalMatrix*objectNormal;vV=-mv.xyz;gl_Position=projectionMatrix*mv;}`,
       fragmentShader: `varying vec3 vN;varying vec3 vV;varying vec3 vP;uniform vec3 uC;uniform float uA;uniform float uK;\nvoid main(){float f=pow(1.-abs(dot(normalize(vN),normalize(vV))),1.6);float s=.75+.25*sin(vP.y*42.+uK*9.);gl_FragColor=vec4(uC*(.10+f*1.5)*s*uA,1.);}` });
-    const m = new T.SkinnedMesh(rig.mesh.geometry, ghostMat.clone()), sk = skeleton(256); m.bindMode = 'detached'; m.bind(sk, new T.Matrix4()); m.bindMatrixInverse.identity(); m.frustumCulled = false; m.boundingSphere = new T.Sphere(new T.Vector3(), 1e3); m.boundingBox = new T.Box3(new T.Vector3(-1e3, -1e3, -1e3), new T.Vector3(1e3, 1e3, 1e3)); m.matrixAutoUpdate = false; m.renderOrder = 3; g = { m, sk, t: 0, life: 0 }; GH.push(g);
-  }
+    const m = new T.SkinnedMesh(geo, ghostMat.clone()), sk = skeleton(256); m.bindMode = 'detached'; m.bind(sk, new T.Matrix4()); m.bindMatrixInverse.identity(); m.frustumCulled = false; m.boundingSphere = new T.Sphere(new T.Vector3(), 1e3); m.boundingBox = new T.Box3(new T.Vector3(-1e3, -1e3, -1e3), new T.Vector3(1e3, 1e3, 1e3)); m.matrixAutoUpdate = false; m.renderOrder = 3; lodMesh(m, { low: 2 }); return { m, sk, t: 0, life: 0 };
+}
+function ghost(rig, color, life, mtx) {
+  const parent = rig.object.parent || G.scene; if (!parent) return; let g = GH.find(q => q.t >= q.life); if (!g && GH.length < 8) GH.push(g = newGhost(rig.mesh.geometry));
   if (!g) { g = GH[0]; for (const q of GH) if (q.t / q.life > g.t / g.life) g = q; } g.m.geometry = rig.mesh.geometry; g.sk.boneMatrices.set(rig.skeleton.boneMatrices.subarray(0, rig.nb * 16)); g.sk.dirty = true; g.t = 0; g.life = life; if (mtx) g.m.matrix.copy(mtx); else g.m.matrix.identity(); g.m.matrixWorldNeedsUpdate = true; g.m.material.uniforms.uC.value.set(color).multiplyScalar(1.7); g.m.material.uniforms.uA.value = 1; g.m.visible = true; if (g.m.parent !== parent) parent.add(g.m);
 }
 export function updateGhosts(dt) { for (const g of GH) { if (g.t >= g.life) continue; g.t += dt; const k = Math.min(1, g.t / g.life), u = g.m.material.uniforms; u.uA.value = (1 - k) ** 1.5; u.uK.value = k; if (k >= 1) { g.m.visible = false; g.m.parent?.remove(g.m); } } }

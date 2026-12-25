@@ -1,7 +1,7 @@
 # 악마를 삼킨 자 — 모듈 규약(이야기와 연출은 STORY.md) (모든 작업자가 먼저 읽을 것)
 
-디아블로풍 3D 핵앤슬래시. **폰(세로 390×844, 가로 844×390) 우선**, PC도 지원. three.js 0.187 (CDN, importmap `three`만. addons 없음).
-빌드 단계 없음: 브라우저가 `index.html` → `js/main.js`를 ES 모듈로 바로 읽는다. 최종본은 claude.ai 아티팩트로 올라가며 **자기 파일(js/, tex/, snd/)과 cdn.jsdelivr.net/npm, Google Fonts 외에는 아무것도 못 불러온다**. localStorage는 던질 수 있으니 try/catch. alert/confirm 금지. eval 금지.
+디아블로풍 3D 핵앤슬래시. **폰(세로 390×844, 가로 844×390) 우선**, PC도 지원. three.js 0.187 (`lib/three.min.js`, importmap `three`만. addons 없음).
+빌드 단계 없음: 브라우저가 `index.html` → `js/main.js`를 ES 모듈로 바로 읽는다. GitHub Pages에 그대로 올라간다. 바깥에서 불러오는 것은 Google Fonts와 순위 서버(Supabase)뿐이다. localStorage는 던질 수 있으니 try/catch. alert/confirm 금지. eval 금지.
 독창 IP다. 기존 게임의 고유명사·캐릭터·로고를 쓰지 말 것. 화면 글은 전부 한국어(짧고 쉽게, 이모지 금지).
 
 ## 절대 규칙
@@ -92,6 +92,7 @@ rig.die(dirX, dirZ, force)    // 쓰러지는 모션 시작(그 방향으로). r
 rig.height; rig.dispose()
 export function updateGhosts(dt); export function preload(kinds)
 ```
+**성능 약속.** 조각 모델의 메시에는 `lodMesh()`(meshpack.js)가 걸려 있어 화면 크기에 맞는 단계와 그림자 전용 단계를 스스로 고른다. 같은 지오메트리로 새 메시를 만들면 반드시 `lodMesh`를 걸 것(안 그러면 마지막에 그린 단계가 그대로 쓰인다). 싸움 중에 처음 나타나는 재질은 `G.spare.push(() => 메시|null)`로 등록해 두면 구역에 들어갈 때 `gfx.warm()`이 미리 컴파일한다. 텍스처는 `js/tex.js`의 `loadTex`로 읽는다.
 **팔·다리는 2본 IK + 관절 한계로 풀어 절대 꺾이거나 뒤집히지 않게.** (참고 구현: /home/claude/anchor/src/rig.ts — 검증된 IK/orient 코드) 공격 모션은 '손 위치 + 칼날 방향 + 몸통 비틀림/숙임 + 골반 + 발 내딛기' 키프레임을 부드럽게 보간해 만든다. 준비→타격(빠르게)→여운의 강약이 뚜렷해야 한다.
 클립과 타격 시점(clip 진행률. player/foes가 이 숫자로 판정하니 모션도 정확히 맞출 것):
 - knight: `atk1`.38 오른→왼 베기 `atk2`.38 왼→오른 `atk3`.5 머리 위로 들어 내려찍기 `dash`(0~1 내내 칼을 앞으로 뻗은 돌진) `spin`(loop, 1바퀴=1주기, 두 팔로 칼을 수평으로) `leap`.72 도약 후 내려찍기(몸 y는 update의 y로 들어옴) `ult`.45 칼을 땅에 꽂고 외침 `dodge` 구르기 `hurt`
@@ -129,7 +130,7 @@ level.dispose()
 텍스처: `tex/<theme>_floor_a.jpg`(알베도) `tex/<theme>_floor_nr.jpg`(노멀xy+거칠기) `tex/<theme>_wall_a.jpg` `tex/<theme>_wall_nr.jpg`, theme = grave|abbey|crypt|belfry|camp. 1024², 8m 반복, 이음새 없음(담당 7이 제작. 없을 때는 단색 대체). `tex/noise.png`(RGBA 256² 반복 노이즈), `tex/sprites.png`(담당 1이 직접 제작).
 
 ## ui.js + input.js + index.html + style.css (담당 4)
-index.html: importmap(three → https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js), `<canvas id="c">`, `<div id="ui">`, `<script type="module" src="js/main.js">`. title, viewport(확대 금지, viewport-fit=cover + safe-area), `<meta name="claude:search">`(2~4문장 설명) 포함. 첫 화면 글자는 three.js 로딩 전에 보이게. 로딩 진행률.
+index.html: importmap과 modulepreload는 `tools/preload.py`가 쓴다(손으로 고치지 말 것), `<canvas id="c">`, `<div id="ui">`, `<script type="module" src="js/main.js">`. title, viewport(확대 금지, viewport-fit=cover + safe-area), `<meta name="claude:search">`(2~4문장 설명) 포함. 첫 화면 글자는 three.js 로딩 전에 보이게. 로딩 진행률.
 ```js
 export function createInput(canvas) -> input
 input.move {x,z}        // 월드 방향, 길이 0..1 (카메라 45° 변환 끝난 값)

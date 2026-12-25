@@ -7,6 +7,7 @@
 //   prop: yaw 0이면 +z를 향한다. pitch가 양수면 코가 아래로. sword의 원점은 칼끝, bell(쇠우리 속 심장)·gravehand·icespike의 원점은 바닥.
 //   prop('chain')은 1m짜리 사슬 토막. p.span(ax,ay,az, bx,by,bz)를 부르면 a(던진 쪽)에서 b(갈고리)까지 이어진다(최대 9m).
 import * as T from 'three';
+import { loadTex } from './tex.js';
 import { G, clamp } from './core.js';
 import { GLSL, shared, sharedU, uber } from './gfx.js';
 
@@ -345,8 +346,8 @@ const DCOL = { warn: '#ff2a18', warnCone: '#ff2a18', warnLine: '#ff2a18', warnRi
 const EMPTY = {}, OV = { x: 0, y: 0, z: 0 };
 
 export function createFx(gfx) {
-  const scene = gfx.scene; let done; const ready = new Promise(r => { done = r; }), atlas = new T.TextureLoader().load(new URL('../tex/sprites.png', import.meta.url).href, done, undefined, done); atlas.flipY = false; atlas.colorSpace = T.NoColorSpace; atlas.minFilter = T.LinearMipmapLinearFilter; atlas.magFilter = T.LinearFilter; atlas.anisotropy = 2;
-  const U = sharedU({ uT: { value: 0 }, uAtlas: { value: atlas } }); let t = 0; const root = new T.Group(); root.name = 'fx'; scene.add(root);
+  const scene = gfx.scene, atlas = new T.DataTexture(new Uint8Array(4), 1, 1); atlas.needsUpdate = true;
+  const U = sharedU({ uT: { value: 0 }, uAtlas: { value: atlas } }), ready = loadTex(new URL('../tex/sprites.webp', import.meta.url).href, { aniso: 2 }).then(t => { U.uAtlas.value = t; atlas.dispose(); }, () => {}); let t = 0; const root = new T.Group(); root.name = 'fx'; scene.add(root);
   const mat = (vertexShader, fragmentShader, o = {}, u) => new T.ShaderMaterial({ vertexShader, fragmentShader, uniforms: u ? { ...U, ...u } : U, toneMapped: false, ...PREMUL, ...o });
   const mesh = (geo, m, order) => { const q = new T.Mesh(geo, m); q.frustumCulled = false; q.renderOrder = order; q.matrixAutoUpdate = false; q.visible = false; root.add(q); return q; };
   const alive = []; // [mesh, inst]  살아 있는 동안만 그린다

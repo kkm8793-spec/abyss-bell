@@ -56,11 +56,11 @@ async function boot(hot) {
   G.ui = createUI(root); G.ui.loading(.05, '등불에 불을 붙이는 중');
   const [gfxM, fxM, model, level, player, foes, audioM] = await Promise.all(['gfx', 'fx', 'model', 'level', 'player', 'foes', 'audio'].map((n, i) => import(`./${n}.js`).then(m => { G.ui.loading(.1 + i * .03, '등불에 불을 붙이는 중'); return m; })));
   mods = { gfxM, fxM, model, level, player, foes };
-  G.gfx = gfxM.createGfx(canvas); G.scene = G.gfx.scene; G.camera = G.gfx.camera; G.fx = fxM.createFx(G.gfx); G.demon = createDemon(); G.audio = audioM.createAudio(); G.input = createInput(canvas);
-  G.ui.loading(.4, '망자들을 깨우는 중'); await nap(); const sv0 = hot?.hero ? hot : shelf().slots[shelf().last]; heroJob = model.preload([CLASSES[sv0?.hero?.cls] ? sv0.hero.cls : CLASS_ORDER[0]]).catch(() => {});
+  // 영웅 모델과 소리는 요청만 먼저 보내고 기다리지 않는다. 첫 화면은 모듈과 WebGL만 준비되면 바로 열린다
+  const sv0 = hot?.hero ? hot : shelf().slots[shelf().last], hero = model.preload([CLASSES[sv0?.hero?.cls] ? sv0.hero.cls : CLASS_ORDER[0]]).catch(() => {}); G.audio = audioM.createAudio(); G.audio.load(null, hero);
+  G.gfx = gfxM.createGfx(canvas); G.scene = G.gfx.scene; G.camera = G.gfx.camera; G.fx = fxM.createFx(G.gfx); G.demon = createDemon(); G.input = createInput(canvas); G.ui.loading(.7, '망자들을 깨우는 중'); await nap();
   addEventListener('resize', () => G.gfx.resize()); G.gfx.resize(); wire();
   const unlock = () => { G.audio.unlock(); }; for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, unlock, { capture: true });
-  G.ui.loading(.6, '지옥문으로 내려가는 중'); const snd = G.audio.load(k => G.ui.loading(.6 + k * .4, '지옥문으로 내려가는 중')).catch(() => {}); await Promise.race([snd, nap(TEST ? 10 : 6000)]);
   booted = true; G.ui.loading(1, ''); requestAnimationFrame(loop);
   const sv = hot?.hero && mend(hot); if (sv && !TEST) { slot = clamp(hot.slot | 0, 0, SLOTN - 1); await resume(sv); return; }
   let to = null; try { to = sessionStorage.getItem('abyss-go'); sessionStorage.removeItem('abyss-go'); } catch { /* 막힌 환경 */ } titleFlow(to);
@@ -68,7 +68,7 @@ async function boot(hot) {
 const nap = (ms = 0) => new Promise(r => setTimeout(r, ms));
 /** 첫 화면 → 캐릭터 → 직업 고르기. to: 'chars'면 캐릭터 화면부터 */
 async function titleFlow(to) {
-  G.mode = 'title'; G.ui.showHud(false); G.audio.music('title');
+  G.mode = 'title'; G.ui.showHud(false); const at = AREAS[shelf().slots[book.last]?.area]; G.audio.music('title', 1.5, !at ? 'camp' : at.arena ? 'dark' : at.music);
   for (;;) {
     const L = briefs(); let go = to === 'chars' && L.length ? { go: 'chars' } : await G.ui.title({ slots: L, last: book.last }); to = null;
     if (go.go === 'continue') { const i = go.slot ?? book.last; if (!book.slots[i]) continue; slot = i; return resume(book.slots[i]); }
@@ -79,17 +79,17 @@ async function titleFlow(to) {
       if (c.act === 'play') { if (!book.slots[c.slot]) continue; slot = c.slot; return go.go === 'tower' ? resume(book.slots[slot], c.floor || 1) : resume(book.slots[slot]); }
     }
     const free = Array.from({ length: SLOTN }, (_, i) => i).find(i => !book.slots[i]); if (free === undefined) { G.ui.toast('빈 칸이 없어요. 캐릭터를 하나 지워 주세요', '#ff8a6a'); to = 'chars'; continue; }
-    G.ui.loading(.7, '사람들을 부르는 중'); await Promise.race([mods.model.preload([CLASS_ORDER[0]]), nap(20000)]); G.ui.loading(1, '');
+    G.mode = 'load'; await Promise.race([mods.model.preload([CLASS_ORDER[0]]), nap(20000)]);
     G.mode = 'select'; G.gfx.setFloor(1.25); startPreview('knight'); const cls = await G.ui.classSelect(c => startPreview(c)); stopPreview(); if (cls) { if (!whoami().nick) await G.ui.nick({ first: true }); slot = free; return begin(cls); } G.mode = 'title'; to = L.length ? 'chars' : null;
   }
 }
-let heroJob = null;
+/** 모델이 아직 안 왔으면 mode 'load'가 까만 화면 대신 기다림 표시를 띄운다 */
 async function begin(cls) {
-  await Promise.race([mods.model.preload([cls]), nap(20000)]); P = freshP(); makeHero(cls, { level: 1, xp: 0, gold: 30, gear: { weapon: makeItem(1, { slot: 'weapon', rar: 0, cls }), armor: makeItem(1, { slot: 'armor', rar: 0, cls }) }, bag: [], talents: {}, potions: 3, kills: 0 });
+  G.mode = 'load'; await Promise.race([mods.model.preload([cls]), nap(20000)]); P = freshP(); makeHero(cls, { level: 1, xp: 0, gold: 30, gear: { weapon: makeItem(1, { slot: 'weapon', rar: 0, cls }), armor: makeItem(1, { slot: 'armor', rar: 0, cls }) }, bag: [], talents: {}, potions: 3, kills: 0 });
   await travel('camp'); G.ui.banner(CHAPTERS[1].name, CHAPTERS[1].title); await wait(1.6); await talk('intro'); P.flags.intro = true; objective(); save();
 }
 async function resume(sv, floor = 0) {
-  P = { ...freshP(), ...sv.P }; if (P.done.grave && !P.flags.owe && !sv.hero.souls?.digger) P.flags.owe = 'digger'; /* 이야기가 바뀌기 전의 저장 */ await Promise.race([mods.model.preload([sv.hero.cls]), nap(20000)]); makeHero(sv.hero.cls, sv.hero);
+  P = { ...freshP(), ...sv.P }; if (P.done.grave && !P.flags.owe && !sv.hero.souls?.digger) P.flags.owe = 'digger'; /* 이야기가 바뀌기 전의 저장 */ G.mode = 'load'; await Promise.race([mods.model.preload([sv.hero.cls]), nap(20000)]); makeHero(sv.hero.cls, sv.hero);
   if (floor) return climb(floor); if (P.done.mirror && deeper()) { await travel('camp'); deepToast(); } else await travel(sv.area);
 }
 /** 3장까지 마치면 다음 난이도로. 결말을 보다가 창을 닫아도 이어하기에서 넘어간다 */
@@ -130,7 +130,7 @@ let zone = null, moving = false;
 const lvOf = id => id === 'tower' ? Math.max(1, Math.round(TOWER.lv(run.floor))) : Math.max(1, AREAS[id].lv + DIFFS[P.diff].lv);
 async function travel(id, seed = (Math.random() * 1e9) | 0) {
   if (moving) return; moving = true; const prev = G.mode; G.mode = 'load'; G.input.enabled = false; if (prev !== 'boot') G.audio.play('portal', { vol: .6 });
-  for (let i = 0; i <= 8; i++) { G.gfx.fade(i / 8); await frame(); }
+  for (let i = G.level ? 0 : 8; i <= 8; i++) { G.gfx.fade(i / 8); await frame(); } /* 처음에는 보이던 지역이 없으니 바로 까맣게 */
   disposeNpcs(); G.ui.boss(null); G.ui.prompt(null); G.ui.loot([]); G.clearTimers(); clearLoot(); corpses.length = 0; mods.foes.clearFoes(); G.fx.clear(); G.demon.clear(); G.level?.dispose(); G.level = null; G.gfx.gray(0); G.slowT = G.stopT = 0;
   const lv = lvOf(id), A = AREAS[id]; G.area = id; G.diff = P.diff; promptT = null; if (G.input.queue) G.input.queue.length = 0;
   const need = [...new Set([G.hero.cls, ...(G.hero.cls === 'witch' ? ['skel', 'archer'] : []), ...(A.foes || []), ...(A.brutes ? ['brute'] : []), ...(A.boss && A.boss !== 'self' ? [A.boss] : []), ...(A.mid ? [A.mid] : []), ...(id === 'tower' ? [...run.foes, ...(run.boss && run.boss !== 'self' ? [run.boss] : [])] : []), ...(id === 'camp' ? ['nun', 'smith', 'boy'] : [])])]; mods.model.evict?.(need); await Promise.all([mods.model.preload(need), Promise.race([G.demon.preload(G.hero.cls, { lord: !!FOES[A.boss]?.lord || A.boss === 'ringer' || !!P.flags.owe }), nap(8000)])]).catch(e => console.warn(e));
@@ -138,7 +138,7 @@ async function travel(id, seed = (Math.random() * 1e9) | 0) {
   zone = { id, lv, seen: new Set(), seals: 0, npcs: [], bossState: 0, foe: null, calm: 9, t: 0, exitOpen: false, kills: 0 };
   const h = G.hero, s = G.level.start, was = h.hp / h.stats.maxHp; if (!h.rig.object.parent) G.scene.add(h.rig.object); h.revive(); if (id === 'tower' && run.floor > run.from) h.hp = Math.round(h.stats.maxHp * Math.min(1, Math.max(.05, was) + .3)); h.place(s.x, s.z, s.yaw ?? 0); if (id === 'camp') h.potions = h.potionMax; h.potions = id === 'tower' ? Math.min(h.potionMax, h.potions + (run.floor > run.from ? 1 : 9)) : Math.max(h.potions, 2);
   for (const t of G.level.things) if (t.type === 'npc') { const r = mods.model.createRig(t.npc, {}); r.object.name = t.npc; G.scene.add(r.object); zone.npcs.push({ rig: r, t, yaw: t.yaw ?? Math.PI / 4 }); if (t.npc === 'smith') r.play('hammer', { dur: 1.3, loop: true }); }
-  P.open = Math.max(P.open, ORDER.indexOf(id)); if (id !== 'tower') G.ui.towerHud?.(null); if (id === 'camp' || P.done[id]) unlockExit(true); objective(); G.gfx.hero(h.x, h.z); G.gfx.follow(h.x, h.z, .016, { snap: true }); G.gfx.warm?.(); G.level.updateFlow(h.x, h.z);
+  P.open = Math.max(P.open, ORDER.indexOf(id)); if (id !== 'tower') G.ui.towerHud?.(null); if (id === 'camp' || P.done[id]) unlockExit(true); objective(); G.gfx.hero(h.x, h.z); G.gfx.follow(h.x, h.z, .016, { snap: true }); await Promise.race([G.gfx.warm(), nap(6000)]).catch(e => console.warn(e)); /* 셰이더와 텍스처를 다 올린 다음에 화면을 연다 */ G.level.updateFlow(h.x, h.z);
   G.audio.music(id === 'tower' ? run.boss ? 'boss' : 'battle' : A.arena ? 'dark' : A.music, 1.5); G.ui.showHud(true); G.ui.refresh(); G.mode = 'play'; G.input.enabled = true; save(); moving = false;
   for (let i = 8; i >= 0; i--) { G.gfx.fade(i / 8); await frame(); }
   if (id === 'tower') return floorIn(); if (id !== 'camp') { const C = CHAPTERS[A.ch]; G.ui.banner(A.name, P.diff ? `${C.name}, ${DIFFS[P.diff].name}` : `${C.name}  ${C.areas.indexOf(id) + 1} / ${C.areas.length}`); }
@@ -226,7 +226,7 @@ function inArena(f, h) { if (f.type === AREAS[zone.id].mid) return dist(f, h) < 
 async function bossIntro(f) {
   const here = zone, off = () => zone !== here || moving; // 그사이 다른 지역으로 갔으면 멈춘다
   const mid = !!FOES[f.type].mid; if (!mid) gates().forEach(g => g.close?.()); // 중간 보스는 문을 닫지 않는다
-  zone.bossState = 1; const key = f.type + 'In'; G.mode = 'cut'; G.input.enabled = false; G.hero.vx = G.hero.vz = 0; zone.cam = { x: f.x, z: f.z, k: 0 }; G.audio.music(null, 1);
+  zone.bossState = 1; const key = f.type + 'In'; G.mode = 'cut'; G.input.enabled = false; G.hero.vx = G.hero.vz = 0; zone.cam = { x: f.x, z: f.z, k: 0 }; G.audio.music(null, 1, 'boss');
   if (f.type === 'ringer') { zone.cam = { x: -5.5, z: -5.5, k: 0 }; await real(.9); if (off()) return; for (let i = 0; i < 2; i++) { G.level.things.find(t => t.type === 'bell')?.ring?.(); G.audio.play('heart'); G.shake(.4); await real(1.15); if (off()) return; } zone.cam = { x: f.x, z: f.z, k: 1 }; } // 매달린 심장을 먼저 비춘다
   await real(1); if (off()) return; G.audio.play(f.type === 'ringer' ? 'heart' : f.type === 'self' ? 'whisper' : 'growl'); await talk(key, 'cut'); if (off()) return; f.wake(); G.audio.play('bossRoar'); G.shake(1); G.fx.shock(f.x, 2, f.z, { radius: 9, strength: 1, life: .8 }); G.ui.banner(f.name, f.title); G.audio.music('boss', .3); await real(1.4); if (off()) return; zone.cam = null; G.ui.boss(f); G.mode = 'play'; G.input.enabled = true; G.input.queue.length = 0; zone.bossState = 2;
 }
@@ -326,7 +326,7 @@ function step(rdt, render = true) {
   G.real += rdt; let dt = rdt; if (G.stopT > 0) { G.stopT -= rdt; dt = rdt * .04; } else if (G.slowT > 0) { G.slowT -= rdt; dt = rdt * G.slowK; }
   if (G.noShake) G.shakeAmt = 0;
   if (G.mode === 'select' && preview) { G.time += dt; G.runTimers(dt); drawPreview(dt); G.fx.update(dt); G.demon.update(rdt); if (render) G.gfx.render(rdt); G.ui.update(rdt); return; }
-  if (!G.level || !G.hero || G.mode === 'load') { if (booted && render && G.mode === 'load') G.gfx.render(rdt); G.ui.update(rdt); return; }
+  if (!G.level || !G.hero || G.mode === 'load') { if (booted && render && G.mode === 'load' && G.hero) G.gfx.render(rdt); G.ui.update(rdt); return; }
   const menu = G.ui.blocking, sim = (G.mode === 'play' || G.mode === 'cut') && !menu; if (!sim) dt = 0; G.dt = dt;
   if (sim) { const n = dt > .026 ? 2 : 1; for (let i = 0; i < n; i++) { G.time += dt / n; if (G.level && G.mode !== 'load') world(dt / n); else return; } }
   else { G.hero.rig.update(0, G.hero); idle(rdt); }

@@ -1,6 +1,6 @@
 """조각 → 게임 모델. python3 sculpt/build.py <kind> [텍스처크기] [삼각형배율] [final]
 final: 2배 크기로 굽고 줄여서 선명하고 깨끗하게(3~4배 느림). 작업 중에는 빼고, 마지막에만 붙인다.
-결과: mdl/<kind>.bin, _a.webp(색) _n.webp(노멀xy+발광) _m.webp(그늘,거칠기,금속)"""
+결과: mdl/<kind>.mpk(중간 파일 .bin), _a.webp(색) _n.webp(노멀xy+발광) _m.webp(그늘,거칠기,금속)"""
 import json, os, struct, subprocess, sys, time, pathlib
 import numpy as np, cv2, xatlas, fast_simplification as fs
 from scipy.spatial import cKDTree
@@ -83,7 +83,7 @@ def shrink(im, lin=False): # 덮인 텍셀만 평균(색은 선형으로)
 def spread(im, lin=False): # 가장자리 번짐 채우기
     im, m = shrink(im, lin); im = im.copy(); _, lab = cv2.distanceTransformWithLabels(1 - m, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); ys, xs = np.nonzero(m); lut = np.zeros((lab.max() + 1, 3), np.uint8); lut[lab[ys, xs]] = im[ys, xs]; return lut[lab]
 pathlib.Path('mdl').mkdir(exist_ok=True)
-for n, q in (('a', 88), ('n', 92), ('m', 86)): cv2.imwrite(f'mdl/{kind}_{n}.webp', spread(img(n, 0), n == 'a')[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, q])
+for n, q in (('a', 88), ('n', 92), ('m', 86)): cv2.imwrite(f'mdl/{kind}_{n}.webp', spread(img(n, 0), n == 'a')[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, q])  # 임시. 맨 끝의 pack_tex.py가 원본에서 다시 저장한다
 mn = P_.min(0); sz = np.maximum(P_.max(0) - mn, 1e-6); q = np.zeros((len(P_), 4), np.uint16); q[:, :3] = np.round((P_ - mn) / sz * 65535); n8 = np.zeros((len(P_), 4), np.int8); n8[:, :3] = np.round(np.clip(N_, -1, 1) * 127); w8 = np.floor(SW * 255 + .5).astype(int); w8[np.arange(len(w8)), SW.argmax(1)] += 255 - w8.sum(1)
 open(f'mdl/{kind}.bin', 'wb').write(b'SCP1' + struct.pack('<II6f', len(P_), IX.size, *mn, *sz) + q.tobytes() + n8.tobytes() + np.round(np.clip(UV, 0, 1) * 65535).astype(np.uint16).tobytes() + SI.astype(np.uint8).tobytes() + w8.clip(0, 255).astype(np.uint8).tobytes() + IX.ravel().astype(np.uint16).tobytes())
 say('완료: 정점', len(P_), '삼각형', len(IX), {f: os.path.getsize(f'mdl/{kind}{f}') // 1024 for f in ('.bin', '_a.webp', '_n.webp', '_m.webp')}, 'KB')
@@ -91,4 +91,5 @@ say('완료: 정점', len(P_), '삼각형', len(IX), {f: os.path.getsize(f'mdl/{
 post = R / 'sculpt' / f'{kind}_post.py'
 if post.exists(): subprocess.check_call([sys.executable, str(post)]); say('후처리')
 
-import base64; open(f'mdl/{kind}.json', 'w').write(json.dumps(base64.b64encode(open(f'mdl/{kind}.bin', 'rb').read()).decode()))  # 게임은 이 파일을 읽는다
+# 게임이 읽는 파일: mdl/<kind>.mpk(거리별 모양까지 묶어 압축)와 가벼운 텍스처. meshoptimizer가 필요하다(npm i --no-save meshoptimizer three)
+subprocess.check_call(['node', 'tools/pack_mesh.mjs', kind]); subprocess.check_call([sys.executable, 'tools/pack_tex.py', kind]); say('묶기')

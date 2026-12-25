@@ -1,5 +1,5 @@
 """삼켜진 악마 만들기: python3 sculpt/demon_build.py [이름,이름|all] [텍스처 512]
-이름: body knight mage rogue gunner witch lancer lord → mdl/demon_<이름>.json(base64) + mdl/demon_<이름>.webp(왼쪽 반 = 모델 좌표 노멀, 오른쪽 반 = 그늘·불씨·타는 곳)
+이름: body knight mage rogue gunner witch lancer lord → mdl/demon_<이름>.mpk + mdl/demon_<이름>.webp(왼쪽 반 = 모델 좌표 노멀, 오른쪽 반 = 그늘·불씨·타는 곳)
 뼈 표는 여기 한 곳에만 있다(js/demon.js의 SH·EL·WR·손틀과 같아야 한다)."""
 import base64, json, os, pathlib, struct, subprocess, sys, time
 import numpy as np, cv2, xatlas, fast_simplification as fs
@@ -50,5 +50,5 @@ for kind in want:
         im = np.frombuffer(open(D / f'{nm}.raw', 'rb').read(), np.uint8).reshape(S, S, 4); m = (im[..., 3] > 0).astype(np.uint8); _, lab = cv2.distanceTransformWithLabels(1 - m, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); ys, xs = np.nonzero(m); lut = np.zeros((lab.max() + 1, 3), np.uint8); lut[lab[ys, xs]] = im[ys, xs, :3]; return lut[lab]
     cv2.imwrite(f'mdl/demon_{kind}.webp', np.concatenate([spread('nor'), spread('msk')], 1)[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, 86])
     mn = P_.min(0); sz = np.maximum(P_.max(0) - mn, 1e-6); q = np.round((P_ - mn) / sz * 65535).astype(np.uint16); q = np.concatenate([q, np.zeros((len(q), 1), np.uint16)], 1); n8 = np.zeros((len(P_), 4), np.int8); n8[:, :3] = np.round(np.clip(N_, -1, 1) * 127)
-    raw = b'DMN1' + struct.pack('<II6f', len(P_), IX.size, *mn, *sz) + q.tobytes() + n8.tobytes() + np.round(np.clip(UV, 0, 1) * 65535).astype(np.uint16).tobytes() + BB.tobytes() + IX.ravel().astype(np.uint16).tobytes(); open(f'mdl/demon_{kind}.json', 'w').write(json.dumps(base64.b64encode(raw).decode()))
-    say(kind, '정점', len(P_), '삼각형', len(IX), {l[1]: len(l[4]) for l in low}, '장', atlas.atlas_count, atlas.width, atlas.height, os.path.getsize(f'mdl/demon_{kind}.json') // 1024, '+', os.path.getsize(f'mdl/demon_{kind}.webp') // 1024, 'KB')
+    raw = b'DMN1' + struct.pack('<II6f', len(P_), IX.size, *mn, *sz) + q.tobytes() + n8.tobytes() + np.round(np.clip(UV, 0, 1) * 65535).astype(np.uint16).tobytes() + BB.tobytes() + IX.ravel().astype(np.uint16).tobytes(); open(f'mdl/demon_{kind}.bin', 'wb').write(raw); subprocess.check_call(['node', 'tools/pack_mesh.mjs', f'demon_{kind}'])  # 게임이 읽는 .mpk
+    say(kind, '정점', len(P_), '삼각형', len(IX), {l[1]: len(l[4]) for l in low}, '장', atlas.atlas_count, atlas.width, atlas.height, os.path.getsize(f'mdl/demon_{kind}.mpk') // 1024, '+', os.path.getsize(f'mdl/demon_{kind}.webp') // 1024, 'KB')

@@ -3,7 +3,7 @@
 거리함수(SDF)로 바인드 자세(A자 팔, 곧은 다리)의 캐릭터를 **진짜 점토처럼** 깎는다 → 표면 추출 → 폴리곤 줄이기 → UV 펼치기 → 세부·때·그늘을 텍스처로 굽기 → 게임 뼈대에 붙이기. 전부 자동이다.
 
 - `sculpt/<kind>.cpp` 하나가 캐릭터 하나. **`sculpt/knight.cpp`가 완성 예시**이니 먼저 끝까지 읽는다. 도구는 `sculpt/sdf.h`(도형, smin/smax/cut, 노이즈, 재질, Human 몸, face, gripHand, openHand, bootFoot, plate).
-- 만들기: `python3 sculpt/build.py <kind> [텍스처 512|1024] [삼각형 배율]` (약 25초) → `mdl/<kind>.bin/_a/_n/_m.webp`. 파일이 생기면 게임이 자동으로 쓴다.
+- 만들기: `python3 sculpt/build.py <kind> [텍스처 512|1024] [삼각형 배율]` (약 25초) → `mdl/<kind>.mpk/_a/_n/_m.webp`(`.bin`은 중간 파일. `tools/pack_mesh.mjs`가 거리별 단순 모양까지 묶고, `tools/pack_tex.py`가 텍스처를 가볍게 다시 저장한다). 파일이 생기면 게임이 자동으로 쓴다.
 - 보기: `python3 sculpt/look.py <kind> /tmp/x.png front,back,bust,iso` , 모션 확인 `atk1@.38,dodge@.5,game`. Read 도구로 꼭 눈으로 본다.
 - 체형(D)·클립·천 격자는 `js/model-hero.js|model-foe.js|model-boss.js`의 해당 kind에 있다. 뼈 길이와 클립은 바꾸지 않는다. `build()`의 옛 절차 모델은 디자인·무기 치수(손잡이 위치, 칼끝 tipR, 천 격자) 참고용. 옛 모델은 예비로 남겨 둔다.
 
