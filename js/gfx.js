@@ -10,6 +10,7 @@
 import * as T from 'three';
 import { G, CAM_YAW, clamp, damp } from './core.js';
 import { view } from './meshpack.js';
+import { reviveTextures } from './tex.js';
 
 const PITCH = 52 * Math.PI / 180, FOV = 30, TAN = Math.tan(FOV * Math.PI / 360);
 const V4 = (...a) => new T.Vector4(...a), black1 = (() => { const t = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; return t; })();
@@ -263,7 +264,8 @@ void main(){vec3 d=normalize(p);vec3 c=mix(vec3(.018,.022,.030),vec3(.05,.065,.0
   const tri = new T.Mesh(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)), null), ocam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); tri.frustumCulled = false;
   const pass = (mat, target) => { tri.material = mat; renderer.setRenderTarget(target); renderer.render(tri, ocam); };
   /** 다 그린 뒤 다중표본 색·깊이 버퍼는 버려도 된다고 알린다(타일 메모리에서 끝나고 바깥으로 쓰지 않는다) */
-  const gl = renderer.getContext(), spent = t => { const f = t.samples > 0 && renderer.properties.get(t).__webglMultisampledFramebuffer; if (!f) return; renderer.state.bindFramebuffer(gl.FRAMEBUFFER, f); gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]); renderer.state.bindFramebuffer(gl.FRAMEBUFFER, null); };
+  // 사파리(iOS의 모든 브라우저)는 이 호출 뒤 화면이 까매진 사례가 있어 부르지 않는다
+  const ua = navigator.userAgent, webkit = /iP(hone|ad|od)/.test(ua) || /Mac OS X/.test(ua) && !/Chrome\//.test(ua) && !/Firefox\//.test(ua), gl = renderer.getContext(), spent = t => { const f = !webkit && t.samples > 0 && renderer.properties.get(t).__webglMultisampledFramebuffer; if (!f) return; renderer.state.bindFramebuffer(gl.FRAMEBUFFER, f); gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]); renderer.state.bindFramebuffer(gl.FRAMEBUFFER, null); };
   const slim = { type: T.UnsignedInt101111Type, format: T.RGBFormat }, FAST = { depthBuffer: true, samples: 4, resolveDepthBuffer: false, storeMultisampledDepthBuffer: false };
   /** 이 기기가 가벼운 버퍼를 제대로 그리는지 작은 그림으로 확인한다. 하나라도 어긋나면 예전 방식(16비트 RGBA, 버리기 없음) */
   function tryFast() {
@@ -305,6 +307,10 @@ void main(){vec3 d=normalize(p);vec3 c=mix(vec3(.018,.022,.030),vec3(.05,.065,.0
   const KEEP = 'abyss-gfx', recall = () => { try { const m = JSON.parse(localStorage.getItem(KEEP)); return m && m.d === dpr() && m.s >= .6 && m.s <= 2 && (m.a === 2 || m.a === 4) ? m : null; } catch { return null; } };
   function remember() { if (slow > 21 || floor > .6) return; const v = JSON.stringify({ d: dpr(), s: Math.round(Math.max(.75, scale) * 100) / 100, a: aa, h: tier === 'high' }); if (v === kept) { if (calm >= 0 && ++calm === 4) { calm = -1; try { localStorage.setItem(KEEP, v); } catch { /* 저장 불가 환경 */ } } } else { kept = v; calm = 0; } }
 
+  /** 그림자 카메라: 텍셀 단위로 맞춰 움직여 가장자리가 떨리지 않게 */
+  function aimSun() {
+    const h = shared.uHero.value, tx = 24 / sun.shadow.mapSize.x, a = Math.round((h.x * SX.x + h.z * SX.z) / tx) * tx, b = Math.round((h.x * SY.x + h.z * SY.z) / tx) * tx, c = Math.round(h.x * SD.x + h.z * SD.z); tmp.set(0, 0, 0).addScaledVector(SX, a).addScaledVector(SY, b).addScaledVector(SD, c); sun.target.position.copy(tmp); sun.position.copy(tmp).addScaledVector(SD, 24);
+  }
   const gfx = {
     scene, camera, renderer, fxLights, sun, lamp, hemi, quality: 'mid', density: 1, mood, rt, /** 렌더 직전에 부르는 함수들(fx가 버퍼를 올림) */ pre: [], /** 화면에서 영웅을 얼마나 위로 올려 둘지(m) */ lookOff: 1,
     /** 해상도 하한. 직업 선택처럼 캐릭터를 크게 보는 화면은 1 이상으로 올린다 */ setFloor(f) { floor = f; view.bias = f > .6 ? 4 : 1; /* 크게 보는 화면에서는 원본 모양 */ const n = Math.min(Math.max(f, .6), limit()); if (scale < n) { scale = n; sizeRT(); } },
@@ -339,7 +345,7 @@ void main(){vec3 d=normalize(p);vec3 c=mix(vec3(.018,.022,.030),vec3(.05,.065,.0
       if (lost || warming) return; warming = true; const extra = []; // 준비가 끝날 때까지는 그리지 않는다. 그리면 셰이더 컴파일을 그 자리에서 기다리게 된다
       try {
         for (let t0 = performance.now(); G.uploads.length;) { const s = G.uploads.pop(); if (s.gone) continue; for (const t of [s.alb, s.nor, s.orm]) if (t.image) renderer.initTexture(t); if (performance.now() - t0 > 12) { await new Promise(q => setTimeout(q)); if (lost) return; t0 = performance.now(); } }
-        for (const f of G.spare) { const m = f(); if (m) { extra.push(m); scene.add(m); } } for (const f of gfx.pre) f(true); renderer.setRenderTarget(rt);
+        for (const f of G.spare) { const m = f(); if (m) { extra.push(m); scene.add(m); } } aimSun(); for (const f of gfx.pre) f(true); renderer.setRenderTarget(rt);
         if (renderer.extensions.has('KHR_parallel_shader_compile')) await Promise.race([renderer.compileAsync(scene, camera), new Promise(q => setTimeout(q, 5000))]); else renderer.compile(scene, camera);
       } catch (e) { console.warn('미리 준비하지 못함', e); /* 처음 그릴 때 컴파일된다 */ } finally { warming = false; for (const m of extra) m.parent?.remove(m); }
       gfx.render(0);
@@ -347,8 +353,7 @@ void main(){vec3 d=normalize(p);vec3 c=mix(vec3(.018,.022,.030),vec3(.05,.065,.0
     render(dt = 0) {
       if (lost || warming) return; const now = performance.now(), rd = clamp((now - last) / 1e3, 0, .1); autoTune(now); frame++; shared.uTime.value += dt; cu.uT.value = (cu.uT.value + (rd || .016)) % 97; renderer.info.reset();
       if (hurtV > 0) hurtV = Math.max(0, hurtV - rd * (.9 + hurtV)); cu.uHurt.value = hurtV;
-      // 그림자 카메라: 텍셀 단위로 맞춰 움직여 가장자리가 떨리지 않게
-      const h = shared.uHero.value, tx = 24 / sun.shadow.mapSize.x, a = Math.round((h.x * SX.x + h.z * SX.z) / tx) * tx, b = Math.round((h.x * SY.x + h.z * SY.z) / tx) * tx, c = Math.round(h.x * SD.x + h.z * SD.z); tmp.set(0, 0, 0).addScaledVector(SX, a).addScaledVector(SY, b).addScaledVector(SD, c); sun.target.position.copy(tmp); sun.position.copy(tmp).addScaledVector(SD, 24);
+      const h = shared.uHero.value; aimSun();
       if (!renderer.shadowMap.autoUpdate && frame % TIERS[tier].every === 0) renderer.shadowMap.needsUpdate = true;
       shared.uHeroV.value.set(h.x, 1, h.z).applyMatrix4(camera.matrixWorldInverse);
       for (let i = 0; i < 3; i++) { const l = fxLights[i]; shared.uFxL.value[i].set(l.position.x, l.position.y, l.position.z, Math.max(.1, l.distance)); shared.uFxC.value[i].set(l.color.r, l.color.g, l.color.b).multiplyScalar(l.intensity); }
@@ -366,7 +371,7 @@ void main(){vec3 d=normalize(p);vec3 c=mix(vec3(.018,.022,.030),vec3(.05,.065,.0
     stats: { calls: 0, tris: 0 },
   };
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; G.emit('gfxLost'); });
-  canvas.addEventListener('webglcontextrestored', () => setTimeout(() => { try { sun.shadow.map = null; env = null; /* 옛 컨텍스트의 자원은 이미 사라졌으니 버리기만 한다 */ buildEnv(); renderer.shadowMap.needsUpdate = true; lost = false; last = performance.now(); G.emit('gfxRestored'); } catch (err) { console.warn('화면 복구 실패', err); } }, 60));
+  canvas.addEventListener('webglcontextrestored', () => setTimeout(async () => { try { await Promise.race([reviveTextures(), new Promise(q => setTimeout(q, 4000))]); if (renderer.getContext().isContextLost()) return; sun.shadow.map = null; env = null; /* 옛 컨텍스트의 자원은 이미 사라졌으니 버리기만 한다 */ buildEnv(); renderer.shadowMap.needsUpdate = true; lost = false; last = performance.now(); G.emit('gfxRestored'); } catch (err) { console.warn('화면 복구 실패', err); } }, 60));
   // 보스 소품(사슬, 단지, 등불…)이 쓰는 민무늬 재질들을 싸움 전에 컴파일해 둔다
   let plain = false; G.spare.push(() => { if (plain) return null; plain = true; const g = new T.BoxGeometry(.01, .01, .01), q = new T.Group(), S = new T.MeshStandardMaterial(), Sc = new T.MeshStandardMaterial({ vertexColors: true }), M = (o = {}) => new T.MeshBasicMaterial(o); q.add(new T.Mesh(g, S), new T.InstancedMesh(g, S, 1), new T.Mesh(g, Sc), new T.Mesh(g, M()), new T.InstancedMesh(g, M(), 1), new T.InstancedMesh(g, M({ side: T.DoubleSide }), 1)); for (const m of [new T.InstancedMesh(g, M({ side: T.DoubleSide }), 1), new T.InstancedMesh(g, Sc, 1)]) { if (m.material !== Sc) m.setColorAt(0, new T.Color()); q.add(m); } q.visible = false; return q; });
   buildEnv(); gfx.setMood(); gfx.setQuality('auto'); gfx.resize(); gfx.hero(0, 0); gfx.follow(0, 0, 0, { snap: true });

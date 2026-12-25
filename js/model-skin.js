@@ -2,6 +2,7 @@
 import { loadTex } from './tex.js';
 import { geometryOf, loadPack } from './meshpack.js';
 import * as T from 'three';
+import { G } from './core.js';
 import { B, NB, Biped, Cloth, NC } from './model-rig.js';
 import { Beast } from './model-beast.js';
 
@@ -37,5 +38,5 @@ export function loadSculpt(kind) {
   if (!jobs.has(kind)) jobs.set(kind, (async () => { try { const [m, alb, nor, orm] = await Promise.all([loadPack(base + kind + '.mpk'), tex(base + kind + '_a.webp', true), tex(base + kind + '_n.webp'), tex(base + kind + '_m.webp')]); const s = { geo: geometryOf(m), alb, nor, orm }; store.set(kind, s); return s; } catch (e) { console.warn('조각 모델 없음:', kind, String(e).slice(0, 80)); jobs.delete(kind); return null; } })());
   return jobs.get(kind);
 }
-export function dropSculpts(keep) { for (const [k, s] of store) if (!keep.includes(k)) { s.gone = true; s.geo.dispose(); s.alb.dispose(); s.nor.dispose(); s.orm.dispose(); s.mat?.dispose(); store.delete(k); jobs.delete(k); } }
+export function dropSculpts(keep) { for (const [k, s] of store) if (!keep.includes(k)) { s.gone = true; { const i = G.uploads.indexOf(s); if (i >= 0) G.uploads.splice(i, 1); } s.geo.dispose(); s.alb.dispose(); s.nor.dispose(); s.orm.dispose(); s.mat?.dispose(); store.delete(k); jobs.delete(k); } }
 void Cloth;
