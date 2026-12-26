@@ -1,5 +1,6 @@
 // 탑 순위의 계산과 온라인 연결. 화면은 ui-rank.js, 서버 쪽은 server/rank.sql
 // key는 공개용 열쇠라 코드에 있어도 된다. 표에는 직접 닿을 수 없고 함수 셋만 부를 수 있다
+import { box } from './portal.js';
 import { tr } from './lang.js';
 export const NET = { url: 'https://keuumdrslbnaiacrrfgj.supabase.co', key: 'sb_publishable_33zHOuZkv4ZBTcD6Pup6Bw_c90WlehB' }, NICK = 10;
 /** Claude 안에서 열면 바깥 서버로 가는 길이 막혀 있다. 그때는 온라인 순위를 보이지 않는다 */
@@ -21,8 +22,8 @@ const uuid = () => { const h = hex(16); return `${h.slice(0, 8)}-${h.slice(8, 12
 const good = m => m && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(m.id) && typeof m.secret === 'string' && m.secret.length >= 24 && m.secret.length <= 200;
 /** 닉네임 다듬기: 보이지 않는 글자를 빼고 빈칸을 하나로. 쓸 수 없으면 ''. 서버도 같은 규칙으로 다시 본다 */
 export const tidy = v => { const t = String(v ?? '').replace(/[\p{Cc}\p{Cf}\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u2028\u2029\u2800\u3164\ufe00-\ufe0f\uffa0]/gu, '').replace(/\s+/g, ' ').trim(); return [...t].length > NICK ? '' : t; };
-export function whoami() { if (me) return me; try { const m = JSON.parse(localStorage.getItem(KEY)); if (good(m)) me = { id: m.id, secret: m.secret, nick: tidy(m.nick), on: m.on === true, sent: String(m.sent || '') }; } catch { /* 못 읽으면 새로 */ } return me ||= { id: uuid(), secret: hex(24), nick: '', on: false, sent: '' }; }
-function keep(o) { Object.assign(whoami(), o); try { localStorage.setItem(KEY, JSON.stringify(me)); } catch { /* 저장 불가 환경 */ } }
+export function whoami() { if (me) return me; try { const m = JSON.parse(box.getItem(KEY)); if (good(m)) me = { id: m.id, secret: m.secret, nick: tidy(m.nick), on: m.on === true, sent: String(m.sent || '') }; } catch { /* 못 읽으면 새로 */ } return me ||= { id: uuid(), secret: hex(24), nick: '', on: false, sent: '' }; }
+function keep(o) { Object.assign(whoami(), o); try { box.setItem(KEY, JSON.stringify(me)); } catch { /* 저장 불가 환경 */ } }
 /** 닉네임을 이 기기에 적는다. 온라인에 올리고 있으면 submit으로 서버에도 바꾼다 */
 export function setNick(v) { const t = tidy(v); if (t) keep({ nick: t }); return t; }
 /** 다른 기기에서 옮겨 온 이름표. 이 기기에서 이미 온라인에 올리고 있으면 그대로 두고, 닉네임은 이 기기의 것이 먼저다 */

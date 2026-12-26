@@ -13,6 +13,7 @@ LIST = re.compile(r'''\[([^\[\]]*)\]\.map\(\(?(\w+)[^=]*=>\s*(?:\{\s*return\s*)?
 LAZY = re.compile(r'''\bimport\(\s*['"](\.[^'"]+)['"]\s*\)''')
 MAP = re.compile(r'(<script type="importmap">)(.*?)(</script>)', re.S)
 SRC = re.compile(r'(<script type="module" src=")([^"?]+)(?:\?v=\w+)?(")')
+TEXT = re.compile(r"()(js/text-\w+\.js)(?:\?v=\w+)?(')")                                                      # 번역 표(index.html 맨 앞 스크립트)
 CSS = re.compile(r'(<link rel="stylesheet" href=")([^"?:]+)(?:\?v=\w+)?(")')
 
 def scan(f, bare):
@@ -48,7 +49,7 @@ def build(html):
     now, late = order([(R / m[1]).resolve() for m in SRC.findall(html)], bare)
     maps = {k: './' + v(f) for k, f in bare.items()} | {'./' + url(f): './' + v(f) for f in now + late}
     html = MAP.sub(lambda m: m[1] + json.dumps({'imports': maps}, separators=(',', ':')) + m[3], html, count=1)
-    for rx in (SRC, CSS): html = rx.sub(lambda m: m[1] + v((R / m[2]).resolve()) + m[3], html)
+    for rx in (SRC, CSS, TEXT): html = rx.sub(lambda m: m[1] + v((R / m[2]).resolve()) + m[3], html)
     i, j = html.find(A), html.find(B)
     if i < 0 or j < i or html.find('type="importmap"') > i: sys.exit('index.html에 preload 표시가 없거나 importmap보다 앞에 있다')
     return html[:i] + A + '\n' + ''.join(f'<link rel="modulepreload" href="{v(f)}">\n' for f in now) + html[j:], len(now)

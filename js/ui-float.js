@@ -3,7 +3,7 @@ import { KO } from './lang.js';
 import { G, clamp } from './core.js';
 import { AFFIXES } from './data.js';
 import { getControls } from './ui-controls.js';
-const NUM = '"IBM Plex Sans KR","Apple SD Gothic Neo","Noto Sans KR",sans-serif', KOR = '"Song Myung","Noto Serif KR","Apple SD Gothic Neo",serif';
+const NUM = '"IBM Plex Sans KR","Apple SD Gothic Neo","Noto Sans KR",sans-serif', KOR = (KO ? '' : 'Grenze,') + '"Song Myung","Noto Serif KR","Apple SD Gothic Neo",serif';
 /** size(px), 굵기, 테두리, 수명, 처음 속도(px/s), 중력, 튀는 배율 */
 const KIND = {
   hit: { s: 19, w: 700, o: 4, life: .72, vx: 34, vy: -92, g: 190, pop: 1.35 }, crit: { s: 36, w: 700, o: 6, life: 1.05, vx: 16, vy: -60, g: 46, pop: 2.3 }, dot: { s: 14, w: 700, o: 3, life: .6, vx: 14, vy: -46, g: 0, pop: 1 },
@@ -55,6 +55,6 @@ export function createFloat() {
     }
     if (dirty) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; }
   }
-  addEventListener('resize', size); document.fonts?.load?.(`700 20px "IBM Plex Sans KR"`, '0123456789+만').catch(() => {}); document.fonts?.load?.('400 20px "Song Myung"', '간파무적!').catch(() => {});
+  addEventListener('resize', size); document.fonts?.load?.(`700 20px "IBM Plex Sans KR"`, '0123456789+만').catch(() => {}); document.fonts?.load?.(KO ? '400 20px "Song Myung"' : '400 20px Grenze', '간파무적!').catch(() => {});
   return { el: cv, number, draw, loot: l => { loot = l || []; }, clear() { for (const s of pool) s.on = false; loot = []; dirty = false; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); } };
 }

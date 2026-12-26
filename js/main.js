@@ -1,11 +1,11 @@
 // 게임 흐름: 부팅, 지역 이동, 만남, 진행, 저장, 메인 루프
-import { KO, iga, ro, tr } from './lang.js';
+import { KO, iga, ro, setLang, tr } from './lang.js';
 import * as T from 'three';
 import { G, chance, clamp, dist, pick, rand } from './core.js';
 import { adopt, lap, ranking, sync, whoami } from './rank.js';
 import { decode, encode } from './pack.js';
 import { AFFIX, AFFIXES, AREAS, CLASS_ORDER, CLASSES, DIFFS, FOES, MAX_LEVEL, ORDER, RARITY, SCALE, SLOTS, SOULS, UPGRADE, BOONS, BOON_MAX, boonsAt, startOf, CHAPTERS, TOWER } from './data.js';
-import { calcStats, hasLegend, makeItem, power, sellPrice, talentOffer } from './items.js';
+import { calcStats, hasLegend, makeItem, power, rename, sellPrice, talentOffer } from './items.js';
 import { createUI } from './ui.js';
 import { corpses, healHero } from './combat.js';
 import * as STORY from './story.js';
@@ -16,11 +16,12 @@ import { createDemon } from './demon.js';
 import { createInput } from './input.js';
 import { settings } from './ui-settings.js';
 import { between, reward, startAds } from './ads.js';
+import { box, cheer, watchPlay } from './portal.js';
 import { clearLoot, dropGold, dropItem, dropOrb, rollLoot, sweepLoot, updateLoot, weakSlot } from './loot.js';
 
 const root = document.getElementById('ui'), canvas = document.getElementById('c'), TEST = new URLSearchParams(location.search).has('test');
 const OLD = 'abyss-bell-save', SAVES = 'abyss-bell-saves', SLOTN = 6; let book = null, slot = 0, run = null; /* 탑 도전 */ let mods = {}, P = null, preview = null, booted = false;
-const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; /* 저장 불가 환경 */ } }, del(k) { try { localStorage.removeItem(k); } catch { /* 무시 */ } } };
+const store = { get(k) { try { return JSON.parse(box.getItem(k)); } catch { return null; } }, set(k, v) { try { box.setItem(k, JSON.stringify(v)); return true; } catch { return false; /* 저장 불가 환경 */ } }, del(k) { try { box.removeItem(k); } catch { /* 무시 */ } } };
 /** P: 진행 상황. done[area], flags, diff, open: 최고 도달 지역 index */
 const freshP = () => ({ v: 1, diff: 0, maxDiff: 0, done: {}, flags: {}, open: 1, time: 0, deaths: 0 });
 
@@ -49,7 +50,7 @@ self.claude?.hot?.snapshot?.(() => { const s = pack(); return s ? { ...s, slot }
 /** 오래됐거나 깨진 저장을 고쳐서 돌려준다. 쓸 수 없으면 null */
 function mend(s) {
   const H = s?.hero; if (!H || !Object.hasOwn(CLASSES, H.cls)) return null; const num = (v, d, a = 0, b = 1e9) => Number.isFinite(v) ? clamp(v, a, b) : d, int = (...a) => Math.round(num(...a)), obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {}, p = obj(s.P);
-  const item = i => i && Object.hasOwn(SLOTS, i.slot) && RARITY[i.rar] && Number.isFinite(i.ilvl) && Number.isFinite(i.main) ? { ...i, name: String(i.name || SLOTS[i.slot]), up: int(i.up, 0, 0, UPGRADE.max), aff: (Array.isArray(i.aff) ? i.aff : []).filter(a => Array.isArray(a) && Object.hasOwn(AFFIX, a[0]) && Number.isFinite(a[1])) } : null;
+  const item = i => i && Object.hasOwn(SLOTS, i.slot) && RARITY[i.rar] && Number.isFinite(i.ilvl) && Number.isFinite(i.main) ? rename({ ...i, name: String(i.name || SLOTS[i.slot]), k: Array.isArray(i.k) ? i.k : undefined, up: int(i.up, 0, 0, UPGRADE.max), aff: (Array.isArray(i.aff) ? i.aff : []).filter(a => Array.isArray(a) && Object.hasOwn(AFFIX, a[0]) && Number.isFinite(a[1])) }) : null;
   const gear = {}, talents = {}, diff = int(p.diff, 0, 0, DIFFS.length - 1); for (const k in SLOTS) { const it = item(obj(H.gear)[k]); if (it?.slot === k) gear[k] = it; } for (const [k, v] of Object.entries(obj(H.talents))) if (v > 0) talents[k] = int(v, 1, 1, 9);
   return { ...s, area: Object.hasOwn(AREAS, s.area) ? s.area : 'camp', P: { ...freshP(), ...p, diff, maxDiff: int(p.maxDiff, diff, diff, DIFFS.length - 1), done: obj(p.done), flags: obj(p.flags), open: int(p.open, 1, 1, ORDER.length - 1), time: num(p.time, 0), tower: int(p.tower, 0, 0, 99999), /** 최고 층을 가장 빨리 깬 시간(초) */ towerT: Math.min(num(p.towerT, 0), 35999), deaths: int(p.deaths, 0) }, hero: { cls: H.cls, level: int(H.level, 1, 1, MAX_LEVEL + DIFFS[DIFFS.length - 1].lv), xp: int(H.xp, 0), gold: int(H.gold, 0), gear, bag: (Array.isArray(H.bag) ? H.bag : []).map(item).filter(Boolean), talents, potions: int(H.potions, 3, 0, 9), kills: int(H.kills, 0), souls: mendSouls(H.souls, H.pacts), equip: mendEquip(H.equip, mendSouls(H.souls, H.pacts)), owed: int(H.owed, 0, 0, 30) } };
 }
@@ -64,7 +65,7 @@ async function boot(hot) {
   G.gfx = gfxM.createGfx(canvas); G.scene = G.gfx.scene; G.camera = G.gfx.camera; G.fx = fxM.createFx(G.gfx); G.demon = createDemon(); G.input = createInput(canvas); G.ui.loading(.7, tr('망자들을 깨우는 중')); await nap();
   addEventListener('resize', () => G.gfx.resize()); G.gfx.resize(); wire();
   const unlock = () => { G.audio.unlock(); }; for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, unlock, { capture: true });
-  booted = true; G.ui.loading(1, ''); requestAnimationFrame(loop);
+  booted = true; watchPlay(); G.ui.loading(1, ''); requestAnimationFrame(loop);
   const sv = hot?.hero && mend(hot); if (sv && !TEST) { slot = clamp(hot.slot | 0, 0, SLOTN - 1); await resume(sv); return; }
   let to = null; try { to = sessionStorage.getItem('abyss-go'); sessionStorage.removeItem('abyss-go'); } catch { /* 막힌 환경 */ } titleFlow(to);
 }
@@ -313,6 +314,7 @@ function sell(it) { const h = G.hero, i = h.bag.indexOf(it); if (i < 0) return 0
 function wire() {
   G.on('equip', it => { equip(it); G.ui.refresh(); save(); });
   G.on('sell', it => { const g = sell(it); if (g) { G.audio.play('coin'); G.ui.refresh(); save(); } });
+  G.on('lang', l => { save(); setLang(l); });
   G.on('sellAll', () => { let s = 0; for (const it of [...G.hero.bag]) if (it.rar < 2 && !(G.hero.gear[it.slot] && power(it) > power(G.hero.gear[it.slot]))) s += sell(it); if (s) { G.audio.play('coin'); G.ui.toast(tr`골드 +${s}`, '#ffd84a'); } G.ui.refresh(); save(); });
   G.on('upgrade', it => { const h = G.hero, c = UPGRADE.cost(it.ilvl, it.up); if (it.up >= UPGRADE.max || h.gold < c) { G.audio.play('close'); return; } h.gold -= c; it.up++; h.refresh(); G.audio.play('hammer'); G.ui.refresh(); save(); });
   G.on('setting', ({ key, value }) => { if (key === 'music' || key === 'sfx') G.audio.set({ [key]: value }); else if (key === 'quality') G.gfx.setQuality(value); else if (key === 'shake') G.noShake = !value; else if (key === 'reset') { P = null; G.hero = null; wipe(slot).then(() => location.reload()); } else if (key === 'title') location.reload(); });

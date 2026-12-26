@@ -1,0 +1,6 @@
+// 번역 표: 빠진 글, 남은 한글, 어긋난 자리, 낡은 표를 잡고, tr의 자리 채우기를 본다
+import { LANGS, audit } from '../tools/lang.mjs'; import fs from 'node:fs'; let bad = 0; const ok = (n, c, i = '') => { console.log(c ? '  ok ' : '실패:', n, c ? '' : i); if (!c) bad++; };
+for (const l of LANGS()) { const a = audit(l), f = `js/text-${l}.js`; ok(`${l}: 모든 글이 번역됐다`, !a.bad.length, a.bad.slice(0, 5).join(' / ')); ok(`${l}: 안 쓰는 번역이 없다`, !a.extra.length, a.extra.slice(0, 5)); ok(`${l}: ${f}가 최신`, fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8') === a.text(), 'node tools/lang.mjs를 돌릴 것'); }
+globalThis.ABYSS_LANG = 'en'; globalThis.ABYSS_TEXT = { '{0}마리': '{0} {0|foe|foes}', '{0}위': '{0#}', '{0}의 {1}': '{1} of {0}' }; const { tr, wa, iga, ro } = await import('../js/lang.js');
+ok('한 마리와 여러 마리', tr`${1}마리` === '1 foe' && tr`${3}마리` === '3 foes' && tr`${'1,234'}마리` === '1,234 foes'); ok('순위', [1, 2, 3, 4, 11, 12, 13, 21, 102].map(n => tr`${n}위`).join() === '1st,2nd,3rd,4th,11th,12th,13th,21st,102nd'); ok('자리 바꾸기', tr`${'A'}의 ${'B'}` === 'B of A'); ok('없는 글은 그대로', tr('가나다') === '가나다'); ok('조사는 빠진다', wa('Fire') + iga('Karmuk') + ro('Camp') === 'FireKarmukCamp');
+console.log(bad ? `실패 ${bad}` : '모두 통과'); process.exit(bad ? 1 : 0);

@@ -13,7 +13,14 @@ export function makeItem(ilvl, { rar, slot, cls = 'knight', leg, luck = 1 } = {}
   const keys = Object.keys(AFFIX).sort(() => Math.random() - .5), aff = [];
   for (const a of keys) { if (aff.length >= RARITY[rar].affix) break; if (a === 'speed' && slot !== 'boots' && chance(.7)) continue; const A = AFFIX[a]; aff.push([a, Math.round((rand(...A.roll) + A.grow * (ilvl - 1)) * (rar === 3 ? 1.2 : 1))]); }
   const b = slot === 'weapon' ? BASES.weapon[cls] : BASES[slot], base = b[Math.min(b.length - 1, Math.floor(rand(0, 1 + ilvl / 3)))];
-  return { id: ++uid, slot, name: L ? L.name : aff[0] ? `${PREFIX[aff[0][0]]} ${base}` : base, rar, ilvl, main, aff, leg: L?.id, up: 0, fresh: true };
+  return { id: ++uid, slot, name: L ? L.name : aff[0] ? `${PREFIX[aff[0][0]]} ${base}` : base, k: L ? undefined : [aff[0]?.[0] || 0, slot === 'weapon' ? cls : 0, b.indexOf(base)], rar, ilvl, main, aff, leg: L?.id, up: 0, fresh: true };
+}
+/** 장비 이름을 지금 언어로 다시 짓는다. k: [앞말의 능력치, 무기면 직업, 몇 번째]. k가 없는 예전 저장은 한국어 이름에서 찾아낸다 */
+export function rename(it) {
+  const L = it.leg && legend(it); if (L) { it.name = L.name; return it; }
+  const list = c => it.slot === 'weapon' ? BASES.weapon[c] : BASES[it.slot];
+  if (!it.k) for (const c of it.slot === 'weapon' ? Object.keys(BASES.weapon) : [0]) for (let i = -1; i < it.name.length && !it.k; i = it.name.indexOf(' ', i + 1), i < 0 && (i = it.name.length)) { const n = list(c).indexOf(tr(it.name.slice(i + 1))), p = i < 0 ? 0 : Object.keys(PREFIX).find(a => PREFIX[a] === tr(it.name.slice(0, i))); if (n >= 0 && p !== undefined) it.k = [p, c, n]; }
+  const base = it.k && list(it.k[1])?.[it.k[2]]; if (base) it.name = PREFIX[it.k[0]] ? `${PREFIX[it.k[0]]} ${base}` : base; return it;
 }
 export const MAIN = { weapon: tr('공격력'), helm: tr('방어력'), armor: tr('방어력'), boots: tr('방어력'), charm: tr('스킬 피해 %') };
 export const mainOf = it => Math.round(it.main * (1 + it.up * UPGRADE.perLevel));

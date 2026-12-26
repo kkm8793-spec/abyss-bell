@@ -26,7 +26,7 @@ const slots = s => new Set([...s.matchAll(/\{(\d+)[^}]*\}/g)].map(m => +m[1]));
 export function audit(l) {
   const { keys: K, bare } = keys(), { o, twice } = table(l), bad = [...bare.map(b => 'tr로 감싸지 않은 글 ' + b), ...twice.map(t => '두 번 다르게 번역 ' + t)];
   for (const [k, at] of K) { const v = o[k]; if (v === undefined) { bad.push(`빠짐 ${at[0]} ${k}`); continue; } if (H.test(v)) bad.push(`한글이 남음 ${at[0]} ${v}`); if (v === '' && k.trim()) bad.push(`비었음 ${at[0]} ${k}`); const a = slots(k); for (const i of slots(v)) if (!a.has(i)) bad.push(`없는 자리 {${i}} ${at[0]} ${v}`); if (/\{\d+[^#|}]/.test(v)) bad.push(`표시가 이상함 ${at[0]} ${v}`); }
-  return { bad, extra: Object.keys(o).filter(k => !K.has(k)), text: () => `// tools/lang.mjs가 lang/${l}/*.json에서 만든다. 손으로 고치지 말 것\nexport default {\n${[...K.keys()].filter(k => o[k] !== undefined).map(k => JSON.stringify(k) + ': ' + JSON.stringify(o[k])).join(',\n')}\n};\n` };
+  return { bad, extra: Object.keys(o).filter(k => !K.has(k)), text: () => `// tools/lang.mjs가 lang/${l}/*.json에서 만든다. 손으로 고치지 말 것. 모듈이 아니라 보통 스크립트다(모듈보다 먼저 돈다)\nglobalThis.ABYSS_TEXT = {\n${[...K.keys()].filter(k => o[k] !== undefined).map(k => JSON.stringify(k) + ': ' + JSON.stringify(o[k])).join(',\n')}\n};\n` };
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [, , cmd, l = 'en'] = process.argv;

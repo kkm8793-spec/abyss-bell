@@ -6,6 +6,7 @@
 //   decal의 size는 원이면 반지름, 선이면 w 폭·h 길이. set({x,z,y,yaw,size,w,h,arc,color,intensity,progress})
 //   prop: yaw 0이면 +z를 향한다. pitch가 양수면 코가 아래로. sword의 원점은 칼끝, bell(쇠우리 속 심장)·gravehand·icespike의 원점은 바닥.
 //   prop('chain')은 1m짜리 사슬 토막. p.span(ax,ay,az, bx,by,bz)를 부르면 a(던진 쪽)에서 b(갈고리)까지 이어진다(최대 9m).
+import { SOFT } from './portal.js';
 import * as T from 'three';
 import { loadTex } from './tex.js';
 import { G, clamp } from './core.js';
@@ -342,7 +343,7 @@ const HALO = { orb: [['glow', 1.5, .8], ['flare', 1.15, .9, 1.3]], firebolt: [['
 // ───────────────────────── 이름표 ─────────────────────────
 const SPR = { glow: 0, flare: 1, streak: 2, ring: 3, flame: 4, smoke: 8, shard: 12, rock: 13, drop: 14, feather: 15, bone: 30, wisp: 31, rune: 100 }, VARY = { flame: 4, smoke: 4, rune: 8 }, SOLID = { smoke: 1, shard: 1, rock: 1, drop: 1, feather: 1, bone: 1 };
 const DT = ['warn', 'warnCone', 'warnLine', 'warnRing', 'ring', 'rune', 'scorch', 'blood', 'crack', 'frost', 'fire', 'smoke', 'aimCircle', 'aimLine', 'aimCone', 'range', 'shadow', 'target', 'aura', 'web'], DID = Object.fromEntries(DT.map((t, i) => [t, i])), UNDER = new Set(['scorch', 'blood', 'crack', 'frost', 'fire', 'smoke', 'shadow', 'web']);
-const DCOL = { warn: '#ff2a18', warnCone: '#ff2a18', warnLine: '#ff2a18', warnRing: '#ff2a18', ring: '#ffd9a0', rune: '#8f9bff', scorch: '#ff6a1f', blood: '#a00c12', crack: '#ff5a1c', frost: '#8fdcff', fire: '#ff6a1f', smoke: '#5d6b74', aimCircle: '#a8e4ff', aimLine: '#a8e4ff', aimCone: '#a8e4ff', range: '#a8c8dd', shadow: '#000000', target: '#ffe3a8', aura: '#ffe08a', web: '#cfd6d2' };
+const DCOL = { warn: '#ff2a18', warnCone: '#ff2a18', warnLine: '#ff2a18', warnRing: '#ff2a18', ring: '#ffd9a0', rune: '#8f9bff', scorch: '#ff6a1f', blood: SOFT ? '#1c1714' : '#a00c12', crack: '#ff5a1c', frost: '#8fdcff', fire: '#ff6a1f', smoke: '#5d6b74', aimCircle: '#a8e4ff', aimLine: '#a8e4ff', aimCone: '#a8e4ff', range: '#a8c8dd', shadow: '#000000', target: '#ffe3a8', aura: '#ffe08a', web: '#cfd6d2' };
 const EMPTY = {}, OV = { x: 0, y: 0, z: 0 };
 
 export function createFx(gfx) {
@@ -511,8 +512,8 @@ export function createFx(gfx) {
       flash(x, y, z, .95 * s, c, 4.5, .1); em(10, 'streak', x, y, z, { dir, cone: .55, sp: [6, 13], up: [-.5, 4], life: [.18, .42], size: .11 * s, c: ['#fff0e2', c], i: 5, g: -14, d: 3, st: 4 }); em(4, 'glow', x, y, z, { sp: [.5, 2.5], up: [.2, 1.6], life: [.3, .55], size: .06 * s, c, i: 5, d: 2 });
     },
     blood(x, y, z, o) {
-      const { s, c = '#b8141a', dir } = o; em(15, 'drop', x, y, z, { dir, cone: .8, sp: [1.5, 6], up: [.6, 4.4], life: [.35, .7], size: .15 * s, size1: .06, c, i: 1.7, g: -15, d: .8, st: 1.3, floor: .02 }); em(3, 'smoke', x, y, z, { dir, cone: .7, sp: [.8, 2.4], up: [0, .8], life: [.22, .4], size: .34 * s, size1: 1.05 * s, c, i: 1.5, d: 3 });
-      if (t - bloodT > .07) { bloodT = t; const f = rr(.4, 1.2) * s; decal('blood', x + (dir ? dir[0] * f : rr(-.4, .4)), z + (dir ? dir[1] * f : rr(-.4, .4)), { size: rr(.7, 1.2) * s, color: c === '#b8141a' ? undefined : c, life: rr(7, 11), delay: .16 }); }
+      const { s, c = SOFT ? '#3a302b' : '#b8141a', dir } = o; em(15, SOFT ? 'smoke' : 'drop', x, y, z, { dir, cone: .8, sp: [1.5, 6], up: [.6, 4.4], life: [.35, .7], size: .15 * s, size1: .06, c, i: 1.7, g: -15, d: .8, st: 1.3, floor: .02 }); em(3, 'smoke', x, y, z, { dir, cone: .7, sp: [.8, 2.4], up: [0, .8], life: [.22, .4], size: .34 * s, size1: 1.05 * s, c, i: 1.5, d: 3 });
+      if (t - bloodT > .07) { bloodT = t; const f = rr(.4, 1.2) * s; decal('blood', x + (dir ? dir[0] * f : rr(-.4, .4)), z + (dir ? dir[1] * f : rr(-.4, .4)), { size: rr(.7, 1.2) * s, color: c === '#b8141a' || SOFT ? undefined : c, life: rr(7, 11), delay: .16 }); }
     },
     bone(x, y, z, o) { const { s, c = '#cfc3a2', dir } = o; em(5, 'bone', x, y, z, { dir, cone: 1.2, sp: [1.5, 4.5], up: [1.5, 5], life: [.7, 1.1], size: .30 * s, size1: .26 * s, c, i: 1.5, g: -14, spin: 13, floor: .05, d: .5 }); em(8, 'shard', x, y, z, { dir, cone: 1.3, sp: [2, 6], up: [.5, 5], life: [.4, .8], size: .11 * s, size1: .07 * s, c, i: 1.5, g: -15, spin: 16, floor: .03, d: .6 }); em(4, 'smoke', x, y, z, { sp: [.4, 1.3], up: [.1, .7], life: [.4, .7], size: .35 * s, size1: 1 * s, c: '#a59b85', i: .85, d: 2.5 }); },
     dust(x, y, z, o) { const { s, c = DUST } = o; em(8, 'smoke', x, Math.max(.12, y), z, { r: .15 * s, sp: [.8, 2.4], up: [.15, .8], life: [.5, .95], size: .38 * s, size1: 1.25 * s, c, i: 1, d: 3, spin: 1, even: 1 }); em(4, 'rock', x, .1, z, { sp: [.6, 2], up: [1, 2.6], life: [.35, .55], size: .06 * s, size1: .05 * s, c, i: .8, g: -12, spin: 8, floor: .02 }); },

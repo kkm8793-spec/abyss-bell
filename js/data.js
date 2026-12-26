@@ -46,7 +46,7 @@ export const CLASSES = {
       { id: 'chainEcho', name: tr('메아리 번개'), skill: 2, desc: tr('0.4초 뒤 같은 방향으로 한 번 더 나간다.') },
       { id: 'novaSpike', name: tr('얼음 가시'), skill: 3, desc: tr('서릿발 뒤 사방으로 얼음 가시 12개가 날아간다.') },
       { id: 'novaShatter', name: tr('산산조각'), skill: 3, desc: tr('얼어붙은 적이 죽으면 터지며 주변에 피해를 준다.') },
-      { id: 'novaShield', name: tr('빙결 갑옷'), skill: 3, desc: tr('서릿발을 쓰면 최대 체력 25%의 보호막을 얻는다.') },
+      { id: 'novaShield', name: tr('빙결 갑옷'), skill: 3, desc: tr('서릿발을 쓰면 8초 동안 최대 체력 25%의 보호막을 얻는다.') },
     ],
   },
   rogue: {
@@ -100,7 +100,7 @@ export const CLASSES = {
       { id: 'soul', name: tr('원혼 화살'), icon: 'soul', aim: 'dir', range: 10.5, cd: 0, cost: 0, mul: .74, desc: tr('적을 쫓는 원혼을 날린다. 맞히면 영혼을 얻고, 세 번째는 큰 원혼이 관통한다.') },
       { id: 'raise', name: tr('망자 소환'), icon: 'raise', aim: 'self', range: 6, cd: 7, cost: 28, mul: .55, desc: tr('해골 전사 2명을 일으킨다(최대 4명, 22초). 근처에 시체가 있으면 그 자리에서 더 강하게 일어난다.') },
       { id: 'spear', name: tr('뼈창'), icon: 'spear', aim: 'dir', range: 12, cd: 4, cost: 20, mul: 3, desc: tr('적을 꿰뚫는 거대한 뼈창. 끝에서 부서지며 파편이 튄다.') },
-      { id: 'corpse', name: tr('시체 폭발'), icon: 'corpse', aim: 'point', range: 10.5, radius: 3.4, cd: 2.2, cost: 16, mul: 2.4, desc: tr('조준한 곳의 시체를 최대 4구까지 터뜨린다. 시체가 없으면 해골 전사 하나를 터뜨린다. 보스는 맞을 때마다 시체로 쓸 뼛조각을 흘린다.') },
+      { id: 'corpse', name: tr('시체 폭발'), icon: 'corpse', aim: 'point', range: 10.5, radius: 3.4, cd: 2.2, cost: 16, mul: 2.4, desc: tr('조준한 곳의 시체를 최대 4구까지 터뜨린다. 시체가 없으면 해골 전사 하나를 터뜨린다. 보스는 체력이 깎이면서 시체로 쓸 뼛조각을 흘린다.') },
       { id: 'giant', name: tr('백골 거인'), icon: 'giant', aim: 'point', range: 8, radius: 4.2, cd: 45, cost: 0, mul: 3.4, ult: true, desc: tr('땅을 찢고 백골 거인을 부른다. 14초 동안 앞장서서 적을 내려찍는다.') },
     ],
     talents: [
@@ -204,7 +204,7 @@ export const FOES = {
   self: { name: tr('나'), title: tr('내 얼굴을 한 것'), hp: 2600, dmg: 18, speed: 4.6, r: .5, mass: 8, xp: 1400, boss: true, lord: true },
 };
 export const AFFIXES = {
-  fire: { name: tr('불길'), color: '#ff6a1f', desc: tr('지나간 자리에 불을 남긴다') }, frost: { name: tr('서리'), color: '#7fd4ff', desc: tr('맞으면 느려진다') }, storm: { name: tr('뇌전'), color: '#c9a0ff', desc: tr('번개를 튀긴다') },
+  fire: { name: tr('불길'), color: '#ff6a1f', desc: tr('지나간 자리에 불을 남긴다') }, frost: { name: tr('서리'), color: '#7fd4ff', desc: tr('서리를 터뜨려 느리게 한다') }, storm: { name: tr('뇌전'), color: '#c9a0ff', desc: tr('번개를 튀긴다') },
   swift: { name: tr('신속'), color: '#ffe27a', desc: tr('빠르다') }, ward: { name: tr('수호'), color: '#9dffb0', desc: tr('보호막을 두른다') }, vamp: { name: tr('흡혈'), color: '#ff4468', desc: tr('때리면 회복한다') },
 };
 /** 레벨에 따른 배수. 11까지(1장) · 24까지(2·3장) · 그 뒤(악몽·지옥·탑)로 갈수록 완만하다. 장비가 자라는 만큼에 맞췄다 */
@@ -259,19 +259,19 @@ export const SOULS = {
   embalm: { name: tr('검은 방부액'), from: tr('염습사 오스카'), icon: 'soul_embalm', color: '#8fd06a', aim: 'point', range: 10, radius: 3.4, cd: 12, mul: .5, taint: 0, desc: tr('조준한 곳에 항아리를 던져 5초 동안 독 웅덩이를 만든다. 안에 있는 적은 받는 피해가 20% 커진다.'), passive: tr('치명타 확률 +4%') },
   lamp: { name: tr('꺼지지 않는 등불'), from: tr('야경꾼 도로테'), icon: 'soul_lamp', color: '#ffc45a', aim: 'point', range: 7, radius: 1.2, cd: 16, mul: .9, taint: 0, desc: tr('조준한 곳에 등불을 세운다. 7초 동안 가까운 적에게 불덩이를 쏜다.'), passive: tr('스킬 피해 +6%') },
   bather: { name: tr('끓는 물결'), from: tr('때밀이 구스타프'), icon: 'soul_bather', color: '#7fd8e8', aim: 'dir', range: 10, radius: 2, cd: 10, mul: 2.6, taint: 0, desc: tr('조준한 쪽으로 끓는 물결이 밀려가 적을 밀어내고 화상을 입힌다.'), passive: tr('이동 속도 +4%') },
-  sleep: { name: tr('깊은 잠'), from: tr('잠의 군주 누메아'), icon: 'soul_sleep', color: '#9a8cff', aim: 'self', range: 7.5, radius: 7.5, cd: 20, mul: 1, taint: 0, desc: tr('주변의 적을 3초 동안 재운다. 잠든 적이 처음 맞는 공격은 피해가 250% 더 들어간다.'), passive: tr('재사용 대기시간 -4%') },
+  sleep: { name: tr('깊은 잠'), from: tr('잠의 군주 누메아'), icon: 'soul_sleep', color: '#9a8cff', aim: 'self', range: 7.5, radius: 7.5, cd: 20, mul: 1, taint: 0, desc: tr('주변의 적을 3초 동안 재운다. 잠든 적이 처음 맞는 공격은 피해가 250%(보스는 100%) 더 들어간다.'), passive: tr('재사용 대기시간 -4%') },
   warden: { name: tr('되돌린 문'), from: tr('문지기'), icon: 'soul_warden', color: '#e6dcc0', aim: 'self', range: 4, radius: 4, cd: 18, mul: 3, taint: 0, desc: tr('3초 전에 있던 자리로 돌아간다. 그때 체력이 더 많았다면 되찾는다. 떠난 자리와 돌아온 자리가 함께 터진다.'), passive: tr('최대 체력 +6%') },
   echo: { name: tr('거인의 걸음'), from: tr('기억 속의 모르반'), icon: 'soul_echo', color: '#ff9a5a', aim: 'dir', range: 11, radius: 2.4, cd: 13, mul: 1.9, taint: 0, desc: tr('거인의 망치가 조준한 쪽으로 세 번 내려찍으며 나아간다. 맞은 적은 잠깐 기절한다.'), passive: tr('피해 +6%') },
 };
 /** 같은 힘도 직업마다 다르게 변한다. 효과는 pact-twist.js */
 export const TWISTS = {
   digger: { knight: tr('붙잡은 적 하나마다 분노가 10 찬다.'), mage: tr('붙잡힌 적이 얼어붙는다.'), rogue: tr('붙잡힌 적마다 표식이 2개씩 새겨진다.'), gunner: tr('손아귀 한가운데에 폭렬 덫이 함께 깔린다.'), witch: tr('손이 들어간 자리에 시체 2구가 남는다.'), lancer: tr('적을 붙잡으면 월광 찌르기가 바로 준비된다.') },
-  ringer: { knight: tr('적을 맞힌 박동마다 분노가 15 찬다.'), mage: tr('박동이 불, 얼음, 번개로 바뀌고 공명이 쌓인다.'), rogue: tr('박동마다 표식을 새기고, 마지막 박동이 모두 터뜨린다.'), gunner: tr('박동마다 사방으로 탄환 8발이 튀어 나간다.'), witch: tr('박동마다 시체가 하나씩 솟는다.'), lancer: tr('박동이 30% 멀리 닿고, 바깥쪽 적은 50% 더 아프다.') },
-  prior: { knight: tr('사슬이 7초 동안 돌고, 때릴 때마다 분노가 3 찬다.'), mage: tr('사슬에 맞은 적에게서 번개가 한 번 더 튄다.'), rogue: tr('사슬에 맞은 적마다 표식이 새겨진다.'), gunner: tr('사슬이 더 넓게 돌며 적을 멀리 밀어낸다.'), witch: tr('사슬이 때릴 때마다 영혼이 4 찬다.'), lancer: tr('사슬이 도는 동안 처음 맞는 공격을 받아친다.') },
+  ringer: { knight: tr('적을 맞힌 박동마다 분노가 15 찬다.'), mage: tr('박동이 불, 얼음, 번개로 바뀌고 공명이 쌓인다.'), rogue: tr('처음 두 박동이 표식을 새기고, 마지막 박동이 모두 터뜨린다.'), gunner: tr('박동마다 사방으로 탄환 8발이 튀어 나간다.'), witch: tr('박동마다 시체가 하나씩 솟는다.'), lancer: tr('박동이 30% 멀리 닿고, 바깥쪽 적은 50% 더 아프다.') },
+  prior: { knight: tr('사슬이 7초 동안 돌고, 때릴 때마다 분노가 3 찬다.'), mage: tr('사슬에 맞은 적에게서 다른 적 둘까지 번개가 튄다.'), rogue: tr('사슬에 맞은 적마다 표식이 새겨진다.'), gunner: tr('사슬이 더 넓게 돌며 적을 멀리 밀어낸다.'), witch: tr('사슬이 때릴 때마다 영혼이 4 찬다.'), lancer: tr('사슬이 도는 동안 처음 맞는 공격을 받아친다.') },
   embalm: { knight: tr('웅덩이에 서 있으면 1초마다 체력이 4% 찬다.'), mage: tr('웅덩이에 불이 붙어 적이 함께 타오른다.'), rogue: tr('웅덩이 안에서는 은신한다.'), gunner: tr('웅덩이가 마를 때 크게 폭발한다.'), witch: tr('웅덩이에서 시체가 하나씩 떠오른다.'), lancer: tr('웅덩이가 30% 넓어지고 안의 적이 느려진다.') },
   lamp: { knight: tr('등불 곁에서는 받는 피해가 25% 줄어든다.'), mage: tr('등불이 불, 얼음, 번개를 번갈아 쏜다.'), rogue: tr('등불이 표식을 새기고, 표식이 많은 적일수록 아프게 쏜다.'), gunner: tr('등불이 두 적을 한꺼번에 쏜다.'), witch: tr('등불 곁에서 해골 전사 하나가 함께 일어선다.'), lancer: tr('등불을 세우면 초승달 낙하가 바로 준비된다.') },
-  bather: { knight: tr('물결을 타고 함께 돌진한다. 그동안 무적이다.'), mage: tr('물결이 얼음으로 바뀌어 적을 얼린다.'), rogue: tr('물결이 끝까지 갔다가 되돌아온다.'), gunner: tr('물결이 세 갈래로 퍼진다.'), witch: tr('물결이 멎은 자리에 시체 3구가 떠밀려 온다.'), lancer: tr('물결이 멀리 갈수록 아프다. 끝에서는 두 배가 된다.') },
-  sleep: { knight: tr('재운 적 하나마다 체력이 3% 찬다.'), mage: tr('재우는 순간 공명이 끝까지 쌓인다.'), rogue: tr('재우는 순간 3초 동안 은신한다.'), gunner: tr('적이 5초 동안 잔다.'), witch: tr('재운 자리에서 해골 전사 2명이 일어선다.'), lancer: tr('적을 재우면 스킬 3개가 모두 준비된다.') },
+  bather: { knight: tr('물결을 타고 함께 돌진한다. 그동안 무적이다.'), mage: tr('물결이 얼음으로 바뀌어 적을 얼린다.'), rogue: tr('물결이 끝까지 갔다가 되돌아온다. 돌아올 때 피해는 70%다.'), gunner: tr('물결이 세 갈래로 퍼진다. 한 갈래의 피해는 62%다.'), witch: tr('물결이 멎은 자리에 시체 3구가 떠밀려 온다.'), lancer: tr('물결이 멀리 갈수록 아프다. 끝에서는 두 배가 된다.') },
+  sleep: { knight: tr('재운 적 하나마다 체력이 3% 찬다. 최대 30%까지.'), mage: tr('재우는 순간 공명이 끝까지 쌓인다.'), rogue: tr('재우는 순간 3초 동안 은신한다.'), gunner: tr('적이 5초 동안 잔다.'), witch: tr('재운 자리에서 해골 전사 2명이 일어선다.'), lancer: tr('적을 재우면 스킬 3개가 모두 준비된다.') },
   warden: { knight: tr('돌아오면 분노가 가득 찬다.'), mage: tr('떠난 자리와 돌아온 자리의 적이 얼어붙는다.'), rogue: tr('떠난 자리에 적을 끌어모으는 분신이 남는다.'), gunner: tr('떠난 자리에 폭렬 덫이 남는다.'), witch: tr('떠난 자리에 시체 3구가 남는다.'), lancer: tr('돌아온 뒤 1초 안에 맞으면 받아친다.') },
   echo: { knight: tr('망치가 네 번 내려찍는다.'), mage: tr('망치마다 불, 얼음, 번개가 번갈아 터진다.'), rogue: tr('망치 자리마다 그림자가 한 번 더 벤다.'), gunner: tr('망치 셋이 멀리 부채꼴로 한꺼번에 떨어진다.'), witch: tr('망치 자리마다 시체가 하나씩 나온다.'), lancer: tr('마지막 망치와 함께 그 자리로 뛰어내린다.') },
 };

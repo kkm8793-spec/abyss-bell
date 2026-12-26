@@ -84,7 +84,7 @@ export function createAudio() {
     } catch (e) { console.info('소리 장치를 열지 못함:', e?.message || e); }
   }
   /** 광고가 나오는 동안 모든 소리를 멈춘다 */
-  let held = false; function hold(v) { if (held === !!v) return; held = !!v; if (!ctx || !unlocked) return; try { if (held) ctx.suspend(); else if (!document.hidden) ctx.resume()?.then(wake, () => {}); } catch { /* 무시 */ } }
+  /** 광고나 포털 음소거 때 소리를 모두 멈춘다. 까닭이 하나라도 남아 있으면 멈춘 채다 */ const why = new Set(); let held = false; function hold(v, by = 'ad') { v ? why.add(by) : why.delete(by); if (held === !!why.size) return; held = !!why.size; if (!ctx || !unlocked) return; try { if (held) ctx.suspend(); else if (!document.hidden) ctx.resume()?.then(wake, () => {}); } catch { /* 무시 */ } }
   function wake() { if (!live()) return; for (const l of loops) l.begin(); if (want) applyMusic(want, wantFade); }
   if (globalThis.document) {
     document.addEventListener('visibilitychange', () => { if (!ctx || !unlocked) return; try { document.hidden || held ? ctx.suspend() : ctx.resume()?.catch?.(() => {}); } catch { /* 무시 */ } });
