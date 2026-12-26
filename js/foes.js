@@ -1,7 +1,7 @@
 // 적: 생성, 매 프레임 갱신(깨어남·길찾기·공격 차례·밀려남·경직), 정예, 죽음. 행동 대본은 foes-ai.js, 보스는 foes-boss.js
 import { tr, wa } from './lang.js';
 import { G, chance, clamp, damp, rand } from './core.js';
-import { AFFIXES, FOES, SCALE } from './data.js';
+import { AFFIXES, FOES, SCALE, riseOf } from './data.js';
 import { hurtFoe, tickStatus } from './combat.js';
 import { createRig } from './model.js';
 import { K, addHaz, clearHaz, dropRings, go, run, snd, stepAct, stopAct, strike, tele, turn, updateHaz } from './foes-kit.js';
@@ -14,18 +14,19 @@ export const HPK = { zombie: 2.6, skel: 2.5, archer: 2.3, hound: 2.2, cultist: 2
 const TALL = { zombie: 1.75, skel: 1.8, archer: 1.78, hound: 1.05, cultist: 1.9, bloater: 1.8, wraith: 2, brute: 2.7, digger: 3, ringer: 4, prior: 2.7, embalm: 2.8, sleeper: 1.8, lampman: 1.9, lamp: 2.8, bather: 3, sleep: 3.6, warden: 3, echo: 3.8, self: 1.9 };
 const GORE = { zombie: 'blood', hound: 'blood', bloater: 'blood', brute: 'blood', cultist: 'blood', digger: 'blood', skel: 'bone', archer: 'bone', wraith: 'souls', ringer: 'spark', prior: 'blood', embalm: 'blood', sleeper: 'blood', lampman: 'blood', lamp: 'blood', bather: 'blood', sleep: 'souls', warden: 'spark', echo: 'souls', self: 'blood' };
 const ELEMC = { fire: '#ff7a22', ice: '#8fdcff', light: '#b9a2ff', shadow: '#3df0c4', blood: '#ff2f3d', holy: '#ffe08a' };
-const corpses = [], pose = { x: 0, z: 0, y: 0, yaw: 0, vx: 0, vz: 0, look: null }, lookAt = { x: 0, y: 1.4, z: 0 }; let sortT = 0;
+const corpses = [], pose = { x: 0, z: 0, y: 0, yaw: 0, vx: 0, vz: 0, look: null }, lookAt = { x: 0, y: 1.4, z: 0 }; let sortT = 0, awakeN = 0;
 export const eliteName = (type, elite) => { const n = elite.map(a => AFFIXES[a].name); return tr`${n.length > 1 ? n.slice(0, -1).map(wa).join(' ') + ' ' + n[n.length - 1] : n[0]}의 ${FOES[type].name}`; };
 
 /** 반환: foe(CONTRACT 참고). 추가 인자 summoned: 보스가 부른 부하(경험치·전리품 적게) */
 export function spawnFoe(type, x, z, { level = 1, elite = [], pack = null, asleep = true, rise = false, summoned = false } = {}) {
-  const B = FOES[type], boss = !!B.boss, el = !boss && elite.length > 0, size = el ? 1.25 : 1, hp = Math.round(B.hp * HPK[type] * SCALE.hp(level) * (el ? 3.2 : 1)), rig = createRig(type === 'self' ? G.hero.cls : type, { scale: size, seed: Math.random() * 1e9 | 0, elite: el });
+  const B = FOES[type], boss = !!B.boss, el = !boss && elite.length > 0, size = el ? 1.25 : 1, U = riseOf(G.area, G.diff), hp = Math.round(B.hp * HPK[type] * SCALE.hp(level) * (el ? 3.2 : 1) * (boss ? 1 + (U.bhp - 1) * (G.hero?.cls === 'lancer' ? .5 : 1) : U.hp) /* 월식창은 혼자 있는 적에게 약해 보스전이 늘어진다 */), rig = createRig(type === 'self' ? G.hero.cls : type, { scale: size, seed: Math.random() * 1e9 | 0, elite: el });
   const f = {
     type, name: el ? eliteName(type, elite) : B.name, title: B.title || (el ? elite.map(a => AFFIXES[a].desc).join(', ') : ''), x, z, y: 0, yaw: rand(-Math.PI, Math.PI), r: B.r * (el ? 1.12 : 1), h: TALL[type] * size, mass: B.mass * (el ? 2.4 : 1), hp, maxHp: hp, level, dmg: B.dmg * SCALE.dmg(level) * (el ? 1.25 : 1), speed: B.speed * rand(.94, 1.06),
     elite, aff: {}, boss, phase: 1, vx: 0, vz: 0, mvx: 0, mvz: 0, wx: 0, wz: 0, rvx: 0, rvz: 0, st: {}, dead: false, awake: false, hidden: false, invuln: false, shield: 0, shieldMax: 0, slowK: 1, disabled: false, pack, rig, summoned, xpBase: B.xp,
     act: null, actT: 0, wait: 0, teles: [], token: null, engaged: false, hover: rand(3.4, 5), side: chance(.5) ? 1 : -1, cd: rand(.3, 1.3), cdK: 1, tk: 1, tx: x, tz: z, d: 99, los: false, losT: rand(.3), lost: false, lostT: 0, flinch: 0, jug: 0, tough: 0, poise: 0, vuln: 1, daze: 0, guardT: 0, ghostT: 0, look: '', age: rand(9), affT: rand(2, 4), hurtAt: -9, gore: 0, home: { x, z }, stuckT: 0, flowT: 0, rising: 0, wakeT: 0,
   };
-  for (const a of elite) f.aff[a] = true; if (f.aff.swift) { f.speed *= 1.4; f.cdK = .6; f.tk = .85; } if (f.aff.ward) f.shield = f.shieldMax = Math.round(hp * .28);
+  f.dmg *= boss ? U.bdmg : 1 + (U.dmg - 1) * (B.dmg > 20 ? .4 : B.dmg > 14 ? .85 : 1); f.cdK = U.cd; f.tk = U.tk; f.grit = U.grit; f.see = U.see;   // 원래 한 방이 큰 적(도살꾼·부푼 시체, 사제·망령)은 덜 올린다: 한 대에 절반 넘게 깎지 않게
+  for (const a of elite) f.aff[a] = true; if (f.aff.swift) { f.speed *= 1.4; f.cdK *= .6; f.tk = .85 * Math.sqrt(U.tk); } if (f.aff.ward) f.shield = f.shieldMax = Math.round(hp * .28);
   f.onHurt = (n, o, crit) => onHurt(f, n, o || {}, crit); f.kill = (o, crit) => kill(f, o || {}, crit); f.wake = () => wake(f); f.guard = o => guard(f, o); f.dazeNow = t => daze(f, t);
   if (type === 'bloater') f.popNow = () => { if (f.teles[0]) strike(f.teles[0], 1, { knock: 8 }); f.summoned = f.suicide = true; f.dead = true; G.emit('kill', f); kill(f, {}, false); };
   if (el) rig.aura(AFFIXES[elite[0]].color); if (rig.height > .3) f.h = rig.height;
@@ -35,7 +36,7 @@ export function spawnFoe(type, x, z, { level = 1, elite = [], pack = null, aslee
 K.spawn = spawnFoe;
 
 function wake(f) {
-  if (f.awake || f.dead) return; f.awake = true; f.wakeT = 0; f.cd = rand(.2, 1); if (f.boss) { BOSS[f.type].wake(f); return; }
+  if (f.awake || f.dead) return; f.awake = true; f.wakeT = 0; f.cd = rand(.2, 1) * K.pace; if (f.boss) { BOSS[f.type].wake(f); return; }
   if (f.buried) { f.buried = f.vanish = f.hidden = false; f.rising = rand(1, 1.3); f.rig.play('rise', { dur: f.rising }); G.fx.burst('boneRise', f.x, 0, f.z, { scale: .8 }); snd('skelRise', f, .6, rand(.9, 1.1)); return; }
   if (f.type === 'hound') snd('howl', f, .5, rand(.9, 1.15)); else if (f.type === 'brute') { snd('bruteRoar', f, .9); f.rig.play('roar', { dur: 1.1 }); f.flinch = .8; } else if (f.type === 'zombie' || f.type === 'bloater') snd('growl', f, .4, rand(.7, .9)); else if (f.type === 'wraith') snd('wail', f, .4);
 }
@@ -57,7 +58,7 @@ function onHurt(f, n, o, crit) {
   if (f.type === 'skel' && !f.act && !heavy && f.flinch <= 0 && G.time > (f.guardCd || 0) && chance(.35)) { guardUp(f); return; } if (f.guardT > 0) return;
   const lv = Math.min(2, AI[f.type].poise + (f.elite.length ? 1 : 0)); let dur = clamp((o.stagger ?? .14) + .1, .16, .75);
   if (lv === 2) { f.poise += n; if (f.poise < f.maxHp * (f.elite.length ? .16 : .24) || f.ghost) return; f.poise = 0; dur = .7; } else if (f.tough > 0 || (lv === 1 && !heavy) || (f.armor && !heavy)) return;
-  flinch(f, dur); f.jug += dur; if (f.jug > .9) { f.jug = 0; f.tough = 2; f.cd = Math.min(f.cd, .3); }   // 몰아치면 잠시 버티며 반격한다
+  flinch(f, dur); f.jug += dur; if (f.jug > .9 * f.grit) { f.jug = 0; f.tough = 4 - 2 * f.grit; f.cd = Math.min(f.cd, .3); }   // 몰아치면 잠시 버티며 반격한다
 }
 function flinch(f, dur) { stopAct(f); if (f.flinch < dur) { f.flinch = dur; f.rig.play('hurt', { dur: Math.max(.28, dur + .08) }); } f.cd = Math.max(f.cd, .25); }
 function daze(f, t) { if (f.dead || f.boss) return; stopAct(f); f.flinch = Math.max(f.flinch, t); f.vuln = 1.25; f.dazed = true; f.rig.play('stun', { dur: 1, loop: true }); f.cd = Math.max(f.cd, .3); }
@@ -102,7 +103,7 @@ function stars(f, dt) { if (!chance(dt * 13)) return; const a = G.time * 7 + ran
 const Q = { x: 0, y: 0, z: 0, vx: 0, vy: 1, vz: 0, life: .5, size: .3, size1: 0, color: '#fff', intensity: 2, sprite: 'glow', add: 1 };
 function sleep(f, dt, d) {
   if (f.wakeT > 0) { if ((f.wakeT -= dt) <= 0) wake(f); return; } if (f.boss || (f.losT -= dt) > 0) return; f.losT = .2; const h = G.hero; if (h.dead || h.stealth > 0) return;
-  if (d < 3.2 || d < (f.buried ? 5.5 : 9.5) && G.level.los(f.x, f.z, h.x, h.z)) wakePack(f);
+  if (d < 3.2 || d < (f.buried ? 5.5 : f.see) && awakeN < K.crowd && G.level.los(f.x, f.z, h.x, h.z)) wakePack(f);
 }
 function search(f, dt) { // 영웅을 놓쳤다: 마지막 본 곳까지 가서 두리번거린다
   f.lostT += dt; const d = Math.hypot(f.tx - f.x, f.tz - f.z); f.wx = f.wz = 0; if (d > 1.4 && f.lostT < 3.5 && !G.hero.dead) { go(f, f.tx, f.tz, f.speed * .45); turn(f, Math.atan2(f.wx, f.wz) + Math.sin(f.age * 3) * .6, 3, dt); } else turn(f, f.lookY + Math.sin(f.age * 1.5) * 1.3, 2.2, dt);
@@ -141,7 +142,7 @@ function unstick(f, dt) { const w = Math.hypot(f.wx, f.wz); if (w < .6 || f.act)
 const byD = (a, b) => a.d - b.d, near = [];
 export function updateFoes(dt) {
   if (!(dt > 0) || !G.hero || !G.level) return; const F = G.foes;
-  if ((sortT -= dt) <= 0) { sortT = .3; near.length = 0; for (const f of F) if (f.awake && !f.dead && !f.boss && AI[f.type].pool !== 'ranged') near.push(f); near.sort(byD); K.maxMelee = 3 + (G.diff > 0 ? 1 : 0); for (let i = 0; i < near.length; i++) near[i].engaged = i <= K.maxMelee; }
+  if ((sortT -= dt) <= 0) { sortT = .3; near.length = awakeN = 0; for (const f of F) if (f.awake && !f.dead && !f.boss) { awakeN++; if (AI[f.type].pool !== 'ranged') near.push(f); } near.sort(byD); const U = riseOf(G.area, G.diff); K.maxMelee = U.gang + (G.diff > 0 ? 1 : 0); K.maxRanged = U.shots; K.pace = U.cd; K.crowd = U.crowd; for (let i = 0; i < near.length; i++) near[i].engaged = i <= K.maxMelee; }
   for (let i = 0; i < F.length; i++) if (!F[i].dead) update(F[i], dt);
   updateHaz(dt); let n = 0; for (let i = 0; i < F.length; i++) if (!F[i].gone) F[n++] = F[i]; F.length = n;
   for (let i = 0; i < corpses.length; i++) if (corpses.length > 14 && i < corpses.length - 14 && !corpses[i].boss) corpses[i].corpseLife = Math.min(corpses[i].corpseLife, corpses[i].deadT);

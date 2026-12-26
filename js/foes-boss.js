@@ -44,7 +44,7 @@ function choose(f, B) {
   for (const m in B.moves) { const M = B.moves[m]; if (M.phase > f.phase || m === f.last || G.time < (f.cds[m] || 0) || (G.time < f.busy && !M.busy) || (M.ok && !M.ok(f))) continue; const w = M.w(f.d, f.phase); if (w > 0) { sum += w; L.push(m, w); } }
   let r = rand(sum); for (let i = 0; i < L.length; i += 2) if ((r -= L[i + 1]) <= 0) return L[i]; return L.length ? L[0] : (f.last = '');
 }
-export const gap = (f, a) => { const [x, y] = a[f.phase - 1]; f.cd = rand(x, y); };
+export const gap = (f, a) => { const [x, y] = a[f.phase - 1]; f.cd = rand(x, y) * f.cdK; };
 
 // ══ 묘지기 그롬 ══
 const DG = [[1, 1.5], [.65, 1.05]];

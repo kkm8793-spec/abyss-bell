@@ -9,7 +9,7 @@ export const RED = '#ff2a1a';
 export const HR = .2;                       // 바닥 예고 판정에서 영웅 반지름(실제 .4보다 후하게)
 export const K = {
   spawn: null,                              // foes.js가 넣어 준다(순환 import 방지)
-  haz: [], teles: [], maxMelee: 3, maxRanged: 2,
+  haz: [], teles: [], maxMelee: 3, maxRanged: 2, pace: 1, crowd: 99,
   tok: { melee: new Set(), ranged: new Set() }, next: { melee: 0, ranged: 0 }, calm: false,
 };
 const _o = { x: 0, z: 0 };
@@ -184,7 +184,7 @@ export function wave(f, x, z, { r0 = 1.4, r1 = 14, speed = 5.5, band = .34, k = 
 // ── 공격 차례 ──
 export function takeToken(f, pool = 'melee') {
   const s = K.tok[pool]; if (s.has(f)) return true; if (s.size >= (pool === 'melee' ? K.maxMelee : K.maxRanged) || G.time < K.next[pool]) return false;
-  s.add(f); f.token = pool; K.next[pool] = G.time + rand(.3, .55); return true;
+  s.add(f); f.token = pool; K.next[pool] = G.time + rand(.3, .55) * K.pace; return true;
 }
 export function freeToken(f) { if (f.token) { K.tok[f.token].delete(f); f.token = null; } }
 

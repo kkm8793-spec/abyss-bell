@@ -233,10 +233,10 @@ function spawnPacks() {
     if (p.kind === 'mid') { if (A.mid) { zone.foe = mods.foes.spawnFoe(A.mid, p.x, p.z, { level: lv, pack: p.id, asleep: true }); zone.foe.arena = p; } continue; }
     if (p.kind === 'boss') { zone.foe = mods.foes.spawnFoe(A.boss, p.x, p.z, { level: lv, pack: p.id, asleep: true }); zone.foe.arena = p; continue; }
     const affs = Object.keys(AFFIXES).sort(() => Math.random() - .5);
-    if (p.kind === 'ambush') { const n = 4 + Math.floor(rand(3)); G.shake(.4); G.audio.play('skelRise', p); for (let i = 0; i < n; i++) G.after(i * .13, () => put(pick(['skel', 'zombie', 'skel']), { rise: true, asleep: false }, 5)); continue; }
+    if (p.kind === 'ambush') { const n = 4 + Math.floor(rand(3)); G.shake(.4); G.audio.play('skelRise', p); for (let i = 0; i < n; i++) G.after(i * .13, () => put(pick(A.ch > 1 ? A.foes : ['skel', 'zombie', 'skel']), { rise: true, asleep: false }, 5)); continue; }
     if (p.kind === 'seal') { const t = G.level.things.filter(t => t.type === 'seal').sort((a, b) => dist(a, p) - dist(b, p))[0]; if (t) t.packId = p.id; }
-    if (p.kind === 'brute') { put('brute'); for (let i = 0; i < 2; i++) put(pick(A.foes)); continue; }
-    if (p.kind === 'elite' || p.kind === 'seal') { const nAff = 1 + (P.diff > 0 || zone.lv > 6 ? 1 : 0) + (P.diff > 1 ? 1 : 0), pool = A.foes.filter(f => f !== 'bloater'); put(pick(pool), { elite: affs.slice(0, nAff) }); for (let i = 0; i < 3 + (P.diff ? 1 : 0); i++) put(pick(A.foes)); continue; }
+    if (p.kind === 'brute') { put('brute'); for (let i = 0; i < (A.ch > 1 ? 3 : 2); i++) put(pick(A.foes)); continue; }
+    if (p.kind === 'elite' || p.kind === 'seal') { const nAff = 1 + (P.diff > 0 || zone.lv > 6 ? 1 : 0) + (P.diff > 1 ? 1 : 0), pool = A.foes.filter(f => f !== 'bloater'); put(pick(pool), { elite: affs.slice(0, nAff) }); for (let i = 0; i < 3 + (A.ch > 2 ? 1 : 0) + (P.diff ? 1 : 0); i++) put(pick(A.foes)); continue; }
     const n = clamp(3 + Math.floor(rand(3)) + (zone.lv > 3 ? 1 : 0) + (A.ch > 1 ? 1 : 0) + (A.ch > 2 ? 1 : 0) + (P.diff ? 1 : 0), 3, 8), lead = pick(A.foes); for (let i = 0; i < n; i++) put(i < 2 ? lead : pick(A.foes));
   }
 }
