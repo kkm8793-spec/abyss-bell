@@ -2,6 +2,7 @@
 import { G, clamp } from './core.js';
 import { CLASSES } from './data.js';
 import { skillOf } from './pact.js';
+import { createCursor } from './cursor.js';
 import { getControls, layout, setDevice } from './ui-controls.js';
 import { settings } from './ui-settings.js';
 
@@ -26,7 +27,9 @@ export function createInput(canvas) {
     vibrate(ms) { if (!settings.vibration) return; try { navigator.vibrate?.(ms); } catch { /* 막힌 환경 */ } },
     /** 모든 손가락·키를 놓은 것으로 친다. 조준 중이던 스킬은 쓰지 않고, 누르고 있던 스킬은 멈춘다 */
     reset, toWorld,
-  };
+    /** 마우스로 겨누는 중이면 그 방향, 아니면 null. 발밑 방향 표시가 쓴다 */
+    get pointYaw() { return cursor.on ? mouseAim(99).yaw : null; },
+  }, cursor = createCursor(host, mouse, live);
 
   // ── 조이스틱 ──
   const place = (e, x, y) => { e.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; };

@@ -29,7 +29,7 @@ export function createHero(cls, save = {}) {
     /** 카메라가 볼 곳. null이면 영웅 자리 */ focus: null, act: null, ents: [], rig: null, target: null, stickOn: false, stickYaw: 0, fightT: 0,
   };
   h.equip = mendEquip(save.equip, h.souls); const costOf = i => i > 4 ? 0 : K.costOf(h, i);
-  let buf = null, dodgeBuf = 0, atkBuf = 0, atkI = 0, atkT = 0, trails = [], zoomT = 0, alpha = 1, stepT = 0, skullT = 3, potT = 0, potN = 0, denyT = 0, lowT = 0, low = null, mark = null, markF = null, aim = null, chaseT = 0, lastInsight = 0, auraOn = null, prevX = 0, prevZ = 0, broken = false, seenAt = 0;
+  let buf = null, dodgeBuf = 0, atkBuf = 0, atkI = 0, atkT = 0, trails = [], zoomT = 0, alpha = 1, stepT = 0, skullT = 3, potT = 0, potN = 0, denyT = 0, lowT = 0, low = null, mark = null, markF = null, aim = null, chaseT = 0, lastInsight = 0, auraOn = null, prevX = 0, prevZ = 0, broken = false, seenAt = 0, way = null;
   const offs = [];
 
   // ── 도구(직업 파일이 쓴다) ──
@@ -164,6 +164,11 @@ export function createHero(cls, save = {}) {
     else if (T.kind === 'foe') { const f = A.cancel ? null : stepTarget(h, { yaw, k }), d = S.range * clamp(k, .25, 1), p = landing(h, h.x + Math.sin(yaw) * d, h.z + Math.cos(yaw) * d, P2), px = p.x, pz = p.z; set(aim.m, f ? f.x : px, f ? f.z : pz, G.time * 2, f ? f.r + .7 : .01); set(aim.m2, px, pz, 0); }
     else set(aim.m, h.x, h.z, 0);
   }
+  /** 마우스로 할 때: 발밑에서 포인터 쪽으로 펼친 작은 부채꼴. 포인터를 보지 않아도 어디를 칠지 안다 */
+  function wayFx() {
+    const y = h.dead ? null : G.input?.pointYaw ?? null; if (y === null) { way?.kill(); way = null; return; }
+    if (!way || way.dead) way = G.fx.decal('aimCone', h.x, h.z, { size: 1.7, arc: .3, yaw: y, color: '#ffe6b0', intensity: .4 }); way.set({ x: h.x, z: h.z, yaw: y });
+  }
   /** 지금 노리는 적의 발밑 고리 */
   function targetFx() {
     const f = h.target && live(h.target) && !h.dead && (h.fightT > 0 || atkBuf > 0) ? h.target : null; if (f !== markF) { mark?.kill(); mark = f ? G.fx.decal('target', f.x, f.z, { size: f.r + .45, color: K.aimColor || K.color, intensity: .8 }) : null; markF = f; }
@@ -215,7 +220,7 @@ export function createHero(cls, save = {}) {
       if (!h.dead) move(dt); skulls(dt); K.tick(h, dt);
     }
     ents(dt); if (!Number.isFinite(h.x) || !Number.isFinite(h.z)) { h.x = Number.isFinite(prevX) ? prevX : 0; h.z = Number.isFinite(prevZ) ? prevZ : 0; h.vx = h.vz = 0; }
-    aimFx(); targetFx(); looks(dt); h.rig.update(dt, h);
+    aimFx(); wayFx(); targetFx(); looks(dt); h.rig.update(dt, h);
   };
 
   // ── 맞음·죽음 ──
@@ -240,7 +245,7 @@ export function createHero(cls, save = {}) {
   };
   /** 진행 중인 모든 것을 지운다 */
   function reset() {
-    h.finish(true); h.stopTrail(); const E = h.ents; h.ents = []; for (const e of E) { try { e.end?.(); } catch { /* 이미 지워진 이펙트 */ } } if (aim) { for (const d of aim.d) d.kill(); aim = null; } mark?.kill(); mark = markF = null; low?.stop(); low = null;
+    h.finish(true); h.stopTrail(); const E = h.ents; h.ents = []; for (const e of E) { try { e.end?.(); } catch { /* 이미 지워진 이펙트 */ } } if (aim) { for (const d of aim.d) d.kill(); aim = null; } mark?.kill(); mark = markF = null; way?.kill(); way = null; low?.stop(); low = null;
     buf = null; dodgeBuf = atkBuf = atkT = chaseT = potT = zoomT = denyT = 0; atkI = 0; h.held.fill(false); h.target = h.chase = h.look = h.focus = null; h.y = h.vx = h.vz = h.kx = h.kz = 0; h.stealth = h.slowT = h.lock = h.dr = h.fightT = 0; h.dodgeAge = 99; h.perfectUsed = true; h.camZoom = 1; h.shieldT = 0; h.combo = h.comboT = h.comboT5 = h.comboSlot = h.ward = 0; h.past.length = 0; h.buff.iron = 0; skullT = 3; K.reset?.(h); h.rig?.stop(); if (h.rig && alpha !== 1) h.rig.alpha(1); alpha = 1; G.lure = null;
   }
   h.place = (x, z, yaw = 0) => { reset(); h.x = prevX = x; h.z = prevZ = z; h.yaw = yaw; h.inv = .8; h.rig.update(0, h); };
