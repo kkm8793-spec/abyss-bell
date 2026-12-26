@@ -1,5 +1,5 @@
 // 메뉴 화면: 가방, 대장간, 지도, 지도석, 설정
-import { LANGS, lang, tr } from './lang.js';
+import { iga, lang, LANGS, tr } from './lang.js';
 import { whoami } from './rank.js';
 import { CELL, G, clamp } from './core.js';
 import { AFFIX, AREAS, CHAPTERS, CLASSES, COMMON_TALENTS, DIFFS, FOES, RARITY, SLOTS, UPGRADE } from './data.js';
@@ -68,7 +68,7 @@ export function createMenus(sheets, leaf) {
       if (sel) {
         const max = sel.up >= UPGRADE.max, cost = UPGRADE.cost(sel.ilvl, sel.up), lack = cost - (h.gold || 0), [mn, a] = mainText(sel), b = mainText({ ...sel, up: sel.up + 1 })[1];
         right.append(el('div.forge' + (spark ? '.spark' : ''), null, el('span.f-ic', { svg: svg('smith') }), el('div.f-it', null, el('h3', { text: sel.name, style: { color: RARITY[sel.rar].color } }), el('div.f-pips', { 'aria-label': tr`강화 ${sel.up} / ${UPGRADE.max}` }, Array.from({ length: UPGRADE.max }, (_, i) => el('i' + (i < sel.up ? '.on' : ''))))), el('div.f-num', null, el('span', { text: mn }), el('b', { text: a }), max ? '' : el('span.f-ar', { svg: svg('right') }), max ? '' : el('b.f-to', { text: b })), Array.from({ length: spark ? 14 : 0 }, (_, i) => el('i.sp', { style: { '--a': (i * 26 - 90 + Math.random() * 20) + 'deg', '--l': 50 + Math.random() * 90 + 'px' } }))));
-        right.append(max ? el('p.note', { text: tr('끝까지 강화한 장비예요.') }) : lack > 0 ? el('p.note.bad', { text: tr`금 ${num(lack)}이 모자라요. 안 쓰는 장비를 팔면 금이 생겨요.` }) : el('p.note', { text: tr`강화할 때마다 ${mn}이 ${Math.round(UPGRADE.perLevel * 100)}%씩 올라요.` }), max ? '' : el('button.plaque.wax.wide', { disabled: lack > 0, tap: () => { G.emit('upgrade', sel); s.draw(); } }, tr('강화하기 '), coin(cost)));
+        right.append(max ? el('p.note', { text: tr('끝까지 강화한 장비예요.') }) : lack > 0 ? el('p.note.bad', { text: tr`금이 ${num(lack)} 모자라요. 안 쓰는 장비를 팔면 금이 생겨요.` }) : el('p.note', { text: tr`강화할 때마다 ${iga(mn.replace(' %', ''))} ${Math.round(UPGRADE.perLevel * 100)}%씩 올라요.` }), max ? '' : el('button.plaque.wax.wide', { disabled: lack > 0, tap: () => { G.emit('upgrade', sel); s.draw(); } }, tr('강화하기 '), coin(cost)));
       } else right.append(el('p.note', { text: tr('강화할 장비가 없어요. 적을 쓰러뜨려 장비부터 주우세요.') }));
       const y = s.body.querySelector('.b-left')?.scrollTop || 0; s.body.replaceChildren(el('div.b-left', null, worn, el('div.b-info', null, el('span', { text: tr('가방에서 고르기') }), coin(h.gold || 0)), grid), right); if (y) s.body.firstChild.scrollTop = y;
     };
@@ -84,7 +84,7 @@ export function createMenus(sheets, leaf) {
   /** areas: 갈 수 있는 지역 id 배열(또는 {id, locked, here}). 장별로 묶고, 아직 못 간 장은 한 줄로만 보여 준다 */
   function waystone(areas) {
     snd('open'); return new Promise(ok => { let out = null; const info = new Map((areas || []).map(a => typeof a === 'string' ? [a, {}] : [a.id, a])), s = sheets.open('way', { title: tr('지도석'), cls: 'way', onClose: () => ok(out) });
-      const isOpen = id => { const a = info.get(id); return !!a && !a.locked && G.area !== id; }, note = (id, here, open) => { const A = AREAS[id], lv = tr`적 레벨 ${A.lv + (DIFFS[G.diff]?.lv || 0)}부터`; return here ? tr('지금 있는 곳') : !open ? tr('아직 가 보지 못했다') : id === 'camp' ? tr('쉬고, 강화하고, 다시 준비하는 곳') : id === 'tower' ? tr('끝없이 이어지는 층') : A.boss ? `${FOES[A.boss].name}, ${lv.slice(2)}` : lv; };
+      const isOpen = id => { const a = info.get(id); return !!a && !a.locked && G.area !== id; }, note = (id, here, open) => { const A = AREAS[id], n = A.lv + (DIFFS[G.diff]?.lv || 0), lv = tr`적 레벨 ${n}부터`; return here ? tr('지금 있는 곳') : !open ? tr('아직 가 보지 못했다') : id === 'camp' ? tr('쉬고, 강화하고, 다시 준비하는 곳') : id === 'tower' ? tr('끝없이 이어지는 층') : A.boss ? tr`${FOES[A.boss].name}, 레벨 ${n}부터` : lv; };
       const row = id => { const here = G.area === id, open = isOpen(id); return el('li' + (here ? '.here' : open ? '' : '.shut'), null, el('button', { disabled: !open, 'data-area': id, tap: () => { out = id; snd('click'); s.close(true); } }, el('span.p-ic', { svg: svg(open || here ? AREA_ICON[id] : 'lock') }), el('span.p-t', null, el('b', { text: AREAS[id].name }), el('small', { text: note(id, here, open) })), open ? el('span.p-go', { svg: svg('right') }) : '')); };
       s.body.append(el('ol.path.solo', null, ['camp', ...(info.has('tower') ? ['tower'] : [])].map(row)), ...CHAPTERS.slice(1).map(C => { const been = C.areas.some(id => isOpen(id) || G.area === id); return el('section.p-ch' + (been ? '' : '.shut'), null, el('h3', null, el('span', { text: C.name }), been ? C.title : tr('아직 닿지 못했다'), been ? '' : el('i', { svg: svg('lock') })), been ? el('ol.path', { style: { '--n': C.areas.length } }, C.areas.map(row)) : ''); }));
       const at = s.body.querySelector('.here') || [...s.body.querySelectorAll('li:not(.shut)')].pop(); if (at) s.body.scrollTop = Math.max(0, at.offsetTop - s.body.clientHeight * .45); });

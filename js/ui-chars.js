@@ -1,5 +1,5 @@
 // 캐릭터 고르기: 여섯 칸, 카드 안에서 묻는 지우기, 탑에 오를 때의 시작 층
-import { ro, tr } from './lang.js';
+import { KO, ro, tr } from './lang.js';
 import { AREAS, CHAPTERS, CLASSES, DIFFS, SOULS, STEP, boonsAt, BOONS, BOON_MAX } from './data.js';
 import { el } from './ui-dom.js';
 import { svg } from './ui-icons.js';
@@ -34,9 +34,9 @@ export function createChars(sheets, rank) {
       function card(c, hot) {
         const K = CLASSES[c.cls]; if (!K) return ''; const D = DIFFS[c.diff], up = c.tower > 0, on = tower && sel?.slot === c.slot, li = el('li.ch-c' + (hot ? '.last' : '') + (on ? '.on' : '') + (ask === c.slot ? '.ask' : ''), { style: { '--ac': K.color }, 'data-slot': String(c.slot) }), crest = el('span.ch-s', { svg: svg('demon_' + c.cls) });
         if (ask === c.slot) { li.append(crest, el('div.ch-q', { role: 'alertdialog', 'aria-label': tr`${K.name} 지우기` }, el('p', null, el('b', { text: tr('정말 지울까요?') }), tr(' 되돌릴 수 없어요')), el('div.acts', null, el('button.plaque.wax.small.ch-yes', { tap: () => erase(c, li) }, tr('지우기')), el('button.plaque.iron.small.ch-no', { tap: v => setAsk(null, !v.pointerId) }, tr('그만두기'))))); return li; }
-        const place = where(c), stat = [c.diff ? el('em.d' + c.diff, { text: D?.name }) : el('span', { text: D?.name || DIFFS[0].name }), el('span.ch-tw' + (up ? '' : '.no'), { 'aria-label': up ? tr`탑 최고 ${c.tower}층` : tr('탑에 오른 적 없음') }, el('i', { svg: svg('tower_s') }), up ? tr`${c.tower}층` : tr('아직')), el('span.ch-tm', { text: span(c.time) })], souls = (c.souls || []).filter(id => SOULS[id]);
+        const place = where(c), stat = [c.diff ? el('em.d' + c.diff, { text: D?.name }) : el('span', { text: D?.name || DIFFS[0].name }), el('span.ch-tw' + (up ? '' : '.no'), { 'aria-label': up ? tr`탑 최고 ${c.tower}층` : tr('탑에 오른 적 없음') }, el('i', { svg: svg('tower_s') }), up ? KO ? tr`${c.tower}층` : tr`탑 ${c.tower}층` : tr('아직')), el('span.ch-tm', { text: span(c.time) })], souls = (c.souls || []).filter(id => SOULS[id]);
         li.append(el('button.ch-go', { 'aria-label': tr`${K.name}, 레벨 ${c.level}, ${place}`, 'aria-pressed': tower ? String(on) : null, tap: () => { if (busy) return; if (!tower) return end({ act: 'play', slot: c.slot }); if (ask !== null || !on) { ask = null; if (!on) choose(c); snd('click'); draw(); } } }, crest,
-          el('span.ch-t', null, hot && !one && list.length > 1 ? el('small.ch-l', { text: tr('마지막 캐릭터') }) : '', el('span.ch-h', null, el('b', { text: K.name }), el('span', { text: tr`레벨 ${c.level}` })), el('span.ch-w', { text: place }), el('span.ch-i', null, stat), souls.length ? el('span.ch-so', { role: 'img', 'aria-label': tr`흡수한 힘 ${souls.length}개` }, souls.map(id => el('i', { style: { '--ac': SOULS[id].color }, svg: svg(SOULS[id].icon) }))) : '')));
+          el('span.ch-t', null, hot && !one && list.length > 1 ? el('small.ch-l', { text: tr('마지막 캐릭터') }) : '', el('span.ch-h', null, el('b', { text: K.name }), el('span', { text: tr`레벨 ${c.level}` })), el('span.ch-w', null, KO || !place.includes(', ') ? place : [el('span.ch-wc', { text: place.split(', ')[0] + ', ' }), place.split(', ').pop()]), el('span.ch-i', null, stat), souls.length ? el('span.ch-so', { role: 'img', 'aria-label': tr`흡수한 힘 ${souls.length}개` }, souls.map(id => el('i', { style: { '--ac': SOULS[id].color }, svg: svg(SOULS[id].icon) }))) : '')));
         if (del && !one) li.append(el('button.ch-x', { 'aria-label': tr`${K.name} 지우기`, tap: v => setAsk(c, !v.pointerId) }, tr('지우기'))); return li;
       }
       function draw() {
@@ -45,7 +45,7 @@ export function createChars(sheets, rank) {
       }
       function steps() {
         if (!sel) { foot.replaceChildren(el('p.note', { text: tr('탑에 오를 캐릭터가 없어요.') })); return; } const F = floors(sel), x = foot.querySelector('.ch-fl')?.scrollLeft;
-        const row = el('div.ch-fl', { 'data-scroll': 'x', role: 'radiogroup', 'aria-label': tr('시작할 층') }, F.map(f => el('button.ch-fb' + (f === floor ? '.on' : ''), { role: 'radio', 'aria-checked': String(f === floor), 'data-floor': String(f), tap: () => { if (f === floor) return; floor = f; snd('click'); steps(); } }, el('b', { text: String(f) }), tr('층'))));
+        const row = el('div.ch-fl', { 'data-scroll': 'x', role: 'radiogroup', 'aria-label': tr('시작할 층') }, F.map(f => el('button.ch-fb' + (f === floor ? '.on' : ''), { role: 'radio', 'aria-checked': String(f === floor), 'data-floor': String(f), tap: () => { if (f === floor) return; floor = f; snd('click'); steps(); } }, el('b', { text: String(f) }), KO ? tr('층') : '')));
         foot.replaceChildren(el('div.ch-big', null, el('b', { text: String(floor) }), el('span', null, tr('층부터'), el('small', { text: sel.tower > 0 ? tr`최고 ${sel.tower}층` : tr('첫 도전') }), gifts(sel, floor) ? el('small', { text: tr`은총 ${gifts(sel, floor)}개` }) : '')), F.length > 1 ? row : el('p.ch-1', { text: tr('5층을 넘으면 6층에서 시작할 수 있어요.') }), el('button.plaque.wax.wide', { tap: () => end({ act: 'play', slot: sel.slot, floor }) }, one ? tr('오르기') : tr`${ro(CLASSES[sel.cls].name)} 오르기`));
         if (x === undefined) row.scrollLeft = 1e5; else row.scrollLeft = x; const on = row.querySelector('.on'); if (on && (on.offsetLeft < row.scrollLeft || on.offsetLeft + on.offsetWidth > row.scrollLeft + row.clientWidth)) row.scrollLeft = on.offsetLeft - row.clientWidth / 2 + on.offsetWidth / 2;
       }

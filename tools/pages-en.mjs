@@ -69,11 +69,11 @@ export function make({ R, CLASSES, CLASS_ORDER, CHAPTERS, AREAS, DEMONS }) {
           <p class="go">${CHAPTERS[i].areas.map(a => AREAS[a].name).join(', ')}</p>
         </div>
       </li>`).join('\n');
-  fs.writeFileSync(R + '/about-en.html', head('The Devil I Carry | A 3D action RPG in your browser', 'Killing a demon doesn\'t end it. Someone has to take it in. Pick one of six heroes, each carrying a demon of their own, and go down. Plays in your browser on phone and PC.', 'about-en.html', true) + `<body>
+  fs.writeFileSync(R + '/about-en.html', head('Devour the Devil | A 3D action RPG in your browser', 'Killing a demon doesn\'t end it. Someone has to take it in. Pick one of six heroes, each carrying a demon of their own, and go down. Plays in your browser on phone and PC.', 'about-en.html', true) + `<body>
 <header class="top">
   <img src="page/hero.webp" width="1600" height="900" fetchpriority="high" alt="">
   <div class="wrap">
-    <h1><img src="page/logo-en.webp" width="747" height="530" alt="The Devil I Carry"></h1>
+    <h1><img src="page/logo-en.webp" width="747" height="490" alt="Devour the Devil"></h1>
     <p class="lead">Killing it won't end it. Someone has to take it in.</p>
     <p class="how">A 3D action RPG that plays right in your browser, on phone and PC. Free, with nothing to install and no account.</p>
     <a class="play" href="./?lang=en">Play now</a>
@@ -180,9 +180,9 @@ ${ch}
 </main>
 
 ` + foot('about'));
-  fs.writeFileSync(R + '/privacy-en.html', head('Privacy policy | The Devil I Carry', 'What the browser game The Devil I Carry stores, where it stores it, and how to delete it.', 'privacy-en.html') + `<body>
+  fs.writeFileSync(R + '/privacy-en.html', head('Privacy policy | Devour the Devil', 'What the browser game Devour the Devil stores, where it stores it, and how to delete it.', 'privacy-en.html') + `<body>
 <main class="doc">
-  <a class="home" href="about-en.html">The Devil I Carry</a>
+  <a class="home" href="about-en.html">Devour the Devil</a>
   <h1>Privacy policy</h1>
   <p class="date">In effect from December 26, 2026</p>
   <div class="sum">

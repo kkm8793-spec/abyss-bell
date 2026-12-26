@@ -1,5 +1,5 @@
 """크레이지게임즈에 올릴 묶음 만들기. 우리 주소의 게임과 같은 파일에 index.html만 다르다.
-    python3 tools/portal.py          광고 없는 판(시험 공개용)   → dist/the-devil-i-carry.zip
+    python3 tools/portal.py          광고 없는 판(시험 공개용)   → dist/devour-the-devil.zip
     python3 tools/portal.py --ads    광고를 켠 판(정식 공개용)
 다른 점: SDK를 먼저 준비하고(계정 저장, 언어, 놀이 시작·끝 알림), 우리 사이트로 가는 링크와 저장 옮기기를 빼고, 피 대신 재(js/portal.js의 SOFT)."""
 import json, pathlib, re, shutil, subprocess, sys, zipfile
@@ -30,7 +30,7 @@ window.ABYSS_PORTAL = {{ ads: {'true' if ADS else 'false'} }};
 </script>''')
 cut(r'<script type="module" src="[^"]+"( data-main)?></script>\n?'); cut(r'<noscript>.*?</noscript>\n?'); cut(r'<meta name="claude:search"[^>]*>\n?')
 (OUT / 'index.html').write_text(s, 'utf8')
-z = R / f"dist/the-devil-i-carry{'-ads' if ADS else ''}.zip"; z.unlink(missing_ok=True)
+z = R / f"dist/devour-the-devil{'-ads' if ADS else ''}.zip"; z.unlink(missing_ok=True)
 with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED) as q:
     for f in sorted(OUT.rglob('*')):
         if f.is_file(): q.write(f, f.relative_to(OUT).as_posix())

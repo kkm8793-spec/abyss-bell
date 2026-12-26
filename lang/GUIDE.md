@@ -5,13 +5,13 @@ The Korean text in the code is the source. Translations live in `lang/en/*.json`
 Placeholders: `{0}` value. `{0#}` ordinal (1st, 2nd). `{0|enemy|enemies}` picks the word by count and does not print the number: `"{0} {0|enemy|enemies} left"`. Placeholders may be reordered or dropped.
 
 ## What the game is
-Title: **The Devil I Carry**. Demons get up again the morning after you kill them. They only stay down if a living person takes them into their own body. Six heroes each carry one demon, and all their skills are that demon's power. The demon talks to them, and after each chapter it is a little harder to tell who is speaking.
+Title: **Devour the Devil**. Demons get up again the morning after you kill them. They only stay down if a living person takes them into their own body. Six heroes each carry one demon, and all their skills are that demon's power. The demon talks to them, and after each chapter it is a little harder to tell who is speaking.
 
 The Korean is plain, dry and specific: short sentences, domestic details (shoes, doors, tea, blankets), menace and tenderness said sideways. The English must read as if written in English by a good novelist: concrete nouns, short sentences, dry humour, no fantasy bombast, no exclamation marks unless the speaker would really shout. Do not explain a joke or an implication the Korean leaves unsaid. Do not translate word for word; keep the meaning, the beat and the length. US spelling.
 
 Audience is 13+ (PEGI 12): no swearing, no gore wording. "Blood" is fine.
 
-Never use: vessel, bell, swallow, devour, chosen one, darkness consumes, destiny.
+Never use in the text (the title is the one exception, chosen by the owner): vessel, bell, swallow, devour, chosen one, darkness consumes, destiny.
 The central verb is **absorb** in rules and buttons. In dialogue "take in / take him in" is welcome, because the demons talk like lodgers in a shared house.
 
 ## Voices
