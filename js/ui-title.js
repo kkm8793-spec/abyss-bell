@@ -205,7 +205,7 @@ let box = null, parts = null;
 export function mountTitle(root = document.getElementById('ui')) {
   if (box) { if (root && box.parentNode !== root) root.append(box); return parts; }
   skin(); fonts(); root.querySelector('.boot')?.remove(); const cv = el('canvas.t-art'), lg = el('canvas.logo', { 'aria-hidden': 'true' }), menu = el('div.t-menu'), bar = el('i'), text = el('p.t-text', { text: '불러오는 중' }), load = el('div.t-load', { role: 'progressbar', 'aria-label': '불러오는 중' }, el('div.t-bar', null, bar), text);
-  box = el('div.title', null, cv, el('div.t-stack', null, el('h1.t-logo', { 'aria-label': '악마를 삼킨 자' }, lg), el('p.t-sub', { text: '베어도 죽지 않는다. 흡수해야 끝난다.' }), load, menu)); try { if (Object.keys(localStorage).some(k => /^abyss-bell/.test(k) && !/setting/.test(k))) box.classList.add('has-save'); } catch { /* 저장소 없음 */ } root.append(box);
+  box = el('div.title', null, cv, el('div.t-stack', null, el('h1.t-logo', { 'aria-label': '악마를 삼킨 자' }, lg), el('p.t-sub', { text: '베어도 죽지 않는다. 흡수해야 끝난다.' }), load, menu), el('nav.t-links', { 'aria-label': '안내' }, el('a', { href: 'about.html' }, '게임 소개'), el('a', { href: 'privacy.html' }, '개인정보처리방침'))); try { if (Object.keys(localStorage).some(k => /^abyss-bell/.test(k) && !/setting/.test(k))) box.classList.add('has-save'); } catch { /* 저장소 없음 */ } root.append(box);
   parts = { box, menu, load, bar, text, k: 0 }; art = startArt(cv, lg);
   // 본 게임 파일을 못 받으면 멈춘 화면 대신 이유와 할 일을 보여 준다
   const main = document.querySelector('script[data-main]'); main?.addEventListener('error', () => fail()); return parts;

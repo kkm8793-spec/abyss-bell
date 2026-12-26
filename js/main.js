@@ -13,6 +13,8 @@ import { BOSS } from './foes-boss.js';
 import { absorb, mendEquip, mendSouls, soulOf } from './pact.js';
 import { createDemon } from './demon.js';
 import { createInput } from './input.js';
+import { settings } from './ui-settings.js';
+import { between, reward, startAds } from './ads.js';
 import { clearLoot, dropGold, dropItem, dropOrb, rollLoot, sweepLoot, updateLoot, weakSlot } from './loot.js';
 
 const root = document.getElementById('ui'), canvas = document.getElementById('c'), TEST = new URLSearchParams(location.search).has('test');
@@ -68,7 +70,7 @@ async function boot(hot) {
 const nap = (ms = 0) => new Promise(r => setTimeout(r, ms));
 /** 첫 화면 → 캐릭터 → 직업 고르기. to: 'chars'면 캐릭터 화면부터 */
 async function titleFlow(to) {
-  G.mode = 'title'; G.ui.showHud(false); const at = AREAS[shelf().slots[book.last]?.area]; G.audio.music('title', 1.5, !at ? 'camp' : at.arena ? 'dark' : at.music);
+  G.mode = 'title'; G.ui.showHud(false); startAds(settings.music > 0 || settings.sfx > 0); const at = AREAS[shelf().slots[book.last]?.area]; G.audio.music('title', 1.5, !at ? 'camp' : at.arena ? 'dark' : at.music);
   for (;;) {
     const L = briefs(); let go = to === 'chars' && L.length ? { go: 'chars' } : await G.ui.title({ slots: L, last: book.last }); to = null;
     if (go.go === 'continue') { const i = go.slot ?? book.last; if (!book.slots[i]) continue; slot = i; return resume(book.slots[i]); }
@@ -230,6 +232,11 @@ async function bossIntro(f) {
   if (f.type === 'ringer') { zone.cam = { x: -5.5, z: -5.5, k: 0 }; await real(.9); if (off()) return; for (let i = 0; i < 2; i++) { G.level.things.find(t => t.type === 'bell')?.ring?.(); G.audio.play('heart'); G.shake(.4); await real(1.15); if (off()) return; } zone.cam = { x: f.x, z: f.z, k: 1 }; } // 매달린 심장을 먼저 비춘다
   await real(1); if (off()) return; G.audio.play(f.type === 'ringer' ? 'heart' : f.type === 'self' ? 'whisper' : 'growl'); await talk(key, 'cut'); if (off()) return; f.wake(); G.audio.play('bossRoar'); G.shake(1); G.fx.shock(f.x, 2, f.z, { radius: 9, strength: 1, life: .8 }); G.ui.banner(f.name, f.title); G.audio.music('boss', .3); await real(1.4); if (off()) return; zone.cam = null; G.ui.boss(f); G.mode = 'play'; G.input.enabled = true; G.input.queue.length = 0; zone.bossState = 2;
 }
+/** 광고를 보고 쓰러진 자리에서 일어난다. 한 지역에 들어가서 한 번만. 둘레의 적을 밀어내고 3초 동안 다치지 않는다 */
+function rise() {
+  const h = G.hero, f = zone.bossState === 2 ? zone.foe : null; zone.rose = true; h.revive(); h.inv = 3; if (!h.rig.object.parent) G.scene.add(h.rig.object); for (const o of G.foes) { const d = dist(o, h); if (!o.dead && !o.boss && d < 6) { o.vx += (o.x - h.x) / (d || 1) * 10; o.vz += (o.z - h.z) / (d || 1) * 10; } } G.fx.shock(h.x, .3, h.z, { radius: 5, strength: 1, life: .6 }); G.demon.taint(h.taint); G.demon.rise('level');
+  G.input.queue.length = 0; G.mode = 'play'; G.input.enabled = true; G.audio.music(f ? 'boss' : AREAS[zone.id].arena ? 'dark' : AREAS[zone.id].music, .6); if (f) G.ui.boss(f); G.ui.refresh(); save();
+}
 const real = s => new Promise(r => { const t = G.real + s, k = () => G.real >= t ? r() : setTimeout(k, 16); k(); });
 async function bossDown(f) {
   const mid = !!FOES[f.type].mid, big = !!FOES[f.type].lord || f.type === 'ringer'; gates().forEach(g => g.open?.());
@@ -243,7 +250,7 @@ async function settle(key) {
   if (!A.arena) { zone.midDown = true; await real(1.6); if (off()) return; if (key === 'digger') { G.ui.toast('수도원 열쇠를 얻었어요', '#ffe08a'); G.audio.play('legend'); } G.audio.music('dark', 2); if (A.mid) check(home); else finish(home); save(); return; }
   const ch = A.ch, C = CHAPTERS[ch], h = G.hero, first = !P.done[home]; await real(1.6); if (off()) return; G.audio.play('heart'); G.level.things.find(t => t.type === 'bell')?.ring?.(); await real(1.2); if (off()) return; G.mode = 'talk'; G.input.enabled = false; P.done[home] = true; if (first) P.flags.fresh = ch; P.open = Math.max(P.open, ORDER.indexOf(home) + 1); sweepLoot(); if (ch === 3 && P.diff === P.maxDiff && P.maxDiff < 2) P.maxDiff++; save();
   await G.ui.ending(STORY.endingOf(ch, h.cls), { cls: CLASSES[h.cls].name, level: h.level, kills: h.kills, time: Math.round(P.time), deaths: P.deaths, diff: DIFFS[P.diff].name, title: `${C.name}을 마쳤다`, next: ch < 3 ? `${CHAPTERS[ch + 1].name} 「${CHAPTERS[ch + 1].title}」 길이 열렸다. 야영지의 엘리즈 수녀에게 가 보자.` : P.maxDiff > P.diff ? `${DIFFS[P.maxDiff].name} 난이도가 열렸다. 적이 강해지고 전리품이 좋아진다.` : '무한의 탑이 기다린다.' });
-  const deep = ch === 3 && deeper(); G.mode = 'play'; G.input.enabled = true; await travel('camp'); if (deep) deepToast();
+  await between('chapter'); if (off()) return; const deep = ch === 3 && deeper(); G.mode = 'play'; G.input.enabled = true; await travel('camp'); if (deep) deepToast();
 }
 
 // ── 무한의 탑 ── run: { from 시작 층, floor, theme, foes, boss, wave, waves, kills, t0, loot, boons:[] }. 저장에는 최고 층만 남는다
@@ -314,7 +321,7 @@ function wire() {
   G.on('cast', i => { if (i === 4) G.demon.rise('ult'); });
   G.on('perfect', () => { G.input.vibrate?.(30); G.audio.muffle?.(true); clearTimeout(wire.m); wire.m = setTimeout(() => G.audio.muffle?.(false), 600); });
   G.on('heroHurt', k => { G.gfx.hurt(clamp(.35 + k * 2, 0, 1)); G.input.vibrate?.(k > .15 ? 60 : 25); });
-  G.on('heroDead', async () => { const h = G.hero, here = zone; if (!run) P.deaths++; G.slowmo(.25, 1.2); G.audio.music(null, .8); G.audio.play('die'); const lost = Math.floor(h.gold * .1); await real(2.2); if (zone !== here || moving) return; if (here.bossState === 3 && (here.settling || run)) { h.revive(); return; } /* 보스와 함께 쓰러졌으면 이긴 것으로 친다 */ G.ui.closeAll(); G.ui.boss(null); G.mode = 'talk'; G.input.enabled = false; if (run) return towerOver(); await G.ui.death({ by: h.hurtBy || '어둠', gold: lost }); h.gold -= lost; await travel(zone.id); });
+  G.on('heroDead', async () => { const h = G.hero, here = zone; if (!run) P.deaths++; G.slowmo(.25, 1.2); G.audio.music(null, .8); G.audio.play('die'); const lost = Math.floor(h.gold * .1); await real(2.2); if (zone !== here || moving) return; if (here.bossState === 3 && (here.settling || run)) { h.revive(); return; } /* 보스와 함께 쓰러졌으면 이긴 것으로 친다 */ G.ui.closeAll(); G.ui.boss(null); G.mode = 'talk'; G.input.enabled = false; if (run) return towerOver(); const how = await G.ui.death({ by: h.hurtBy || '어둠', gold: lost, ad: here.rose ? null : (offer, yes, no) => reward('revive', { offer, yes, no }) }); if (how === 'ad' && zone === here && !moving) return rise(); h.gold -= lost; await travel(zone.id); });
   G.on('bossPhase', f => { const t = BOSS[f.type].say?.[f.phase] ?? { ringer: ['', '', '심장이 든 쇠우리가 떨어진다', '바르낙이 모르반을 찢고 나오려 한다'], digger: ['', '', '그롬의 뱃속에서 묻힌 자들이 기어 나온다'] }[f.type]?.[f.phase]; if (t) G.ui.toast(t, '#ff8a6a'); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); last = 0; }); addEventListener('pagehide', save);
 }

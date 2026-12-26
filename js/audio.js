@@ -80,13 +80,15 @@ export function createAudio() {
   function unlock() {
     if (!AC) return; try {
       if (!ctx) { build(); const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0); }
-      unlocked = true; if (ctx.state !== 'running') ctx.resume()?.then(wake, () => {}); else wake();
+      unlocked = true; if (held) return; if (ctx.state !== 'running') ctx.resume()?.then(wake, () => {}); else wake();
     } catch (e) { console.info('소리 장치를 열지 못함:', e?.message || e); }
   }
+  /** 광고가 나오는 동안 모든 소리를 멈춘다 */
+  let held = false; function hold(v) { if (held === !!v) return; held = !!v; if (!ctx || !unlocked) return; try { if (held) ctx.suspend(); else if (!document.hidden) ctx.resume()?.then(wake, () => {}); } catch { /* 무시 */ } }
   function wake() { if (!live()) return; for (const l of loops) l.begin(); if (want) applyMusic(want, wantFade); }
   if (globalThis.document) {
-    document.addEventListener('visibilitychange', () => { if (!ctx || !unlocked) return; try { document.hidden ? ctx.suspend() : ctx.resume()?.catch?.(() => {}); } catch { /* 무시 */ } });
-    for (const e of ['pointerdown', 'touchend', 'keydown']) addEventListener(e, () => { if (unlocked && ctx.state !== 'running' && !document.hidden) ctx.resume()?.catch?.(() => {}); }, { capture: true, passive: true });   // iOS 전화·알림 뒤 되살리기
+    document.addEventListener('visibilitychange', () => { if (!ctx || !unlocked) return; try { document.hidden || held ? ctx.suspend() : ctx.resume()?.catch?.(() => {}); } catch { /* 무시 */ } });
+    for (const e of ['pointerdown', 'touchend', 'keydown']) addEventListener(e, () => { if (unlocked && ctx.state !== 'running' && !document.hidden && !held) ctx.resume()?.catch?.(() => {}); }, { capture: true, passive: true });   // iOS 전화·알림 뒤 되살리기
   }
   const ramp = (p, v, s, t = now()) => { const c = p.value; p.cancelScheduledValues(t); p.setValueAtTime(c, t); p.linearRampToValueAtTime(v, t + Math.max(.01, s)); };
 
@@ -157,7 +159,7 @@ export function createAudio() {
     set(o) { const off = !vol.music; for (const k of ['music', 'sfx']) if (o?.[k] != null) vol[k] = clamp(+o[k] || 0, 0, 1); if (ctx) { ramp(sfxBus.gain, vol.sfx ** 1.6 * SFX_VOL, .05); ramp(musBus.gain, vol.music ** 1.6 * MUSIC_VOL, .05); } if (off && vol.music) { if (live() && want) applyMusic(want, .5); prefetch(); } },
     muffle(on) { muffled = !!on; if (!ctx) return; const t = now(); for (const [f, lo] of [[sfxLP, 850], [musLP, 420]]) { f.frequency.cancelScheduledValues(t); f.frequency.setTargetAtTime(on ? lo : 20000, t, on ? .035 : .12); } },
     /** 모든 효과음을 끈다(지역 이동) */ hush(s = .15) { for (const v of [...voices]) cut(v, s); for (const l of [...loops]) l.stop(s); },
-    get ctx() { return ctx; }, get ready() { return ready; }, get state() { return { voices: voices.length, loops: loops.size, tracks: Object.fromEntries(Object.entries(tracks).map(([n, k]) => [n, { lv: k.lv, t0: k.t0 }])), fetched: Object.keys(raw), decoded: Object.keys(dec), want, next, muffled, names: table ? Object.keys(table.sfx) : [], off: Object.fromEntries(Object.entries(bufs).map(([k, b]) => [k, b.off])) }; }, get nodes() { return { sfxBus, musBus, duckG, bufs, table }; },
+    hold, get ctx() { return ctx; }, get ready() { return ready; }, get state() { return { voices: voices.length, loops: loops.size, tracks: Object.fromEntries(Object.entries(tracks).map(([n, k]) => [n, { lv: k.lv, t0: k.t0 }])), fetched: Object.keys(raw), decoded: Object.keys(dec), want, next, muffled, names: table ? Object.keys(table.sfx) : [], off: Object.fromEntries(Object.entries(bufs).map(([k, b]) => [k, b.off])) }; }, get nodes() { return { sfxBus, musBus, duckG, bufs, table }; },
   };
   return api;
 }
