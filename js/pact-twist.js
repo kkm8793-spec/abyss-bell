@@ -13,7 +13,7 @@ import { riposte } from './player-lancer.js';
 
 const sk = (h, i) => CLASSES[h.cls].skills[i], EL = ['fire', 'ice', 'light'], COL = { fire: '#ff7a22', ice: '#8fdcff', light: '#ffe46a' };
 /** 스킬을 바로 쓸 수 있게 */
-const ready = (h, ...L) => { let on = false; for (const i of L) { if (h.cds[i] > 0) on = true; h.cds[i] = 0; h.charges[i] = h.chargeMax[i]; } if (on) { G.ui?.number(h.x, 2.6, h.z, tr('바로 준비'), 'info'); snd('perfect', h.x, h.z, .35, 1.4); } };
+const ready = (h, ...L) => { let on = false; if (h.thr?.on && L.includes(1)) h.thr.on = h.thr.renew = false; /* 잇던 찌르기는 끝내야 새 충전이 남는다 */ for (const i of L) { if (h.cds[i] > 0) on = true; h.cds[i] = 0; h.charges[i] = h.chargeMax[i]; } if (on) { G.ui?.number(h.x, 2.6, h.z, tr('바로 준비'), 'info'); snd('perfect', h.x, h.z, .35, 1.4); } };
 const mark = (f, n) => { if (live(f)) addStatus(f, 'mark', 8, { n }); };
 /** 표식을 터뜨린다. 표식 하나에 공격력의 1.05배 */
 const pop = (h, f, n) => { const m = f.st?.mark?.n || 0; if (!m || !live(f)) return; delete f.st.mark; const y = Math.min(f.h ?? 1.8, 2.8) * .55; for (let i = 0; i < m; i++) { const a = i / m * 6.283 + rand(.4); cutLine(f.x, y, f.z, f.x + Math.sin(a) * (1.4 + m * .2), y + rand(-.3, .7), f.z + Math.cos(a) * (1.4 + m * .2), '#7fffe0', .14, .2); } strike(h, [f], { mul: 1.05 * m * n, element: 'shadow', skill: true, noProc: true, sneak: true, sound: 'shatter', vol: .4, fx: 'swordHit', fxScale: .35, color: '#7fffe0' }); };

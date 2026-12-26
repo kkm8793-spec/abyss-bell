@@ -41,10 +41,12 @@ export class Nav {
   wallFar(x, z) { const { W, H, ox, oz, cells } = this, gx = (x - ox) / CELL, gz = (z - oz) / CELL, cx = Math.floor(gx), cz = Math.floor(gz); let best = 4; for (let j = cz - 2; j <= cz + 2; j++) for (let i = cx - 2; i <= cx + 2; i++) { if (i >= 0 && j >= 0 && i < W && j < H && cells[j * W + i] === 1) continue; const qx = gx < i ? i - gx : gx > i + 1 ? gx - i - 1 : 0, qz = gz < j ? j - gz : gz > j + 1 ? gz - j - 1 : 0; best = Math.min(best, qx * qx + qz * qz); } return Math.sqrt(best) * CELL; }
   capGap(x, z, tallOnly) {
     const cx = Math.floor((x - this.ox) / CELL), cz = Math.floor((z - this.oz) / CELL); if (cx < 0 || cz < 0 || cx >= this.W || cz >= this.H) return 9;
-    const b = this.bucket[cz * this.W + cx]; let best = 9; if (b) for (let i = 0; i < b.length; i++) { const c = b[i]; if (!c.on || tallOnly && !c.tall) continue; const t = segPt(x, z, c.x0, c.z0, c.dx, c.dz, c.l2), d = Math.hypot(x - c.x0 - c.dx * t, z - c.z0 - c.dz * t) - c.r; if (d < best) best = d; } return best;
+    const b = this.bucket[cz * this.W + cx]; let best = 9; if (b) for (let i = 0; i < b.length; i++) { const c = b[i]; if (!c.on || tallOnly && !c.tall && !c.wall) continue; const t = segPt(x, z, c.x0, c.z0, c.dx, c.dz, c.l2), d = Math.hypot(x - c.x0 - c.dx * t, z - c.z0 - c.dz * t) - c.r; if (d < best) best = d; } return best;
   }
   gap(x, z) { const a = this.wallGap(x, z); if (a <= 0) return a; const b = this.capGap(x, z, false); return a < b ? a : b; }
   blocked(x, z, r = .4) { return this.gap(x, z) < r - 1e-3; }
+  /** 날아가는 것이 막히나. 시야와 같게 벽과 키 큰 소품에만 막힌다 */
+  barred(x, z, r = .1) { return Math.min(this.wallGap(x, z), this.capGap(x, z, true)) < r - 1e-3; }
   // ── 이동 ── 겹친 만큼 밀어내기. 남은 침투가 없으면 true
   _resolve(p, r) {
     const { W, H, ox, oz, cells } = this;

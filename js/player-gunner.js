@@ -2,7 +2,7 @@
 import { G, V, clamp, lerp, rand, yawTo } from './core.js';
 import { addStatus, foesIn, foesInCone, foesInLine } from './combat.js';
 import { FOES } from './data.js';
-import { bestSpot, during, flashLight, halo, landing, later, live, pickFoe, puff, seen, shoot, smash, smashCone, snd, strike } from './player-common.js';
+import { bestSpot, during, flashLight, halo, landing, later, live, pickFoe, puff, seen, shoot, shut, smash, smashCone, snd, strike } from './player-common.js';
 
 const AMBER = '#ffb43a', GOLD = '#ffd98a', EMBER = '#ff8a1e', PALE = '#ffeec2', BRASS = '#d09a48', SOOT = '#4a4038', DUSTY = '#6a5c4c', ICE = '#8fe2ff';
 const FAR = 6, TRIG = 1.15, TRAPS = 5, TRAP_LIFE = 25, HALF = .5;   // 저격 거리, 덫이 밟히는 반지름, 깔아 둘 수 있는 덫, 덫 수명, 산탄 반각
@@ -79,7 +79,7 @@ function pierce(h, aim) {
 }
 function rail(h, S, yaw) {
   const fx = G.fx, s = Math.sin(yaw), c = Math.cos(yaw), m = muzzle(h), x0 = m.x, y0 = clamp(m.y, .9, 1.6), z0 = m.z, sx = h.x, sz = h.z; let x = sx, z = sz, wall = false;
-  for (let d = 0; d < S.range; d += .3) { const nx = x + s * .3, nz = z + c * .3; smash(nx, nz, .75); if (G.level?.blocked(nx, nz, .08)) { wall = true; break; } x = nx; z = nz; }   // 항아리는 부수며 지나가고 벽에서 멈춘다
+  for (let d = 0; d < S.range; d += .3) { const nx = x + s * .3, nz = z + c * .3; smash(nx, nz, .75); if (shut(nx, nz, .08)) { wall = true; break; } x = nx; z = nz; }   // 항아리는 부수며 지나가고 벽에서 멈춘다
   const L = Math.max(.4, Math.hypot(x - x0, z - z0)), y1 = y0 * .85; snd('boom', x0, z0, .85, 1.35); snd('thunder', x0, z0, .45, 1.5); snd('bow', x0, z0, .9, .6); G.shake(.62); G.input?.vibrate?.(32);
   // 1) 탄도: 넓은 불빛, 금빛 심지, 늦게까지 남는 가는 선
   ray(x0, y0, z0, x, y1, z, EMBER, .34, .38, .7); ray(x0, y0, z0, x, y1, z, AMBER, .1, .34, 1); ray(x0, y0, z0, x, y1, z, GOLD, .045, .6, 1.8);
@@ -236,8 +236,8 @@ function volley(h, S, x0, y0, z0) {
     const len = b.v * dt, n = Math.max(1, Math.ceil(len / .35)), st = len / n;
     for (let i = 0; i < n; i++) {
       let nx = b.x + b.dx * st, nz = b.z + b.dz * st; b.y = clamp(b.y + b.dy * st, .35, 4.6); if (b.y < 1.6 && i === 0) smash(nx, nz, .6);
-      if (G.level?.blocked(nx, nz, .05) && !G.level.blocked(b.x, b.z, .05)) { // 벽에서도 튕긴다
-        const X = G.level.blocked(nx, b.z, .05), Z = G.level.blocked(b.x, nz, .05); if (X || !Z) b.dx = -b.dx; if (Z || !X) b.dz = -b.dz; b.coast = Math.max(b.coast, .06); nx = b.x; nz = b.z; fx.burst('spark', b.x, b.y, b.z, { color: GOLD, scale: .5, dirX: b.dx, dirZ: b.dz }); snd('orbHit', b.x, b.z, .2, 1.9);
+      if (shut(nx, nz, .05) && !shut(b.x, b.z, .05)) { // 벽에서도 튕긴다
+        const X = shut(nx, b.z, .05), Z = shut(b.x, nz, .05); if (X || !Z) b.dx = -b.dx; if (Z || !X) b.dz = -b.dz; b.coast = Math.max(b.coast, .06); nx = b.x; nz = b.z; fx.burst('spark', b.x, b.y, b.z, { color: GOLD, scale: .5, dirX: b.dx, dirZ: b.dz }); snd('orbHit', b.x, b.z, .2, 1.9);
       }
       b.x = nx; b.z = nz; if (!deal || left <= 0) continue; for (const f of G.foes) { if (!live(f) || (f === b.last && b.lastT > 0) || Math.hypot(f.x - b.x, f.z - b.z) > f.r + .42 || b.y > (f.h ?? 1.8) + .6) continue; hit(b, f); return; }
     }

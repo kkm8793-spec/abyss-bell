@@ -207,7 +207,7 @@ const RING = [.7, -.7, 1.75, -1.75, 2.75, -2.75];
 const power = a => a.strong ? 1.5 : 1;
 function blow(h, a, f, S) {
   const s = Math.sin(a.yaw), c = Math.cos(a.yaw); smash(a.x + s, a.z + c, .9); G.fx.slash({ x: a.x, y: 1.05, z: a.z, yaw: a.yaw, radius: 1.45, arc: 1.9, tilt: a.alt ? .5 : -.3, reverse: !a.alt, color: VIO, color2: PALE, dur: .16, width: .5, intensity: a.strong ? 2.6 : 1.7, sparks: 2 }); if (!live(f) || Math.hypot(f.x - a.x, f.z - a.z) > f.r + 1.65) return;
-  strike(h, [f], { sneak: true, mul: S.mul * power(a), element: 'soul', skill: true, knock: a.strong ? 2 : 1.2, stagger: 0, noProc: true, ox: a.x, oz: a.z, fx: 'swordHit', fxScale: .35, color: SOUL, sound: 'hitBone', vol: .3 });
+  strike(h, [f], { sneak: true, minor: true, mul: S.mul * power(a), element: 'soul', skill: true, knock: a.strong ? 2 : 1.2, stagger: 0, noProc: true, ox: a.x, oz: a.z, fx: 'swordHit', fxScale: .35, color: SOUL, sound: 'hitBone', vol: .3 });
 }
 function arrow(h, a, f, S) {
   const s = Math.sin(a.yaw), c = Math.cos(a.yaw), yaw = live(f) ? yawTo(a.x, a.z, f.x, f.z) : a.yaw; snd('bow', a.x, a.z, .35, 1.15);
@@ -244,7 +244,7 @@ function throwLance(h, S, yaw, k, got) {
   const s = Math.sin(yaw), c = Math.cos(yaw), fx = G.fx, sc = k < 1 ? .72 : 1.12, b = bone('lance', 1); let run = 0, side = 1, n = 0;
   const e = shoot(h, { x: h.x + s * .7, z: h.z + c * .7, y: 1.25, yaw, speed: 31, range: S.range, r: k < 1 ? .4 : .62, pierce: true,
     onHit(f, p) {
-      const x = f.x, z = f.z, y = Math.min(f.h ?? 1.8, 2.6) * .55; strike(h, [f], { mul: S.mul * k, element: 'soul', skill: true, knock: h.tal('spearWall') ? 1 : 5.5 * k, dirX: s, dirZ: c, stop: p.hit.size < 4 ? .045 * k : .015, shake: .24, color: SOUL, sound: 'hitHeavy', vol: .6 }); fx.burst('bone', x, y, z, { color: BONE, scale: .8, dirX: s, dirZ: c }); if (p.hit.size < 4) glint(x, y, z, .9 * k + .3); puff('ring', x, y, z, 0, 0, 0, .2, .4, 2 * k, SOUL, 1.6, 0, 0); for (let i = 0; i < 6; i++) puff('streak', x, y, z, s * rand(6, 14) + rand(-3, 3), rand(-1, 4), c * rand(6, 14) + rand(-3, 3), .26, .12, 0, i % 2 ? PALE : VIO, 5, -6, 1, 1, 2);
+      const x = f.x, z = f.z, y = Math.min(f.h ?? 1.8, 2.6) * .55; strike(h, [f], { mul: S.mul * k, element: 'soul', skill: true, knock: h.tal('spearWall') ? 1 : 6 * k, dirX: s, dirZ: c, stop: p.hit.size < 4 ? .045 * k : .015, shake: .24, color: SOUL, sound: 'hitHeavy', vol: .6 }); fx.burst('bone', x, y, z, { color: BONE, scale: .8, dirX: s, dirZ: c }); if (p.hit.size < 4) glint(x, y, z, .9 * k + .3); puff('ring', x, y, z, 0, 0, 0, .2, .4, 2 * k, SOUL, 1.6, 0, 0); for (let i = 0; i < 6; i++) puff('streak', x, y, z, s * rand(6, 14) + rand(-3, 3), rand(-1, 4), c * rand(6, 14) + rand(-3, 3), .26, .12, 0, i % 2 ? PALE : VIO, 5, -6, 1, 1, 2);
       if (h.tal('spearWall') && live(f)) cage(h, f); if (h.tal('spearSoul') && !got.has(f)) wisp(h, x, 1, z, { gain: 7, size: .32 }); got.add(f); return false;
     },
     trail(x, y, z, dt, p) {

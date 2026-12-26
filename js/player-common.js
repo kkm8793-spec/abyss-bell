@@ -75,7 +75,7 @@ export function strike(h, list, o) {
     if (!live(f)) continue;
     let dx, dz; if (o.dirX !== undefined) { dx = o.dirX; dz = o.dirZ; } else { dx = f.x - (o.ox ?? h.x); dz = f.z - (o.oz ?? h.z); const d = Math.hypot(dx, dz); if (d < .01) { dx = Math.sin(h.yaw); dz = Math.cos(h.yaw); } else { dx /= d; dz /= d; } }
     const crit = typeof o.crit === 'function' ? o.crit(f) : o.crit, x = f.x, z = f.z, y = Math.min(f.h ?? 1.8, 2.6) * .58;
-    const d = hurtFoe(f, { mul: o.mul * k, element: o.element, skill: o.skill, dir: { x: dx, z: dz }, knock: o.knock, stagger: o.stagger, crit, noProc: o.noProc });
+    const d = hurtFoe(f, { mul: o.mul * k, element: o.element, skill: o.skill, dir: { x: dx, z: dz }, knock: o.knock, stagger: o.stagger, crit, noProc: o.noProc, minor: o.minor });
     if (!(d > 0)) continue; n++; dmg += d; if (f.dead) kills++; if (BONY[f.type]) bony = true;
     if (o.fx && fxN++ < 7) G.fx.burst(o.fx, x - dx * f.r * .6, o.y ?? y, z - dz * f.r * .6, { color: o.color ?? ELEM[o.element || 'phys'], scale: (o.fxScale ?? 1) * (k > 1 ? 1.5 : 1), dirX: dx, dirZ: dz });
     if (crit && fxN < 8) star(x - dx * f.r * .5, y, z - dz * f.r * .5, o.color ?? '#ffffff', 1.1);
@@ -99,12 +99,12 @@ export function shoot(h, o) {
   return h.add({
     x: o.x, y: o.y ?? 1.15, z: o.z, yaw: o.yaw, left: o.range, hit: o.pierce ? new Set() : null, t: 0, prop: p, o,
     up(dt) {
-      if (dt <= 0) return false; this.t += dt; const L = G.level;
+      if (dt <= 0) return false; this.t += dt;
       if (o.homing) { let f = o.target; if (!f || !live(f)) f = o.target = seek(this.x, this.z, this.yaw, o.seekR ?? 5, .9); if (f) { const w = wrap(Math.atan2(f.x - this.x, f.z - this.z) - this.yaw), m = o.homing * dt; this.yaw += clamp(w, -m, m); } }
       const step = Math.min(this.left, o.speed * dt), n = Math.max(1, Math.ceil(step / .35)), s = Math.sin(this.yaw) * step / n, c = Math.cos(this.yaw) * step / n;
       for (let i = 0; i < n; i++) {
         this.x += s; this.z += c;
-        if (L && L.blocked(this.x, this.z, .1)) { smash(this.x, this.z, .5); this.x -= s; this.z -= c; o.onEnd?.(this.x, this.y, this.z, true, this); return true; }
+        if (shut(this.x, this.z, .1)) { smash(this.x, this.z, .5); this.x -= s; this.z -= c; o.onEnd?.(this.x, this.y, this.z, true, this); return true; }
         for (const f of G.foes) { if (!live(f) || this.hit?.has(f) || Math.hypot(f.x - this.x, f.z - this.z) > (o.r ?? .35) + f.r) continue; this.hit?.add(f); if (o.onHit(f, this)) return true; }
       }
       smash(this.x, this.z, .5); this.left -= step; o.trail?.(this.x, this.y, this.z, dt, this); p?.set(this.x, this.y, this.z, this.yaw, 0, o.spin ? this.t * o.spin : 0);
@@ -113,6 +113,8 @@ export function shoot(h, o) {
     end() { p?.kill(); },
   });
 }
+/** 날아가는 것이 벽이나 키 큰 소품에 막히나. 낮은 소품 위로는 넘어간다: 보이는 적은 맞힐 수 있어야 한다 */
+export const shut = (x, z, r) => { const L = G.level; return !!L && (L.barred ? L.barred(x, z, r) : L.blocked(x, z, r)); };
 export function seek(x, z, yaw, r, half) { let b = null, bs = r; for (const f of G.foes) { if (!live(f)) continue; const d = Math.hypot(f.x - x, f.z - z) - f.r; if (d >= bs || (d > .8 && Math.abs(wrap(Math.atan2(f.x - x, f.z - z) - yaw)) > half)) continue; bs = d; b = f; } return b; }
 
 /** 벽에 막히지 않는 착지점 */

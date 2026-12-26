@@ -79,14 +79,15 @@ const sum = {}; const probe = (cls, slot, exp, { tal = {}, dist = 2, n = 1, t = 
 console.log('스킬 피해(허수아비 1명)'); const some = c => c > 0;
 
 const r3 = x => Math.round(x * 1000) / 1000;
-probe('lancer', 0, { [r3(.82)]: some, [r3(.82*1.7)]: some }, { dist: 1.7 }); probe('lancer', 0, { [r3(.82*1.3)]: some, [r3(.82*1.7*1.3)]: some, [r3(.82)]: c => c === 0 }, { dist: 2.8 });
-probe('lancer', 1, { 1.5: 1 }, { dist: 3 }); probe('lancer', 3, { 3: 1 }, { dist: 5 }); probe('lancer', 3, { 3: 1, 1.8: 1 }, { dist: 5, tal: { vaultTwice: 1 } });
+const M = (i, k = 1) => r3(CLASSES.lancer.skills[i].mul * k); // 배수는 data.js를 따른다
+probe('lancer', 0, { [M(0)]: some, [M(0, 1.7)]: some }, { dist: 1.7 }); probe('lancer', 0, { [M(0, 1.3)]: some, [M(0, 1.7*1.3)]: some, [M(0)]: c => c === 0 }, { dist: 2.8 });
+probe('lancer', 1, { [M(1)]: 1 }, { dist: 3 }); probe('lancer', 3, { [M(3)]: 1 }, { dist: 5 }); probe('lancer', 3, { [M(3)]: 1, [M(3, .6)]: 1 }, { dist: 5, tal: { vaultTwice: 1 } });
 probe('lancer', 4, { 1.7: c => c >= 3 && c <= 4, .68: c => c >= 4 && c <= 6, 5.44: 1, .85: 1 }, { dist: 2.4, t: 6 }); probe('lancer', 4, { 1.7: c => c >= 1 && c <= 4, 5.44: 1 }, { dist: 6.5, t: 6 });
 
 const dummy = (x, z, o = {}) => foe(x, z, { hp: 1e6, maxHp: 1e6, mass: 1e6, type: 'zombie', ...o }), cast = (slot, aim = null) => input.queue.push({ type: 'skill', slot, aim }), ms = () => hits.filter(x => !x.q.dot && !x.kill).map(x => +x.mul.toFixed(3));
 { // 3단 찌르기
   const h = fresh('lancer', { talents: { thrustWave: 1, thrustBleed: 1 } }); h.stats.crit = 0; h.res = 100; const f = dummy(0, 4), far = dummy(0, 12); hits.length = 0; T(h.charges[1] === 3 && h.chargeMax[1] === 3, '시작 충전 3 ' + h.charges[1]);
-  cast(1); run(.3); T(h.thr.on && h.charges[1] === 2 && h.cds[1] > 0 && h.cds[1] < h.cdMax[1], '1단 뒤 창 열림 ' + h.charges[1] + ' ' + h.cds[1]); cast(1); run(.3); T(h.charges[1] === 1, '2단'); cast(1); run(.05); T(h.charges[1] === 0 && !h.thr.on && h.cds[1] > 5.4 - .1, '3단에서 바로 대기시간 ' + h.cds[1]); run(1); T(ms().join() === '1.5,1.95,2.7,1.2' , '배율 ' + ms()); T(f.st.bleed?.t > 0, '출혈'); T(Math.abs(h.res - 100) < 40, '자원 ' + h.res); run(3.9); T(h.charges[1] === 0, '아직 대기'); run(1); T(h.charges[1] === 3 && h.cds[1] === 0, '한꺼번에 재충전 ' + h.charges[1]);
+  cast(1); run(.3); T(h.thr.on && h.charges[1] === 2 && h.cds[1] > 0 && h.cds[1] < h.cdMax[1], '1단 뒤 창 열림 ' + h.charges[1] + ' ' + h.cds[1]); cast(1); run(.3); T(h.charges[1] === 1, '2단'); cast(1); run(.05); T(h.charges[1] === 0 && !h.thr.on && h.cds[1] > 5.4 - .1, '3단에서 바로 대기시간 ' + h.cds[1]); run(1); T(ms().join() === [M(1), M(1, 1.3), M(1, 1.8), M(1, .8), M(1, .8)].join() , '배율 ' + ms()); T(f.st.bleed?.t > 0, '출혈'); T(Math.abs(h.res - 100) < 40, '자원 ' + h.res); run(3.9); T(h.charges[1] === 0, '아직 대기'); run(1); T(h.charges[1] === 3 && h.cds[1] === 0, '한꺼번에 재충전 ' + h.charges[1]);
   h.res = 100; cast(1); run(1.9); T(h.thr.on, '1.9초 열려 있음'); run(.5); T(!h.thr.on && h.charges[1] === 0 && h.cds[1] > 5, '창이 닫히면 대기시간 ' + h.cds[1]); }
 { const h = fresh('lancer', { talents: { thrustReset: 1 } }); h.res = 100; foe(0, 3, { hp: 1, type: 'zombie' }); dummy(0, 5); cast(1); run(.3); T(h.thr.renew, '처치 기억'); cast(1); run(.25); cast(1); run(.2); T(h.charges[1] === 3 && h.cds[1] === 0, '끝없는 연격 ' + h.charges[1] + ' ' + h.cds[1]); }
 { const h = fresh('lancer', { talents: { thrustReset: 1 } }); h.res = 100; dummy(0, 5); cast(1); run(.25); cast(1); run(.25); foe(0, h.z + 2, { hp: 1, type: 'zombie' }); cast(1); run(.6); T(h.charges[1] === 3 && h.cds[1] === 0, '3단 처치로 재개 ' + h.charges[1]); }
@@ -130,5 +131,8 @@ if (F) { const out = []; for (const type of ['zombie', 'skel', 'archer', 'hound'
     for (let i = 0; i < 1500; i++) { if (type === 'bloater' && f.dead) break; h.res = 100; if (!h.act && !(h.inv > 0)) { h.cds[2] = 0; h.charges[2] = 1; cast(2); } const p = h.onParry; if (p && !p.w) { h.onParry = o => { ok++; p(o); }; h.onParry.w = 1; } const hp = f.hp; let k = 1 / 60; if (G.stopT > 0) { G.stopT -= k; k *= .04; } else if (G.slowT > 0) { G.slowT -= k; k *= G.slowK; } G.real += 1 / 60; G.time += k; h.update(k); F.updateFoes(k); G.runTimers(k); if (f.hp < hp) hitBack++; input.queue.length = 0; } F.clearFoes(); G.foes = []; }
   out.push(`${type} 받아침 ${ok} 피격 ${hurt} 반격 적중 ${hitBack}`); T(ok > 0, type + ' 받아치기'); }
   console.log('  적 종류별 받아치기(자세를 되풀이): ' + out.join(' / ')); }
+// ── 고친 고장 ──
+{ const h = fresh('lancer'); run(1); h.res = 100; h.braced = G.time + 5; h.parry = 5; h.onParry = () => { }; dummy(0, 8); cast(2); run(1.2); T(h.parry > 3 && h.parry < 4.2, '사슬이 준 자세가 달그림자 뒤에도 남는다 ' + h.parry); }
+{ const h = fresh('lancer'); run(1); h.res = 100; h.braced = G.time + 5; dummy(0, 8); cast(2); run(.1); hurtHero({ dmg: 9, x: 0, z: 6 }); run(1.4); T(!(h.parry > 0), '받아치면 남은 자세도 끝난다 ' + h.parry); }
 G.hero.dispose(); T(live.size === 0, '마지막 정리 ' + [...live].map(h => h.kind)); T(smashes > 1000, 'smash 호출'); console.error = err0;
 console.log(fails ? `실패 ${fails}건` : '모두 통과'); process.exit(fails ? 1 : 0);

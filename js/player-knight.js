@@ -46,7 +46,7 @@ function dash(h, aim) {
     cutLine(x0 - s * .3, 1.02, z0 - c * .3, h.x + s * 1.6, 1.02, h.z + c * 1.6, RED, .2, .3); cutLine(x0, 1.04, z0, h.x + s * 1.9, 1.04, h.z + c * 1.9, HOT, .06, .22);
     fx.slash({ x: h.x, y: 1.05, z: h.z, yaw, radius: 3, arc: 3.4, tilt: -.12, color: RED, color2: HOT, dur: .28, width: 1.25, intensity: 4 }); halo('streak', 10, h.x, 1, h.z, .4, 6, .26, .09, 0, EMB, 5, 1, 3, 1.5); flashLight(h.x, 1.2, h.z, RED, 24, 7, .25); snd('sword', h.x, h.z, .8);
     smashCone(h, yaw, 2.6); cutThrough(h.x, h.z, h.x + s * 1.4, h.z + c * 1.4);
-    if (h.tal('dashWave')) wave(h, yaw);
+    if (h.tal('dashWave')) wave(h, x0, z0, yaw);
   };
   const cutThrough = (xa, za, xb, zb) => {
     const list = foesInLine(xa, za, xb, zb, 1.15).filter(f => !hit.has(f)); if (!list.length) return; for (const f of list) hit.add(f);
@@ -65,9 +65,10 @@ function dash(h, aim) {
     end: (a, quiet) => { if (!ended && !quiet) finish(a); },
   });
 }
-function wave(h, yaw) {
+/** 돌진을 시작한 자리에서 뻗어 나간다. 끝난 자리에서 쏘면 이미 지나친 적을 못 맞힌다 */
+function wave(h, x, z, yaw) {
   const S = h.C.skills[1], s = Math.sin(yaw), c = Math.cos(yaw); snd('sword', h.x, h.z, .7, 1.25);
-  shoot(h, { x: h.x + s * 1.2, z: h.z + c * 1.2, y: .95, yaw, speed: 17, range: 9, r: 1.05, pierce: true, prop: 'wave', propOpt: { color: RED }, scale: 1.35,
+  shoot(h, { x: x + s * .6, z: z + c * .6, y: .95, yaw, speed: 24, range: 12, r: 1.05, pierce: true, prop: 'wave', propOpt: { color: RED }, scale: 1.35,
     onHit: f => { strike(h, [f], { mul: S.mul * .6, element: 'blood', skill: true, knock: 4, dirX: s, dirZ: c, fx: 'swordHit', color: '#ff6a4a', shake: .08, vol: .6 }); return false; },
     trail: (x, y, z) => { for (let i = 0; i < 2; i++) { const o = rand(-1, 1); puff('streak', x + c * o, y + rand(-.2, .2), z - s * o, -s * 2, rand(0, .5), -c * 2, .26, .1, 0, i ? EMB : RED, 4, 0, 1, 1, 1.5); } },
     onEnd: (x, y, z) => halo('streak', 8, x, y, z, .2, 5, .22, .09, 0, RED, 4, 0, 3, 1.4) });

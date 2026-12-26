@@ -92,13 +92,13 @@ function pierce(h, S, Q, st, x0, z0, yaw) {
   for (const q of [-1, 1]) later(h, .035, () => { const ox = c * q * .55, oz = -s * q * .55; cutLine(x0 + ox * 1.6, y, z0 + oz * 1.6, ex + ox * .2 + s * .5, y, ez + oz * .2 + c * .5, INDIGO, .3, .26); cutLine(x0 + ox * 1.6, y + .02, z0 + oz * 1.6, ex + ox * .2 + s * .5, y + .02, ez + oz * .2 + c * .5, SILVER, .07, .24); });
   slash({ x: ex - s * 3.1, y: 1, z: ez - c * 3.1, yaw, radius: 3.4, arc: 2.3, color: INDIGO, color2: WHITE, dur: .34, width: 1.5, intensity: 3, sparks: 12 });
   for (let i = 0; i < 4; i++) later(h, .02 + i * .028, () => { const k = (i + 1) / 4.4, px = x0 + s * L * k, pz = z0 + c * L * k; puff('ring', px, y, pz, 0, 0, 0, .26, .4, 2.1 + i * .3, i % 2 ? INDIGO : SILVER, 2.4); for (const q of [-1, 1]) for (let j = 0; j < 3; j++) puff('streak', px, y, pz, c * q * rand(4, 9) + s * 3, rand(-1, 3), -s * q * rand(4, 9) + c * 3, .26, .1, 0, j ? MOON : WHITE, 4, -4, 2, 1, 2.4); });
-  if (h.tal('thrustWave')) spearWave(h, S, hx + s * .9, hz + c * .9, yaw);
+  if (h.tal('thrustWave')) spearWave(h, S, x0, z0, yaw);
 }
 function thrustHit(h, r) { if (r.n) h.gain(2 * Math.min(3, r.n)); if (!r.kills || !h.tal('thrustReset')) return; const c = chain(h); if (c.on) { if (!c.renew) { c.renew = true; snd('perfect', h.x, h.z, .25, 1.8); } } else if (h.charges[1] <= 0) rearm(h); }
 /** 특성 '창기': 창 모양 달빛이 뻗어 나간다 */
 function spearWave(h, S, x, z, yaw) {
   const s = Math.sin(yaw), c = Math.cos(yaw); snd('swing2', x, z, .7, .8);
-  shoot(h, { x, z, y: 1.05, yaw, speed: 21, range: 8.5, r: .85, pierce: true, prop: 'wave', propOpt: { color: MOON, intensity: .6 }, scale: 1.25,
+  shoot(h, { x, z, y: 1.05, yaw, speed: 21, range: 11, r: .85, pierce: true, prop: 'wave', propOpt: { color: MOON, intensity: .6 }, scale: 1.25,
     onHit: f => { thrustHit(h, strike(h, [f], { mul: S.mul * .8, element: 'moon', skill: true, knock: 5, dirX: s, dirZ: c, ...HIT, fxScale: .6, shake: .1, vol: .6 })); return false; },
     trail: (px, y, pz, dt, q) => { if ((q.gap = (q.gap || 0) - dt) > 0) return; q.gap = .03; cutLine(px - s * 2.6, y, pz - c * 2.6, px + s * 1.7, y, pz + c * 1.7, SILVER, .16, .09); for (let i = 0; i < 2; i++) { const o = rand(-.8, .8); puff('streak', px + c * o, y + rand(-.2, .2), pz - s * o, -s * 3, 0, -c * 3, .24, .09, 0, i ? INDIGO : SILVER, 4, 0, 1, 1, 2); } },
     onEnd: (px, y, pz) => { halo('streak', 9, px, y, pz, .2, 6, .22, .09, 0, SILVER, 4, 0, 3, 1.6); puff('ring', px, y, pz, 0, 0, 0, .2, .3, 1.8, MOON, 2.2); } });
@@ -107,7 +107,8 @@ function spearWave(h, S, x, z, yaw) {
 // ── 달그림자 ── 자세 동안 h.parry가 남아 있고, 이때 맞으면 combat.hurtHero가 onParry를 부른다
 function parry(h) {
   const S = h.C.skills[2], T = .5 + (h.tal('parryLong') ? .35 : 0), fx = G.fx; let ring = 0, turn = rand(6.28), off = false; if (h.inv <= .65) h.inv = 0;   // 남은 무적이 받아치기를 가로채지 않게
-  h.parry = T; h.onParry = o => riposte(h, S, o); snd('shadow', h.x, h.z, .5, 1.7); snd('equip', h.x, h.z, .45, 1.5); fx.decal('rune', h.x, h.z, { size: 1.5, color: INDIGO, intensity: .9, life: T, fadeIn: .05 }); halo('streak', 12, h.x, 1, h.z, 1.9, -10, .16, .08, .02, SILVER, 4, 0, 0, 2.2);
+  h.parry = Math.max(h.parry || 0, T); h.onParry = o => riposte(h, S, o); const rest = () => Math.max(0, (h.braced || 0) - G.time);   // 원장의 사슬이 준 자세가 남아 있으면 끝나고도 이어진다
+  snd('shadow', h.x, h.z, .5, 1.7); snd('equip', h.x, h.z, .45, 1.5); fx.decal('rune', h.x, h.z, { size: 1.5, color: INDIGO, intensity: .9, life: T, fadeIn: .05 }); halo('streak', 12, h.x, 1, h.z, 1.9, -10, .16, .08, .02, SILVER, 4, 0, 0, 2.2);
   const light = fx.light(h.x, 1.4, h.z, { color: INDIGO, intensity: 6, dist: 5 });
   h.start({
     id: 'parry', clip: 'parry', dur: T + .24, slot: 2, move: .25, turn: false, cancelDodge: 0, cancelSkill: T + .07, cancelAtk: T + .13, cancelMove: T + .15,
@@ -116,15 +117,15 @@ function parry(h) {
       if (a.t < T) { // 몸을 감싼 달 원반: 은빛 테, 남색 바탕, 안을 도는 초승달
         if ((ring -= dt) <= 0) { ring = .05; turn += .62; const g = Math.min(1, a.t / .07), q = 2.5 * (1.25 - .25 * g); puff('ring', h.x, y, h.z, 0, 0, 0, .13, q, q * 1.03, SILVER, .95); puff('glow', h.x, y, h.z, 0, 0, 0, .14, 2.7, 2.7, INDIGO, .22); slash({ x: h.x, y, z: h.z, yaw: SIDE, radius: 1.28, arc: 2.1, tilt: Math.PI / 2 + Math.sin(turn) * .25, reverse: Math.sin(turn * .7) > 0, color: MOON, color2: WHITE, dur: .15, width: .5, intensity: 2, sparks: 1 }); }
         const q = a.t * 11; for (let i = 0; i < 2; i++) puff('glow', h.x + Math.sin(q + i * 3.14) * 1.15, y + Math.sin(q * .5) * .5, h.z + Math.cos(q + i * 3.14) * 1.15, 0, 0, 0, .18, .16, .02, i ? MOON : SILVER, 4, 0, 0);
-      } else if (!off) { off = true; h.parry = 0; light?.kill(); halo('smoke', 5, h.x, .8, h.z, .7, 1.4, .4, .5, .9, '#2a3052', 1, .2, 3); snd('swing', h.x, h.z, .3, .7); }
+      } else if (!off) { off = true; h.parry = rest(); light?.kill(); halo('smoke', 5, h.x, .8, h.z, .7, 1.4, .4, .5, .9, '#2a3052', 1, .2, 3); snd('swing', h.x, h.z, .3, .7); }
     },
-    end() { h.parry = 0; light?.kill(); },
+    end() { h.parry = rest(); light?.kill(); },
   });
 }
 /** 받아쳤다: 쇳소리·멈춤 → 초승달 반격 */
 export function riposte(h, S, o = {}) {
   const fx = G.fx, D = Number.isFinite(o.x) && Number.isFinite(o.z) ? Math.hypot(o.x - h.x, o.z - h.z) : 0; if (D > .15) h.yaw = yawTo(h.x, h.z, o.x, o.z); const yaw = h.yaw, s = Math.sin(yaw), c = Math.cos(yaw), px = h.x + s * .95, pz = h.z + c * .95;
-  h.parry = 0; h.inv = Math.max(h.inv, .6); h.cds[2] = 0; h.charges[2] = h.chargeMax[2]; h.gain(15); h.fightT = 4;
+  h.parry = h.braced = 0; h.inv = Math.max(h.inv, .6); h.cds[2] = 0; h.charges[2] = h.chargeMax[2]; h.gain(15); h.fightT = 4;
   G.hitstop(.13); G.slowmo(.28, .42); G.shake(.4); G.input?.vibrate?.(40); snd('clang', h.x, h.z, .75, 1.55); snd('perfect', h.x, h.z, .6, 1.2); snd('sword', h.x, h.z, .8, 1.35); say(h, tr('받아치기!'));
   glint(px, 1.25, pz, 2); puff('ring', px, 1.2, pz, 0, 0, 0, .34, .5, 3.4, SILVER, 1.5); puff('ring', px, 1.2, pz, 0, 0, 0, .5, .3, 5, INDIGO, 2, 0, 0, 1, 0, .05); fx.shock(h.x, 1.1, h.z, { radius: 5, strength: .45, life: .5 }); flashLight(px, 1.4, pz, INDIGO, 18, 8, .4); h.rig.afterimage(SILVER, .5);
   for (let i = 0; i < 12; i++) { const q = yaw + rand(-1.2, 1.2); puff('streak', px, 1.2, pz, Math.sin(q) * rand(5, 12), rand(-1, 5), Math.cos(q) * rand(5, 12), rand(.2, .4), .09, 0, i % 3 ? SILVER : MOON, 5, -8, 1.5, 1, 2.6); }
@@ -274,5 +275,5 @@ export const lancer = {
       if (dt > 0 && h.act?.id !== 'vault') { h.rig.tip(TIPV); if (Number.isFinite(TIPV.x)) { const st = 3 - c.left; puff('glow', TIPV.x, TIPV.y, TIPV.z, 0, .3, 0, .22, .16 + st * .1, .02, MOON, 2.6, 0, 0); if (Math.random() < dt * 14 * st) puff('flare', TIPV.x, TIPV.y, TIPV.z, 0, 0, 0, .16, .3 + st * .2, .05, SILVER, 3.6); } }   // 이어 찌를 수 있으면 창끝이 빛난다
     } else if (h.charges[1] > 0 && h.charges[1] < h.chargeMax[1]) { h.charges[1] = h.chargeMax[1]; h.cds[1] = 0; }
   },
-  reset(h) { h.parry = 0; const c = chain(h); if (c.on) { c.on = c.renew = false; h.charges[1] = 0; h.cds[1] = h.cdMax[1]; } h.tipAt = -9; },
+  reset(h) { h.parry = h.braced = 0; const c = chain(h); if (c.on) { c.on = c.renew = false; h.charges[1] = 0; h.cds[1] = h.cdMax[1]; } h.tipAt = -9; },
 };

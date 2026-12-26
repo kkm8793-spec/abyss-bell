@@ -7,13 +7,13 @@ export const CLASS_ORDER = ['knight', 'mage', 'rogue', 'gunner', 'witch', 'lance
 export const CLASSES = {
   knight: {
     name: tr('혈기사'), tag: tr('대검 · 근접 · 묵직함'), color: '#ff3b2f', res: tr('분노'), resColor: '#d8322a', resMax: 100, resStart: 0, resRegen: -1.5,
-    hp: 150, armor: 12, speed: 5.3, desc: tr('맞을수록, 때릴수록 분노가 찬다. 적진 한복판에서 대검을 휘두르는 전사.'), diff: 1,
+    hp: 165, armor: 16, speed: 5.3, desc: tr('맞을수록, 때릴수록 분노가 찬다. 적진 한복판에서 대검을 휘두르는 전사.'), diff: 1,
     skills: [
-      { id: 'cleave', name: tr('대검 연격'), icon: 'sword', aim: 'dir', range: 2.7, cd: 0, cost: 0, mul: 1, desc: tr('3연속 베기. 마지막 일격은 땅을 울리며 크게 때린다. 맞힐 때마다 분노 획득.') },
-      { id: 'dash', name: tr('돌진 베기'), icon: 'dash', aim: 'dir', range: 7, cd: 5, cost: 15, mul: 1.9, desc: tr('조준한 방향으로 돌진하며 경로의 적을 모두 벤다. 돌진 중 무적.') },
-      { id: 'whirl', name: tr('피의 회오리'), icon: 'whirl', aim: 'self', hold: true, range: 3.1, cd: 1.5, cost: 8, drain: 20, mul: .62, desc: tr('누르는 동안 회전하며 이동. 초당 분노 20을 쓰고 주변 적을 계속 벤다.') },
-      { id: 'leap', name: tr('대지 파쇄'), icon: 'leap', aim: 'point', range: 8.5, radius: 3.6, cd: 9, cost: 25, mul: 3.2, desc: tr('조준한 곳으로 뛰어올라 내려찍는다. 넓은 범위 피해와 기절.') },
-      { id: 'judge', name: tr('심판의 검비'), icon: 'judge', aim: 'self', range: 8, cd: 38, cost: 0, mul: 2.2, ult: true, desc: tr('거대한 핏빛 검이 주변에 쏟아지고, 마지막 대검이 모든 것을 가른다.') },
+      { id: 'cleave', name: tr('대검 연격'), icon: 'sword', aim: 'dir', range: 2.7, cd: 0, cost: 0, mul: 1.2, desc: tr('3연속 베기. 마지막 일격은 땅을 울리며 크게 때린다. 맞힐 때마다 분노 획득.') },
+      { id: 'dash', name: tr('돌진 베기'), icon: 'dash', aim: 'dir', range: 7, cd: 5, cost: 15, mul: 2.3, desc: tr('조준한 방향으로 돌진하며 경로의 적을 모두 벤다. 돌진 중 무적.') },
+      { id: 'whirl', name: tr('피의 회오리'), icon: 'whirl', aim: 'self', hold: true, range: 3.1, cd: 1.5, cost: 8, drain: 20, mul: .88, desc: tr('누르는 동안 회전하며 이동. 초당 분노 20을 쓰고 주변 적을 계속 벤다. 도는 동안 받는 피해가 25% 줄어든다.') },
+      { id: 'leap', name: tr('대지 파쇄'), icon: 'leap', aim: 'point', range: 8.5, radius: 3.6, cd: 9, cost: 25, mul: 3.6, desc: tr('조준한 곳으로 뛰어올라 내려찍는다. 넓은 범위 피해와 기절.') },
+      { id: 'judge', name: tr('심판의 검비'), icon: 'judge', aim: 'self', range: 8, cd: 38, cost: 0, mul: 2.7, ult: true, desc: tr('거대한 핏빛 검이 주변에 쏟아지고, 마지막 대검이 모든 것을 가른다.') },
     ],
     talents: [
       { id: 'dash2', name: tr('핏빛 잔상'), skill: 1, desc: tr('돌진 베기를 2회까지 연속으로 쓸 수 있다.') },
@@ -62,7 +62,7 @@ export const CLASSES = {
     talents: [
       { id: 'fan12', name: tr('칼날 폭풍'), skill: 1, desc: tr('단검을 12개 던진다.') },
       { id: 'fanVenom', name: tr('맹독'), skill: 1, desc: tr('단검이 4초간 독 피해를 입힌다.') },
-      { id: 'fanFree', name: tr('손재주'), skill: 1, desc: tr('되돌아온 단검을 받을 때마다 기력 4를 얻는다.') },
+      { id: 'fanFree', name: tr('손재주'), skill: 1, desc: tr('되돌아온 단검을 받을 때마다 칼날 부채의 재사용 대기시간이 0.2초 줄어든다.') },
       { id: 'stepNova', name: tr('그림자 파열'), skill: 2, desc: tr('그림자 걸음이 주변 적에게도 60% 피해를 준다.') },
       { id: 'stepClone', name: tr('잔영'), skill: 2, desc: tr('떠난 자리에 2초간 적을 끌어들이고 폭발하는 분신을 남긴다.') },
       { id: 'step2', name: tr('이중 도약'), skill: 2, desc: tr('그림자 걸음을 2회까지 쓸 수 있다.') },
@@ -119,10 +119,10 @@ export const CLASSES = {
     name: tr('월식창'), tag: tr('언월도 · 연계 · 받아치기'), color: '#dfe8ff', res: tr('월광'), resColor: '#8fa6e8', resMax: 100, resStart: 60, resRegen: 7,
     hp: 124, armor: 8, speed: 5.7, desc: tr('긴 창끝의 거리를 지배한다. 받아치고, 찌르고, 달처럼 떨어지는 무희.'), diff: 3,
     skills: [
-      { id: 'glaive', name: tr('언월무'), icon: 'glaive', aim: 'dir', range: 3.4, cd: 0, cost: 0, mul: .82, desc: tr('4연속 넓은 베기. 창끝(먼 거리)으로 맞히면 피해 30% 증가.') },
-      { id: 'thrust', name: tr('월광 찌르기'), icon: 'thrust', aim: 'dir', range: 6, cd: 5.5, cost: 12, mul: 1.5, desc: tr('앞으로 파고들며 찌른다. 2초 안에 다시 누르면 3단까지 이어지고 점점 강해진다.') },
+      { id: 'glaive', name: tr('언월무'), icon: 'glaive', aim: 'dir', range: 3.4, cd: 0, cost: 0, mul: .87, desc: tr('4연속 넓은 베기. 창끝(먼 거리)으로 맞히면 피해 30% 증가.') },
+      { id: 'thrust', name: tr('월광 찌르기'), icon: 'thrust', aim: 'dir', range: 6, cd: 5.5, cost: 12, mul: 1.6, desc: tr('앞으로 파고들며 찌른다. 2초 안에 다시 누르면 3단까지 이어지고 점점 강해진다.') },
       { id: 'parry', name: tr('달그림자'), icon: 'parry', aim: 'self', range: 4.2, cd: 5, cost: 8, mul: 3.6, desc: tr('0.5초간 받아치기 자세. 이때 맞으면 피해를 무효로 하고 주변을 크게 벤다. 성공하면 바로 다시 쓸 수 있다.') },
-      { id: 'vault', name: tr('초승달 낙하'), icon: 'vault', aim: 'point', range: 8.5, radius: 3.4, cd: 8, cost: 22, mul: 3, desc: tr('달까지 뛰어올라 조준한 곳에 내리꽂힌다. 공중에서는 무적.') },
+      { id: 'vault', name: tr('초승달 낙하'), icon: 'vault', aim: 'point', range: 8.5, radius: 3.4, cd: 8, cost: 22, mul: 3.5, desc: tr('달까지 뛰어올라 조준한 곳에 내리꽂힌다. 공중에서는 무적.') },
       { id: 'eclipse', name: tr('개기월식'), icon: 'eclipse', aim: 'self', range: 9.5, cd: 40, cost: 0, mul: 1.7, ult: true, desc: tr('하늘에 검은 달이 뜬다. 달빛 초승달이 사방을 가르고, 마지막에 달이 떨어진다.') },
     ],
     talents: [
@@ -267,7 +267,7 @@ export const SOULS = {
   embalm: { name: tr('검은 방부액'), from: tr('염습사 오스카'), icon: 'soul_embalm', color: '#8fd06a', aim: 'point', range: 10, radius: 3.4, cd: 12, mul: .5, taint: 0, desc: tr('조준한 곳에 항아리를 던져 5초 동안 독 웅덩이를 만든다. 안에 있는 적은 받는 피해가 20% 커진다.'), passive: tr('치명타 확률 +4%') },
   lamp: { name: tr('꺼지지 않는 등불'), from: tr('야경꾼 도로테'), icon: 'soul_lamp', color: '#ffc45a', aim: 'point', range: 7, radius: 1.2, cd: 16, mul: .9, taint: 0, desc: tr('조준한 곳에 등불을 세운다. 7초 동안 가까운 적에게 불덩이를 쏜다.'), passive: tr('스킬 피해 +6%') },
   bather: { name: tr('끓는 물결'), from: tr('때밀이 구스타프'), icon: 'soul_bather', color: '#7fd8e8', aim: 'dir', range: 10, radius: 2, cd: 10, mul: 2.6, taint: 0, desc: tr('조준한 쪽으로 끓는 물결이 밀려가 적을 밀어내고 화상을 입힌다.'), passive: tr('이동 속도 +4%') },
-  sleep: { name: tr('깊은 잠'), from: tr('잠의 군주 누메아'), icon: 'soul_sleep', color: '#9a8cff', aim: 'self', range: 7.5, radius: 7.5, cd: 20, mul: 1, taint: 0, desc: tr('주변의 적을 3초 동안 재운다. 잠든 적이 처음 맞는 공격은 피해가 250%(보스는 100%) 더 들어간다.'), passive: tr('재사용 대기시간 -4%') },
+  sleep: { name: tr('깊은 잠'), from: tr('잠의 군주 누메아'), icon: 'soul_sleep', color: '#9a8cff', aim: 'self', range: 7.5, radius: 7.5, cd: 20, mul: 1, taint: 0, desc: tr('주변의 적을 3초 동안 재운다. 잠든 적이 처음 맞는 공격은 피해가 250%(보스는 100%) 더 들어간다. 약한 타격으로는 깨지 않는다.'), passive: tr('재사용 대기시간 -4%') },
   warden: { name: tr('되돌린 문'), from: tr('문지기'), icon: 'soul_warden', color: '#e6dcc0', aim: 'self', range: 4, radius: 4, cd: 18, mul: 3, taint: 0, desc: tr('3초 전에 있던 자리로 돌아간다. 그때 체력이 더 많았다면 되찾는다. 떠난 자리와 돌아온 자리가 함께 터진다.'), passive: tr('최대 체력 +6%') },
   echo: { name: tr('거인의 걸음'), from: tr('기억 속의 모르반'), icon: 'soul_echo', color: '#ff9a5a', aim: 'dir', range: 11, radius: 2.4, cd: 13, mul: 1.9, taint: 0, desc: tr('거인의 망치가 조준한 쪽으로 세 번 내려찍으며 나아간다. 맞은 적은 잠깐 기절한다.'), passive: tr('피해 +6%') },
 };

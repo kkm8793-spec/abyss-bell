@@ -2,7 +2,7 @@
 import { tr } from './lang.js';
 import { G, V, clamp, lerp, rand, wrap, yawTo } from './core.js';
 import { addStatus, foesIn, foesInCone, healHero } from './combat.js';
-import { behind, bestSpot, cutLine, during, flashLight, halo, landing, later, live, pickFoe, puff, smash, smashCone, snd, star, strike } from './player-common.js';
+import { behind, bestSpot, cutLine, during, flashLight, halo, landing, later, live, pickFoe, puff, shut, smash, smashCone, snd, star, strike } from './player-common.js';
 
 const TEAL = '#1fe8bb', AQUA = '#8dffe6', NIGHT = '#0c5a55', VIO = '#5a3cff', WHITE = '#eafffa', VENOM = '#8cff4a';
 const O = { x: 0, z: 0 }, HAND = V();
@@ -43,12 +43,12 @@ function knife(h, S, yaw, out, back, n, i) {
   h.add({ x: h.x + s0 * .5, z: h.z + c0 * .5, t: 0, st: 0, v: 9, up(dt) {
     if (dt <= 0) return false; this.t += dt; const px = this.x, pz = this.z; let dx, dz;
     if (this.st === 0) {
-      const k = Math.min(1, this.t / OUT), e = 1 - (1 - k) ** 2, d = S.range * e - gone; gone += d; const m = Math.max(1, Math.ceil(d / .35)); let wall = false; for (let j = 0; j < m && !wall; j++) { this.x += s0 * d / m; this.z += c0 * d / m; if (G.level?.blocked(this.x, this.z, .08)) { this.x -= s0 * d / m; this.z -= c0 * d / m; wall = true; smash(this.x, this.z, .6); puff('flare', this.x, 1.1, this.z, 0, 0, 0, .12, .9, .1, WHITE, 5); } }
+      const k = Math.min(1, this.t / OUT), e = 1 - (1 - k) ** 2, d = S.range * e - gone; gone += d; const m = Math.max(1, Math.ceil(d / .35)); let wall = false; for (let j = 0; j < m && !wall; j++) { this.x += s0 * d / m; this.z += c0 * d / m; if (shut(this.x, this.z, .08)) { this.x -= s0 * d / m; this.z -= c0 * d / m; wall = true; smash(this.x, this.z, .6); puff('flare', this.x, 1.1, this.z, 0, 0, 0, .12, .9, .1, WHITE, 5); } }
       dx = s0; dz = c0; if (wall || k >= 1) { this.st = 1; this.t = 0; set.clear(); }
     } else if (this.st === 1) { dx = s0; dz = c0; if (this.t > HANG) { this.st = 2; this.t = 0; } }
     else {
       const ax = h.x - this.x, az = h.z - this.z, d = Math.hypot(ax, az) || 1; this.v = Math.min(34, this.v + 90 * dt); dx = ax / d; dz = az / d; const m = Math.min(d, this.v * dt); this.x += dx * m; this.z += dz * m;
-      if (d < .7 || this.t > 1.6) { if (!h.dead && d < 2) { const o = hand(h, i % 2 ? 'L' : 'R'); puff('flare', o.x, o.y, o.z, 0, 0, 0, .1, .7, .1, col, 4); if (i < 3) snd('knife', h.x, h.z, .22, 1.5 + i * .12); if (h.tal('fanFree')) h.gain(4); } return true; }
+      if (d < .7 || this.t > 1.6) { if (!h.dead && d < 2) { const o = hand(h, i % 2 ? 'L' : 'R'); puff('flare', o.x, o.y, o.z, 0, 0, 0, .1, .7, .1, col, 4); if (i < 3) snd('knife', h.x, h.z, .22, 1.5 + i * .12); if (h.tal('fanFree') && h.cds[1] > 0) h.cds[1] = Math.max(.01, h.cds[1] - .2); } return true; }
     }
     if (this.st !== 1) {
       const mp = this.st === 0 ? out : back, cap = this.st === 0 ? capO : capB; smash(this.x, this.z, .5);

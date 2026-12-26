@@ -92,7 +92,7 @@ export function createHero(cls, save = {}) {
     if (!free(a, 'cancelSkill')) return; buf = null;
     h.res -= cost; const again = i === 1 && h.leg('twin') && chance(.3);
     if (!again) { h.charges[i]--; if (!S.hold) h.startCd(i); }
-    h.finish(false); h.kx = h.kz = 0; h.fightT = Math.max(h.fightT, 2); atkI = 0; if (cls === 'rogue' && i === 3) h.lock = 0;
+    h.finish(false); if (i > 4 && a?.id === 'whirl') h.cds[2] = Math.min(h.cds[2], .3); /* 흡수한 힘을 섞어도 회오리를 곧바로 이을 수 있다 */ h.kx = h.kz = 0; h.fightT = Math.max(h.fightT, 2); atkI = 0; if (cls === 'rogue' && i === 3) h.lock = 0;
     if (i > 4) castSoul(h, i, b.aim); else K.skills[i](h, b.aim, b.hold); G.emit('cast', i);
     if (again) { G.fx.burst('perfect', h.x, 1.2, h.z, { color: '#ff8a1f', scale: .6 }); G.ui?.number(h.x, 2.6, h.z, tr('쌍둥이!'), 'info', '#ff8a1f'); h.rig.afterimage('#ff8a1f', .5); }
   }
@@ -182,7 +182,7 @@ export function createHero(cls, save = {}) {
     if (h.dodgeN < h.dodgeMax && (h.dodgeCd -= dt) <= 0) { h.dodgeN++; h.dodgeCd = h.dodgeN < h.dodgeMax ? DODGE.recharge : 0; } else if (h.dodgeN >= h.dodgeMax) h.dodgeCd = 0;
     if (h.inv > 0) h.inv = Math.max(0, h.inv - dt); if (h.dodgeAge < 99) h.dodgeAge += dt; if (h.slowT > 0) h.slowT = Math.max(0, h.slowT - dt); if (h.comboT > 0 && (h.comboT -= dt) <= 0) { h.comboT = 0; h.combo = 0; }
     if (h.stealth > 0 && (h.stealth -= dt) <= 0) { h.stealth = 0; G.fx.burst('shadowPuff', h.x, 1, h.z, { color: K.color, scale: .5 }); } if (h.shieldT > 0 && (h.shieldT -= dt) <= 0) { h.shieldT = 0; h.shield = 0; }
-    const b = h.buff; if (b.insight > 0) b.insight = Math.max(0, b.insight - dt); if (b.iron > 0) b.iron = Math.max(0, b.iron - dt); h.dr = 1 - (b.iron > 0 ? .6 : 1) * (h.ward > 0 ? .75 : 1); if (h.ward > 0) h.ward -= dt; if ((h.pastT = (h.pastT || 0) - dt) <= 0) { h.pastT = .1; const p = h.past; p.push({ x: h.x, z: h.z, hp: h.hp }); if (p.length > 30) p.shift(); } if (h.fightT > 0) h.fightT -= dt; if (atkT > 0 && (atkT -= dt) <= 0) atkI = 0; if (denyT > 0) denyT -= dt; if (h.potionCd > 0) h.potionCd = Math.max(0, h.potionCd - dt);
+    const b = h.buff; if (b.insight > 0) b.insight = Math.max(0, b.insight - dt); if (b.iron > 0) b.iron = Math.max(0, b.iron - dt); h.dr = 1 - (b.iron > 0 ? .6 : 1) * (h.ward > 0 ? .75 : 1) * (h.act?.id === 'whirl' ? .75 : 1); if (h.ward > 0) h.ward -= dt; if ((h.pastT = (h.pastT || 0) - dt) <= 0) { h.pastT = .1; const p = h.past; p.push({ x: h.x, z: h.z, hp: h.hp }); if (p.length > 30) p.shift(); } if (h.fightT > 0) h.fightT -= dt; if (atkT > 0 && (atkT -= dt) <= 0) atkI = 0; if (denyT > 0) denyT -= dt; if (h.potionCd > 0) h.potionCd = Math.max(0, h.potionCd - dt);
     if (!h.dead) { if (potT > 0) { potT -= dt; healHero(potN * dt, true); if (Math.random() < dt * 14) puff('glow', h.x + rand(-.4, .4), rand(.1, .8), h.z + rand(-.4, .4), 0, 1.7, 0, .6, .13, .02, '#ff6a78', 4, 0, 0); } if (C.resRegen > 0 || h.fightT <= 0) h.res = clamp(h.res + C.resRegen * dt, 0, h.maxRes); }
     if (zoomT > 0 && (zoomT -= dt) <= 0) h.camZoom = 1; for (let i = trails.length - 1; i >= 0; i--) if ((trails[i].t -= dt) <= 0) { trails[i].h.stop(); trails.splice(i, 1); }
   }

@@ -34,9 +34,9 @@ export function hurtFoe(f, o) {
   const s = h.stats; let n = o.flat ?? s.atk * o.mul * (o.skill ? s.elem : 1), crit = false;
   if (!o.dot) {
     n *= rand(.92, 1.08); crit = o.crit || chance(s.crit); if (crit) n *= s.critMul;
-    if (h.buff.insight > 0) n *= 1.5; if (h.buff.resonance > 0) n *= 1 + .12 * h.buff.resonance; if (hasLegend(h, 'oath') && h.hp < h.stats.maxHp * .4) n *= 1.4; if (f.st.freeze && o.element === 'light') n *= 1.5;
+    if (h.buff.insight > 0) n *= 1.5; if (h.buff.resonance > 0) n *= 1 + .07 * h.buff.resonance; if (hasLegend(h, 'oath') && h.hp < h.stats.maxHp * .4) n *= 1.4; if (f.st.freeze && o.element === 'light' && o.skill) n *= 1.5;
   }
-  if (f.st.hunted) n *= 1.2; if (f.st.asleep && !o.dot) { n *= f.boss ? 2 : 3.5; delete f.st.asleep; delete f.st.stun; G.fx?.burst('perfect', f.x, f.h * .6, f.z, { color: '#b9acff', scale: .8 }); } // 잠든 적의 첫 매
+  if (f.st.hunted) n *= 1.2; if (f.st.asleep && !o.dot && !o.minor && (o.mul ?? 1) >= .6) { n *= f.boss ? 2 : 3.5; delete f.st.asleep; delete f.st.stun; G.fx?.burst('perfect', f.x, f.h * .6, f.z, { color: '#b9acff', scale: .8 }); } // 잠든 적의 첫 매
   if (f.guard) n *= f.guard(o) ?? 1; n = Math.max(1, Math.round(n));
   if (f.shield > 0) { const a = Math.min(f.shield, n); f.shield -= a; if (f.shield <= 0) { G.fx?.burst('shield', f.x, f.h * .6, f.z, { color: '#9dffb0' }); G.audio?.play('shatter'); } if (a >= n) { G.ui?.number(f.x, f.h + .3, f.z, n, 'info'); f.onHurt?.(0, o); return n; } n -= a; }
   f.hp -= n; f.lastHit = G.time; G.ui?.number(f.x + rand(-.3, .3), f.h + .2, f.z + rand(-.3, .3), n, o.dot ? 'dot' : crit ? 'crit' : 'hit', ELEM[o.element || 'phys']);

@@ -29,9 +29,12 @@ window.Bot = (() => {
     const [d, f] = near[0] || [99];
     if (f && d < 13 && G.level.los(h.x, h.z, f.x, f.z)) {
       const ux = (f.x - h.x) / (d + f.r || 1), uz = (f.z - h.z) / (d + f.r || 1); if (d > want) { mx = ux; mz = uz; } else if (ranged && d < 3.5) { mx = -ux; mz = -uz; } if (d < (ranged ? 10 : 2.4)) I.attack = true;
+      // 직업별 싸움법(test/tactics-*.js)이 있으면 움직임, 공격, 기술을 거기에 맡긴다. 피하기와 물약은 아래에서 모두 같다
+      const T = window.TACTIC?.[h.cls]; if (T) { const o = T({ h, I, f, d, near, foes, ux, uz, dt, warned: !!window.warned, skilled: !!window.SKILLED }); mx = o.x; mz = o.z; I.attack = !!o.attack; } else {
       if (d < 7) for (const s of [4, 3, 1, 2]) { if (h.cds[s] > 0) { continue; } if (s === 4 && !(f.boss || f.elite?.length || near.filter(n => n[0] < 7).length > 3)) continue; if (Math.random() < dt * 4) { const C2 = window.SK?.[h.cls]?.[s]; if (C2?.hold) { I.queue.push({ type: 'down', slot: s }); const q = s; setTimeout(() => I.queue.push({ type: 'up', slot: q }), 60); } else I.queue.push({ type: 'skill', slot: s, aim: null }); break; } }
       if (d < 7 && h.equip) for (const s of [5, 6]) if (h.equip[s - 5] && h.cds[s] <= 0 && (h.comboSlot === s || near.filter(n => n[0] < 6).length > 2 || f.boss) && Math.random() < dt * 4) { I.queue.push({ type: 'skill', slot: s, aim: null }); break; }
       if (h.cls === 'lancer' && window.warned && h.cds[2] <= 0 && d < 5 && Math.random() < dt * 5) I.queue.push({ type: 'skill', slot: 2, aim: null });
+      }
       // 예고를 보고 절반쯤은 피한다
       if (dodgeCd < 0 && window.warned && Math.random() < dt * (window.SKILLED ? 9 : 2.5)) { I.queue.push({ type: 'dodge' }); const s = Math.random() < .5 ? 1 : -1; mx = -uz * s; mz = ux * s; dodgeCd = .8; stat.dodges++; }
     } else {
