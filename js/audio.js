@@ -57,10 +57,12 @@ export function createAudio() {
   const parts = n => Object.keys(LAYERS[n] || {}).filter(t => table?.music?.[t]);
   const trim = () => { const L = vol.music ? [...parts(want), ...(soon ? parts(next) : [])] : []; for (const n in dec) if (!tracks[n] && !L.includes(n)) delete dec[n]; };
   const idle = () => new Promise(ok => globalThis.requestIdleCallback ? requestIdleCallback(() => ok(), { timeout: 2000 }) : setTimeout(ok, 400));
+  let played = false; const begun = () => played ||= G.mode === 'play' && !G.ui?.blocking;
   /** 지금 곡, 다음 곡 차례로 하나씩 뒤에서 받아 둔다. 음악을 꺼 두었으면 받지 않는다 */
   async function prefetch() {
     const my = ++turn; await loading; try { await after; } catch { /* 무시 */ }
     for (const n of [...parts(want), ...parts(next)]) {
+      if (want === 'camp' && !parts(want).includes(n)) while (!begun()) { await new Promise(ok => setTimeout(ok, 500)); if (my !== turn) return; }   // 처음 켰을 때는 놀이가 시작된 뒤에 다음 곡을 받는다(포털은 그때까지 받은 양을 잰다)
       for (let i = 0; i < 4; i++) { if (!raw[n]) await idle(); if (my !== turn || !vol.music) return; try { await rawMusic(n); break; } catch { await new Promise(ok => setTimeout(ok, 3000 << i)); } } if (my !== turn) return;
       if (missed && live() && want) { missed = false; applyMusic(want, wantFade); }                                    // 받다가 끊겼던 곡을 이제 튼다
     }
