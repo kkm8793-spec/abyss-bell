@@ -22,16 +22,16 @@ const slashFx = (f, r, half, o = {}) => G.fx.slash({ x: f.x, y: o.y ?? f.h * .6,
 
 // ── 썩은 순례자 ── 느리게 비틀거리다 팔을 길게 뻗어 덮친다
 function* grab(f) {
-  const w = 1 * f.tk, t = tele(f, 'line', { h: 3, w: 1.4, t: w }), post = swing(f, 'atk', w); snd('growl', f, .35, rand(.75, .95));
+  const w = 1 * f.tk, t = tele(f, 'line', { h: 3, w: 1.4, t: w, small: true }), post = swing(f, 'atk', w); snd('growl', f, .35, rand(.75, .95));
   yield* aim(f, [t], w - .2, w * .55, 2.6); t.follow = false; f.armor = true; yield* lunge(f, f.yaw, 1.25, w); f.armor = false;
   strike(t, 1, { slow: .7, knock: 1 }); snd('swing', f, .5, .7); G.fx.burst('dust', f.x, .1, f.z, { scale: .5 }); rest(f, 1.5, 2.8); yield post * .8;
 }
 // ── 해골 파수병 ── 한 바퀴 돌며 틈을 보다가 빠르게 벤다. 정면 공격을 방패로 막기도 한다
 function* slash(f) {
-  let w = .62 * f.tk, t = tele(f, 'cone', { r: 2.45, arc: .8, t: w }), post = swing(f, 'atk', w);
+  let w = .62 * f.tk, t = tele(f, 'cone', { r: 2.45, arc: .8, t: w, small: true }), post = swing(f, 'atk', w);
   yield* aim(f, [t], w - .14, w * .5, 5); t.follow = false; yield* lunge(f, f.yaw, .45, w); strike(t); slashFx(f, 2.3, .85); snd('swing', f, .7);
   if (chance(.35) && !f.lost) {
-    yield post * .3; mark(f); w = .58 * f.tk; turn(f, facing(f), 12, .1); t = tele(f, 'cone', { r: 2.7, arc: .8, t: w }); post = swing(f, 'atk2', w); yield* aim(f, [t], w - .14, w * .4, 5); t.follow = false; yield* lunge(f, f.yaw, .7, w); strike(t, 1.1); slashFx(f, 2.6, .85, { reverse: true }); snd('swing', f, .7, 1.1);
+    yield post * .3; mark(f); w = .58 * f.tk; turn(f, facing(f), 12, .1); t = tele(f, 'cone', { r: 2.7, arc: .8, t: w, small: true }); post = swing(f, 'atk2', w); yield* aim(f, [t], w - .14, w * .4, 5); t.follow = false; yield* lunge(f, f.yaw, .7, w); strike(t, 1.1); slashFx(f, 2.6, .85, { reverse: true }); snd('swing', f, .7, 1.1);
   }
   rest(f, 1.3, 2.5); f.circle = rand(.5, 1.4); yield post * .75;
 }
@@ -39,7 +39,7 @@ export function guardUp(f) { f.guardT = 1.25; f.guardCd = G.time + rand(4, 7); f
 export function guardBreak(f) { f.guardT = 0; G.ui?.number(f.x, f.h + .5, f.z, tr('방패 깨짐'), 'info'); G.fx.burst('bone', f.x, 1.1, f.z, { scale: 1.2 }); snd('shatter', f, .7, .8); f.dazeNow?.(1.3); }
 // ── 해골 궁수 ── 6~8m를 지키며 붉은 선으로 겨눈 뒤 쏜다. 쏘고 나면 자리를 옮긴다
 function* volley(f) {
-  const w = 1 * f.tk, n = f.elite.length || f.level >= 12 ? 3 : 1, T = []; for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * .24; T.push(tele(f, 'line', { yaw: f.yaw + a, h: reach(f.x, f.z, f.yaw + a, 12, .1), w: .5, t: w, proj: true, intensity: .85 })); }
+  const w = 1 * f.tk, n = f.elite.length || f.level >= 12 ? 3 : 1, T = []; for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * .24; T.push(tele(f, 'line', { yaw: f.yaw + a, h: reach(f.x, f.z, f.yaw + a, 12, .1), w: .5, t: w, proj: true, intensity: .85, small: true })); }
   const post = swing(f, 'shoot', w); yield* aim(f, T, w - .36, w - .36, 7); for (const t of T) t.follow = false; yield* till(f, w);
   snd('bow', f, .8); for (const t of T) arrow(f, t.yaw); rest(f, 1.7, 2.9); f.side = chance(.5) ? 1 : -1; f.move = rand(.9, 1.6); yield post * .7;
 }
@@ -51,7 +51,7 @@ function orbTrail(x, y, z) { P.x = x + rand(-.1, .1); P.y = y + rand(-.1, .1); P
 function* hopBack(f) { const y = facing(f) + Math.PI; f.rig.play('hurt', { dur: .4 }); f.hopCd = G.time + 4; yield* lunge(f, y + rand(-.5, .5), 3.2, .3, k => { f.y = Math.sin(k * Math.PI) * .5; }); f.y = 0; f.cd = Math.min(f.cd, .5); yield .08; }
 // ── 굶주린 사냥개 ── 무리로 둘러싸고 돌다가 한 마리씩 직선으로 뛰어든다
 function* pounce(f) {
-  const w = .66 * f.tk, len = clamp(Math.hypot(f.tx - f.x, f.tz - f.z) + 1.7, 3.4, 6), t = tele(f, 'line', { h: len + .3, w: 1.1, t: w }), post = swing(f, 'atk', w); snd('growl', f, .7, 1.2);
+  const w = .66 * f.tk, len = clamp(Math.hypot(f.tx - f.x, f.tz - f.z) + 1.7, 3.4, 6), t = tele(f, 'line', { h: len + .3, w: 1.1, t: w, small: true }), post = swing(f, 'atk', w); snd('growl', f, .7, 1.2);
   yield* aim(f, [t], w, w * .6, 6); t.follow = false; const s = t; yield* lunge(f, f.yaw, len, w + len / 14, k => { f.y = Math.sin(k * Math.PI) * .75; if (!f.hitOnce && inside(s)) contact(f, 1, { knock: 2 }, .42); });
   f.y = 0; G.fx.burst('dust', f.x, .1, f.z, { scale: .5 }); rest(f, 1.6, 3); f.side = -f.side; f.move = rand(.7, 1.3); yield Math.max(.12, post - len / 14) * .6;
 }
@@ -86,7 +86,7 @@ function* phase(f) {
   f.wx = f.wz = 0; f.ghostT = 0; f.rig.alpha(1); f.cd = Math.min(f.cd, .1); yield .12;
 }
 function* claw(f) {
-  const w = .68 * f.tk, t = tele(f, 'cone', { r: 2.5, arc: .85, t: w }), post = swing(f, 'atk', w); snd('wail', f, .35, 1.4); yield* aim(f, [t], w - .16, w * .5, 6); t.follow = false; yield* lunge(f, f.yaw, .8, w);
+  const w = .68 * f.tk, t = tele(f, 'cone', { r: 2.5, arc: .85, t: w, small: true }), post = swing(f, 'atk', w); snd('wail', f, .35, 1.4); yield* aim(f, [t], w - .16, w * .5, 6); t.follow = false; yield* lunge(f, f.yaw, .8, w);
   strike(t, 1, { slow: 1.4, element: 'shadow' }); slashFx(f, 2.4, .9, { color: '#ff4a6a', color2: '#dfe8ff' }); snd('swing2', f, .7); rest(f, 1.3, 2.2); f.phaseCd = G.time + rand(.4, 1.2); yield post * .75;
 }
 // ── 도살꾼 ── 크고 느린 큰칼. 돌진이 벽에 박히면 스스로 기절한다

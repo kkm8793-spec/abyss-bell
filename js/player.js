@@ -167,7 +167,7 @@ export function createHero(cls, save = {}) {
   /** 마우스로 할 때: 발밑에서 포인터 쪽으로 펼친 작은 부채꼴. 포인터를 보지 않아도 어디를 칠지 안다 */
   function wayFx() {
     const y = h.dead ? null : G.input?.pointYaw ?? null; if (y === null) { way?.kill(); way = null; return; }
-    if (!way || way.dead) way = G.fx.decal('aimCone', h.x, h.z, { size: 1.8, w: 0, arc: .34, yaw: y, color: '#ffe6b0', intensity: .8 }); way.set({ x: h.x, z: h.z, yaw: y });
+    if (!way || way.dead) way = G.fx.decal('aimCone', h.x, h.z, { size: 1.7, arc: .3, yaw: y, color: '#ffe6b0', intensity: .4 }); way.set({ x: h.x, z: h.z, yaw: y });
   }
   /** 지금 노리는 적의 발밑 고리 */
   function targetFx() {

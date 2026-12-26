@@ -4,6 +4,7 @@ import { tr } from './lang.js';
 import * as T from 'three';
 import { G, clamp, damp, rand, wrap, yawTo } from './core.js';
 import { hurtHero } from './combat.js';
+import { settings } from './ui-settings.js';
 
 export const RED = '#ff2a1a';
 export const HR = .2;                       // 바닥 예고 판정에서 영웅 반지름(실제 .4보다 후하게)
@@ -61,11 +62,12 @@ export function swing(f, clip, w) { const k = HITS_BY[f.type]?.[clip] ?? HITS[cl
 // ── 위험 예고 ──
 const DECAL = { circle: 'warn', cone: 'warnCone', line: 'warnLine', ring: 'warnRing' };
 /** kind: circle(r) cone(r, arc 반각, yaw) line(w 폭, h 길이, yaw) ring(w 안쪽, r 바깥). t초 뒤가 타격 순간.
+ *  small: 졸개의 기본 공격. 설정이 '큰 공격만'이면 그리지 않는다(판정은 같다. 정예는 언제나 그린다)
  *  free: 시전자가 끊겨도 남음. follow: 시전자를 따라감(ox,oz만큼 떨어진 채) */
 export function tele(f, kind, o) {
   const t = { f, kind, x: o.x ?? f.x, z: o.z ?? f.z, yaw: o.yaw ?? f.yaw, r: o.r || 0, arc: o.arc || 0, w: o.w || 0, h: o.h || 0, t: o.t, life: o.t, follow: o.follow ?? !o.free, proj: !!o.proj, dirty: false, dead: false, d: null };
   t.ox = t.x - f.x; t.oz = t.z - f.z;
-  t.d = G.fx.decal(DECAL[kind], t.x, t.z, { size: t.r, w: t.w, h: t.h, yaw: t.yaw, arc: t.arc, color: o.color || RED, life: o.t, intensity: o.intensity ?? clamp(1.75 - Math.max(t.r * 2, Math.sqrt(t.w * t.h) * 1.6) * .09, .75, 1.6) });   // 넓을수록 은은하게
+  if (!o.small || settings.zones !== 'big' || f.elite?.length) t.d = G.fx.decal(DECAL[kind], t.x, t.z, { size: t.r, w: t.w, h: t.h, yaw: t.yaw, arc: t.arc, color: o.color || RED, life: o.t, intensity: o.intensity ?? clamp(1.75 - Math.max(t.r * 2, Math.sqrt(t.w * t.h) * 1.6) * .09, .75, 1.6) });   // 넓을수록 은은하게
   K.teles.push(t); if (!o.free) f.teles.push(t); return t;
 }
 export function killTele(t) { if (t.dead) return; t.dead = true; t.d?.kill?.(); }

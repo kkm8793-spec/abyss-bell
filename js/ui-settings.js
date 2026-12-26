@@ -2,8 +2,8 @@
 import { G } from './core.js';
 import { box } from './box.js';
 const KEY = 'abyss-bell-settings';
-export const DEFAULTS = { music: .7, sfx: .9, quality: 'auto', vibration: true, shake: true, size: 'normal', swap: false };
-const OK = { music: v => typeof v === 'number' && v >= 0 && v <= 1, quality: v => ['auto', 'low', 'mid', 'high'].includes(v), size: v => ['small', 'normal', 'large'].includes(v) }; OK.sfx = OK.music; OK.vibration = OK.shake = OK.swap = v => typeof v === 'boolean';
+export const DEFAULTS = { music: .7, sfx: .9, quality: 'auto', vibration: true, shake: true, size: 'normal', swap: false, zones: 'all' };
+const OK = { music: v => typeof v === 'number' && v >= 0 && v <= 1, quality: v => ['auto', 'low', 'mid', 'high'].includes(v), size: v => ['small', 'normal', 'large'].includes(v), zones: v => ['big', 'all'].includes(v) }; OK.sfx = OK.music; OK.vibration = OK.shake = OK.swap = v => typeof v === 'boolean';
 export const settings = { ...DEFAULTS };
 try { const s = JSON.parse(box.getItem(KEY)); if (s) for (const k in DEFAULTS) if (OK[k](s[k])) settings[k] = s[k]; } catch { /* 저장소를 못 쓰면 기본값 */ }
 export function setSetting(key, value) {

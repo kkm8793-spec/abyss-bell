@@ -24,12 +24,12 @@ function* doze(f) { f.rage = 0; calmAura(f); f.vuln = 1.25; f.rig.play('nod', { 
 const calmAura = f => { const c = f.elite.length ? { fire: '#ff6a1f', frost: '#7fd4ff', storm: '#c9a0ff', swift: '#ffe27a', ward: '#9dffb0', vamp: '#ff4468' }[f.elite[0]] : null; f.rig.aura(c); };
 /** 달려들며 베개로 내리친다 */
 function* smack(f) {
-  const w = .6 * f.tk, t = tele(f, 'cone', { r: 2.3, arc: .75, t: w }), post = swing(f, 'atk', w); snd('growl', f, .3, 1.5); yield* aim(f, [t], w - .16, w * .55, 6); t.follow = false; f.armor = true; yield* lunge(f, f.yaw, 1.1, w); f.armor = false;
+  const w = .6 * f.tk, t = tele(f, 'cone', { r: 2.3, arc: .75, t: w, small: true }), post = swing(f, 'atk', w); snd('growl', f, .3, 1.5); yield* aim(f, [t], w - .16, w * .55, 6); t.follow = false; f.armor = true; yield* lunge(f, f.yaw, 1.1, w); f.armor = false;
   strike(t, 1, { knock: 3, slow: .5 }); snd('swing2', f, .6, .8); const x = f.x + Math.sin(f.yaw) * 1.3, z = f.z + Math.cos(f.yaw) * 1.3; G.fx.burst('dust', x, .15, z, { scale: .6 }); feathers(x, .5, z, 6); f.cd = rand(.35, .7) * f.cdK; f.hitN = (f.hitN || 0) + 1; yield post * .55;
 }
 /** 껴안으려 덮친다. 빗나가면 앞으로 고꾸라져 틈이 난다 */
 function* smother(f) {
-  const w = .72 * f.tk, len = clamp(f.d - .4, 1.8, 3.6), t = tele(f, 'line', { h: len + .8, w: 1.2, t: w }), post = swing(f, 'atk2', w); yield* aim(f, [t], w - .12, w * .6, 5); t.follow = false; f.armor = true; yield* lunge(f, f.yaw, len, w + .1); f.armor = false;
+  const w = .72 * f.tk, len = clamp(f.d - .4, 1.8, 3.6), t = tele(f, 'line', { h: len + .8, w: 1.2, t: w, small: true }), post = swing(f, 'atk2', w); yield* aim(f, [t], w - .12, w * .6, 5); t.follow = false; f.armor = true; yield* lunge(f, f.yaw, len, w + .1); f.armor = false;
   const r = strike(t, 1.1, { slow: 1.4 }); snd('swing', f, .5, .7); feathers(f.x, .9, f.z, 5); f.cd = rand(.5, .9) * f.cdK; if (r === 'miss' || r === 'dodge') { f.vuln = 1.2; yield post + .35; f.vuln = 1; } else yield post * .8;
 }
 function feathers(x, y, z, n) { for (let i = 0; i < n; i++) dot(x + rand(-.4, .4), y + rand(0, .5), z + rand(-.4, .4), { vx: rand(-1.4, 1.4), vy: rand(.6, 2), vz: rand(-1.4, 1.4), life: rand(.7, 1.4), size: .2, size1: .14, color: '#d8d4c4', i: .7, sprite: 'feather' }); }
@@ -60,7 +60,7 @@ function* fling(f) {
 }
 /** 붙은 상대를 등으로 후려친다. 바닥에 불씨 셋 */
 function* shoo(f) {
-  const w = .72 * f.tk, t = tele(f, 'cone', { r: 2.7, arc: 1.15, t: w }), post = swing(f, 'atk', w); yield* aim(f, [t], w, w * .5, 5); strike(t, .9, { knock: 6, element: 'fire' }); snd('swing', f, .7, .75); snd('fire', f, .35);
+  const w = .72 * f.tk, t = tele(f, 'cone', { r: 2.7, arc: 1.15, t: w, small: true }), post = swing(f, 'atk', w); yield* aim(f, [t], w, w * .5, 5); strike(t, .9, { knock: 6, element: 'fire' }); snd('swing', f, .7, .75); snd('fire', f, .35);
   G.fx.slash({ x: f.x, y: .8, z: f.z, yaw: f.yaw, radius: 2.6, arc: 2.3, color: '#ff8a2a', color2: '#ffe0a0', dur: .26, width: .9, intensity: 2.2 }); for (let i = -1; i < 2; i++) { const a = f.yaw + i * .75, r = Math.min(2, reach(f.x, f.z, a, 2, .1)); ember(f, f.x + Math.sin(a) * r, f.z + Math.cos(a) * r, { r: .6, life: 1.8, k: .18 }); }
   f.shooCd = G.time + rand(3, 4.5); f.cd = Math.max(f.cd, .6); f.move = 1.3; yield post * .7;
 }
