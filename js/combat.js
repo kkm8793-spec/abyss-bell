@@ -42,7 +42,7 @@ export function hurtFoe(f, o) {
   f.hp -= n; f.lastHit = G.time; G.ui?.number(f.x + rand(-.3, .3), f.h + .2, f.z + rand(-.3, .3), n, o.dot ? 'dot' : crit ? 'crit' : 'hit', ELEM[o.element || 'phys']);
   if (f.boss && h.cls === 'witch' && f.maxHp) { f.shed = (f.shed || 0) + n / f.maxHp; if (f.shed >= .042) { f.shed = 0; const a = rand(6.28), x = f.x + Math.sin(a) * (f.r + 1), z = f.z + Math.cos(a) * (f.r + 1), ok = !G.level || !G.level.blocked(x, z, .3); spill(ok ? x : f.x, ok ? z : f.z); } } // 뼈무녀에게는 보스가 맞을 때마다 뼛조각을 흘린다(시체로 친다)
   if (!o.dot) {
-    const heal = (s.loh || 0) * Math.min(1, (o.mul ?? 1)) + (hasLegend(h, 'oath') ? n * .04 : 0); if (heal) healHero(heal, true);
+    const heal = (s.loh || 0) * Math.min(1, (o.mul ?? 1)); if (heal) healHero(heal, true); if (hasLegend(h, 'oath')) sap(n * .04);
     if (o.knock && o.dir) { const k = o.knock / Math.sqrt(f.mass); f.vx += o.dir.x * k; f.vz += o.dir.z * k; }
     if (!o.noProc) { if (crit && hasLegend(h, 'thunder') && chance(.25)) G.after(.05, () => bolt(f)); if (hasLegend(h, 'frost')) { f.frostN = (f.frostN || 0) + 1; addStatus(f, 'chill', 2); if (f.frostN >= 5) { f.frostN = 0; addStatus(f, 'freeze', 1.4); } } }
     h.combo = (h.comboT > 0 ? h.combo : 0) + 1; h.comboT = 2.5;
@@ -63,6 +63,8 @@ export const corpses = [];
 export function spill(x, z) { corpses.push({ x, z, t: G.time, r: .5, type: 'shed' }); if (corpses.length > 24) corpses.shift(); G.fx?.burst('boneRise', x, 0, z, { color: '#a94dff', scale: .5 }); }
 export const corpsesIn = (x, z, r) => corpses.filter(c => !c.used && G.time - c.t < 9 && Math.hypot(c.x - x, c.z - z) < r + c.r);
 export const norm = (x, z) => { const d = Math.hypot(x, z) || 1; return { x: x / d, z: z / d }; };
+/** 준 피해로 회복(피의 갈증, 피의 서약). 1초에 최대 체력의 8%까지: 탑 깊은 층에서는 피해가 체력보다 훨씬 빨리 커져서, 끝이 없으면 죽지 않게 된다 */
+export function sap(n) { const h = G.hero, M = h.stats.maxHp * .08; h.sapN = Math.max(0, (h.sapN || 0) - M * Math.max(0, G.time - (h.sapT ?? G.time))); h.sapT = G.time; const k = Math.min(n, M - h.sapN); if (k > 0) { h.sapN += k; healHero(k, true); } }
 export function healHero(n, quiet) { const h = G.hero; if (h.dead) return; h.healAcc = (h.healAcc || 0) + n; const k = Math.floor(h.healAcc); if (k < 1) return; h.healAcc -= k; const b = h.hp; h.hp = Math.min(h.stats.maxHp, h.hp + k); if (!quiet && h.hp > b) G.ui?.number(h.x, 2.2, h.z, '+' + Math.round(h.hp - b), 'heal'); }
 // ── 적 → 영웅 ──
 /** o: {dmg, x, z(공격 근원), element, knock, sure(회피 불가), slow(초), name(공격자 이름)}. 반환 'hit'|'perfect'|'dodge'|'none' */

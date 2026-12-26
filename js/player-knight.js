@@ -1,7 +1,7 @@
 // 혈기사: 묵직한 대검 3연격, 돌진, 회오리, 도약, 검비
 import { tr } from './lang.js';
 import { G, clamp, rand, yawTo } from './core.js';
-import { addStatus, foesIn, foesInCone, foesInLine, healHero } from './combat.js';
+import { addStatus, foesIn, foesInCone, foesInLine, sap } from './combat.js';
 import { bestSpot, cutLine, flashLight, halo, landing, later, live, pickFoe, propFx, puff, shoot, smash, smashCone, snd, strike } from './player-common.js';
 
 const RED = '#ff2418', DEEP = '#c4101a', EMB = '#ff7a30', HOT = '#ffd9a8', FIRE = '#ff8a2a', GOLD = '#ffb45e';   // GOLD: 바닥 문양·조준. 적의 붉은 예고와 헷갈리지 않게 한다
@@ -88,7 +88,7 @@ function whirl(h, aim, hold) {
       if ((tick -= dt) <= 0) {
         tick += .2; if (tick < 0) tick = .2; smash(h.x, h.z, S.range);
         const r = strike(h, foesIn(h.x, h.z, S.range), { mul: S.mul, element: fire ? 'fire' : 'blood', skill: true, knock: h.tal('whirlPull') ? 0 : .9, fx: 'swordHit', fxScale: .8, color: fire ? '#ffb060' : '#ff6a4a', stop: .018, shake: .11, vol: .7, each: f => { if (fire) addStatus(f, 'burn', 3, { dps: h.stats.atk * .3 }); } });
-        if (r.dmg && h.tal('whirlHeal')) { healHero(r.dmg * .06, true); for (let i = 0; i < Math.min(6, r.n * 2); i++) { const t = rand(6.28); puff('glow', h.x + Math.sin(t) * 2, 1, h.z + Math.cos(t) * 2, -Math.sin(t) * 5, .6, -Math.cos(t) * 5, .38, .2, .04, '#ff3a4a', 4, 0, 0, 1); } }
+        if (r.dmg && h.tal('whirlHeal')) { sap(r.dmg * .06); for (let i = 0; i < Math.min(6, r.n * 2); i++) { const t = rand(6.28); puff('glow', h.x + Math.sin(t) * 2, 1, h.z + Math.cos(t) * 2, -Math.sin(t) * 5, .6, -Math.cos(t) * 5, .38, .2, .04, '#ff3a4a', 4, 0, 0, 1); } }
       }
       if (h.tal('whirlPull') && dt > 0) for (const f of G.foes) { if (!live(f) || f.boss) continue; const dx = h.x - f.x, dz = h.z - f.z, d = Math.hypot(dx, dz); if (d < 6.2 && d > 1.3) { const p = 26 * dt / Math.sqrt(f.mass || 1); f.vx += dx / d * p; f.vz += dz / d * p; } }
       if ((ring -= dt) <= 0) { ring = PER * .5; side = -side; fx.slash({ x: h.x, y: 1.05 + side * .16, z: h.z, yaw: a.t * 6.283 / PER, radius: S.range + .1, arc: 4.6, tilt: side * .1, color: fire ? '#ff5a14' : RED, color2: fire ? '#ffe08a' : HOT, dur: .27, width: 1 + heat * .35, intensity: 2.6 + heat }); if (heat >= 1 && side > 0) fx.decal('ring', h.x, h.z, { size: S.range + .5, color: fire ? FIRE : DEEP, intensity: .9, life: .34 }); }
