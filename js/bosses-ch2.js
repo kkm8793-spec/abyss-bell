@@ -1,6 +1,7 @@
 // 2장 중간 보스: 야경꾼 도로테(lamp), 때밀이 구스타프(bather)
 // 도로테: 방의 등불을 하나씩 끈다. 켜진 등 곁에서는 그녀가 약해지고, 어둠에서 덮쳐 올 때 등 곁에 서 있으면 눈이 멀어 큰 빈틈. 꺼진 등은 곁에 잠깐 서면 다시 켜진다.
 // 구스타프: 끓는 물이 식으면 미끄러운 바닥이 남는다. 그 위에서 몸을 던지면 벽까지 멈추지 못한다.
+import { tr } from './lang.js';
 import * as T from 'three';
 import { G, chance, clamp, rand, yawTo } from './core.js';
 import { hurtFoe } from './combat.js';
@@ -40,7 +41,7 @@ function mkLamp(f, x, z) {
   const clear = () => { for (const d of D) d?.kill?.(); D = []; };
   const dress = () => { clear(); if (l.lit) D = [G.fx.decal('aura', x, z, { size: LR * 1.15, color: FIRE, intensity: .5 }), G.fx.decal('range', x, z, { size: LR, color: FIRE, intensity: .8 })]; else D = [G.fx.decal('shadow', x, z, { size: LR * 1.25, color: '#000000', intensity: .9 }), G.fx.decal('range', x, z, { size: 1.25, color: DUSK, intensity: .45 })]; };
   const l = addHaz({ foe: null, type: 'lamp', x, z, lit: true, warm: 0, offAt: -9, boss: f,
-    off() { if (!l.lit) return; l.lit = false; l.warm = 0; l.offAt = G.time; if (made) dress(); for (let k = 0; k < 6; k++) puff('smoke', x, 2, z, rand(.5, 1.3), rand(.7, 1.2), .25, .9, '#59606e', .8); snd('smoke', l, .7, 1.2); tip(f, 'relight', '꺼진 등 곁에 잠깐 서 있으면 다시 켜져요'); },
+    off() { if (!l.lit) return; l.lit = false; l.warm = 0; l.offAt = G.time; if (made) dress(); for (let k = 0; k < 6; k++) puff('smoke', x, 2, z, rand(.5, 1.3), rand(.7, 1.2), .25, .9, '#59606e', .8); snd('smoke', l, .7, 1.2); tip(f, 'relight', tr('꺼진 등 곁에 잠깐 서 있으면 다시 켜져요')); },
     on() { if (l.lit) return; l.lit = true; l.warm = 0; if (made) dress(); G.fx.burst('fireImpact', x, 2, z, { color: FIRE, scale: .7 }); G.fx.decal('ring', x, z, { size: LR, color: FIRE, life: .5 }); G.fx.light(x, 2, z, { color: FIRE, intensity: 20, dist: 7, life: .5 }); snd('boltFire', l, .6, 1.2); },
     update(dt) {
       if (f.lampEnd && G.time > f.lampEnd) return false; t += dt; if (!made) { made = true; postMesh(); QT.setFromEuler(EU.set(0, x * 3, 0)); M4.compose(V1.set(x, 0, z), QT, V2.set(1, 1, 1)); posts.setMatrixAt(i, M4); glass.setMatrixAt(i, M4); posts.instanceMatrix.needsUpdate = glass.instanceMatrix.needsUpdate = true; dress(); }
@@ -58,11 +59,11 @@ function lampInit(f) {
   for (let i = 0; i < n; i++) { const a = a0 + i * Math.PI * 2 / n; let r = Math.min(R > 8 ? 6 : 4.4, reach(f.x, f.z, a, 7, .8) - .5), x = f.x + Math.sin(a) * r, z = f.z + Math.cos(a) * r; if (r < 2.2 || G.level.blocked(x, z, .3)) { const p = G.level.near(f.x, f.z, 2.6, 5); if (!p) continue; x = p.x; z = p.z; } if (f.lamps.some(l => Math.hypot(l.x - x, l.z - z) < 2)) continue; const l = mkLamp(f, x, z); if (l) f.lamps.push(l); }
 }
 function lampTick(f, dt) {
-  const l = !f.vanish && !!lightAt(f, f.x, f.z); if (l !== f.inLit) { f.inLit = l; f.lampK = l ? 1.35 : 1; f.speed = f.speed0 * (l ? .6 : 1.2); f.rig.aura(l ? FIRE : null); if (l && G.time - (f.litSay || -9) > 6) { f.litSay = G.time; say(f, '약해짐'); } }
+  const l = !f.vanish && !!lightAt(f, f.x, f.z); if (l !== f.inLit) { f.inLit = l; f.lampK = l ? 1.35 : 1; f.speed = f.speed0 * (l ? .6 : 1.2); f.rig.aura(l ? FIRE : null); if (l && G.time - (f.litSay || -9) > 6) { f.litSay = G.time; say(f, tr('약해짐')); } }
   bossTick(f, dt);
 }
 /** 불빛에 눈이 먼 큰 빈틈 */
-function* blind(f, t = 3.8) { G.fx.burst('perfect', f.x, 2, f.z, { color: FIRE, scale: 1.4 }); G.fx.shock(f.x, 1.5, f.z, { radius: 5, strength: .6, life: .5 }); G.fx.light(f.x, 2, f.z, { color: FIRE, intensity: 34, dist: 10, life: .6 }); snd('crit', f, 1, .8); G.shake(.4); G.hitstop(.06); yield* open(f, t, '눈이 멂'); }
+function* blind(f, t = 3.8) { G.fx.burst('perfect', f.x, 2, f.z, { color: FIRE, scale: 1.4 }); G.fx.shock(f.x, 1.5, f.z, { radius: 5, strength: .6, life: .5 }); G.fx.light(f.x, 2, f.z, { color: FIRE, intensity: 34, dist: 10, life: .6 }); snd('crit', f, 1, .8); G.shake(.4); G.hitstop(.06); yield* open(f, t, tr('눈이 멂')); }
 const LG = [[.9, 1.35], [.6, 1]];
 const lm = {
   *sweep(f) { // 장대 휩쓸기. 2단계는 되돌려 한 번 더
@@ -70,7 +71,7 @@ const lm = {
   },
   *hook(f) { // 긴 갈고리로 찔러 끌어당기고, 걸리면 곧바로 휩쓴다
     const w = .9, len = reach(f.x, f.z, f.yaw, 7.4, .2), t = tele(f, 'line', { h: len, w: 1.3, t: w }), post = swing(f, 'hook', w); snd('chain', f, .5, 1.4); yield* aim(f, [t], w, w * .62, 3.6); const s = Math.sin(t.yaw), c = Math.cos(t.yaw), r = strike(t, .85, { x: G.hero.x + s * 2, z: G.hero.z + c * 2, knock: 13 }); snd('stab', f, 1, .7); G.fx.slash({ x: f.x + s * 3.4, y: 1.2, z: f.z + c * 3.4, yaw: t.yaw, radius: 3.4, arc: .5, color: '#ff4a2a', color2: '#ffd9b0', dur: .2, width: .6, intensity: 2.2 });
-    if (r === 'hit') { say(f, '걸렸다', '#ff8a6a'); yield .25; yield* lm.sweep(f); return; } yield post + .15; gap(f, LG);
+    if (r === 'hit') { say(f, tr('걸렸다'), '#ff8a6a'); yield .25; yield* lm.sweep(f); return; } yield post + .15; gap(f, LG);
   },
   *embers(f) { // 훔친 불씨를 던진다. 꺼진 등 곁에 떨어지면 등이 켜진다
     const w = .9, n = f.phase > 1 ? 5 : 3, post = swing(f, 'cast', w); snd('castDark', f, .7, 1.2); yield* aim(f, [], w, w, 4); const a0 = rand(6.28);
@@ -79,12 +80,12 @@ const lm = {
   },
   *snuff(f) { // 등 하나를 끄러 간다. 끄는 동안 때리면 불이 치솟아 눈이 먼다
     const L = f.lamps.filter(l => l.lit).sort((a, b) => near(a.x, a.z) - near(b.x, b.z)), l = L[0]; if (!l) return; for (let t = 0; t < 2.6 && Math.hypot(l.x - f.x, l.z - f.z) > 2.3; t += f.dt) { const los = f.los; f.los = G.level.los(f.x, f.z, l.x, l.z); go(f, l.x, l.z, 5.6); f.los = los; turn(f, yawTo(f.x, f.z, l.x, l.z), 6, f.dt); yield 0; } f.wx = f.wz = 0;
-    if (!l.lit || Math.hypot(l.x - f.x, l.z - f.z) > 4) { f.cd = .3; return; } mark(f); const w = 2.1, h0 = f.hp, t = tele(f, 'circle', { x: l.x, z: l.z, r: 2.4, t: w, follow: false }); play(f, 'snuff', w, .88); say(f, '등을 끄려 한다', '#ffb08a'); tip(f, 'guard', '등을 끄는 동안 때리면 등을 지킬 수 있어요'); snd('castDark', f, .6, 1.5);
+    if (!l.lit || Math.hypot(l.x - f.x, l.z - f.z) > 4) { f.cd = .3; return; } mark(f); const w = 2.1, h0 = f.hp, t = tele(f, 'circle', { x: l.x, z: l.z, r: 2.4, t: w, follow: false }); play(f, 'snuff', w, .88); say(f, tr('등을 끄려 한다'), '#ffb08a'); tip(f, 'guard', tr('등을 끄는 동안 때리면 등을 지킬 수 있어요')); snd('castDark', f, .6, 1.5);
     while (f.actT < w - 1e-5) { turn(f, yawTo(f.x, f.z, l.x, l.z), 6, f.dt); if (chance(.3)) puff('glow', l.x + rand(-.3, .3), 2 + rand(-.2, .3), l.z + rand(-.3, .3), -.4, .4, .16, 0, FIRE, 2, 1); if (h0 - f.hp > f.maxHp * .035) { killTele(t); G.fx.burst('explosion', l.x, 2, l.z, { color: FIRE, scale: .9 }); f.unstop = true; yield* blind(f); f.unstop = false; gap(f, LG); return; } yield 0; }
     strike(t, 1.05, { knock: 6, slow: 1 }); G.fx.burst('shadowPuff', l.x, 1, l.z, { scale: 1.6 }); G.fx.decal('ring', l.x, l.z, { size: 3, color: DUSK, life: .5 }); l.off(); gap(f, LG); f.cd *= .6; yield .45;
   },
   *step(f) { // 어둠에서 사라졌다가 영웅 곁에 나타나 내려찍는다. 켜진 등 곁으로 달려가면 눈이 먼다
-    const n = f.phase; tip(f, 'step', '그녀가 사라지면 켜진 등 곁으로');
+    const n = f.phase; tip(f, 'step', tr('그녀가 사라지면 켜진 등 곁으로'));
     for (let i = 0; i < n; i++) {
       mark(f); f.unstop = true; f.rig.play('wrap', { dur: .55, hold: true }); snd('shadow', f, .8, .8); yield .42; G.fx.burst('shadowPuff', f.x, 1.2, f.z, { scale: 2, color: DUSK }); f.hidden = f.vanish = true; yield i ? .4 : .75; const h = G.hero; if (h.dead) { f.hidden = f.vanish = f.unstop = false; return; }
       const a = yawTo(h.x, h.z, f.home.x, f.home.z) + rand(-.6, .6), p = G.level.clamp(h.x + Math.sin(a) * 2.2, h.z + Math.cos(a) * 2.2, h.x, h.z, f.r * .9), w = .95, tx = h.x, tz = h.z; f.x = p.x; f.z = p.z; f.mvx = f.mvz = 0; G.level.move(f, 0, 0, f.r); f.yaw = yawTo(f.x, f.z, tx, tz); mark(f);
@@ -94,7 +95,7 @@ const lm = {
     } gap(f, LG);
   },
   *night(f) { // 소등: 어둠의 고리가 방을 훑는다. 켜진 등 곁이 안전하고, 그 등은 대신 꺼진다
-    const w = 1.5, g = []; f.rig.play('summon', { dur: w / .5 }); snd('wail', f, .8, .7); say(f, '소등', '#ff8a6a'); tip(f, 'night', '어둠의 고리는 켜진 등 곁에서 막을 수 있어요'); const q = wave(f, f.x, f.z, { r0: 1.2, r1: Math.max(9, f.R + 3), speed: 5, k: 1.1, hold: w, gaps: g, half: .5, height: 1.1, color: '#ff2a3a', from: f, start: () => { snd('nova', f, 1, .6); G.shake(.5); G.fx.shock(f.x, 1, f.z, { radius: 8, strength: .7, life: .6 }); } }); q.inGap = (x, z) => !!lightAt(f, x, z);
+    const w = 1.5, g = []; f.rig.play('summon', { dur: w / .5 }); snd('wail', f, .8, .7); say(f, tr('소등'), '#ff8a6a'); tip(f, 'night', tr('어둠의 고리는 켜진 등 곁에서 막을 수 있어요')); const q = wave(f, f.x, f.z, { r0: 1.2, r1: Math.max(9, f.R + 3), speed: 5, k: 1.1, hold: w, gaps: g, half: .5, height: 1.1, color: '#ff2a3a', from: f, start: () => { snd('nova', f, 1, .6); G.shake(.5); G.fx.shock(f.x, 1, f.z, { radius: 8, strength: .7, life: .6 }); } }); q.inGap = (x, z) => !!lightAt(f, x, z);
     addHaz({ foe: f, type: 'night', update() { if (q.dead) return false; g.length = 0; const h = G.hero; if (heroLit(f)) g.push(Math.atan2(h.x - q.x, h.z - q.z)); if (q.wait <= 0) for (const l of f.lamps) if (l.lit && q.R > Math.hypot(l.x - q.x, l.z - q.z) + LR + .4) l.off(); return true; }, kill() {} });
     yield* aim(f, [], w, w, 2); gap(f, LG); f.cd += .6; yield 1.6; yield* open(f, 2.2);
   },
@@ -130,8 +131,8 @@ const bt = {
     const n = f.phase + 1; let post = 0; for (let i = 0; i < n; i++) { const w = i ? .68 : 1, r = 4.1; mark(f); const t = tele(f, 'cone', { r, arc: 1.1, t: w }); post = swing(f, i % 2 ? 'atk2' : 'atk', w); if (!i) snd('growl', f, .7, .5); yield* aim(f, [t], w - .2, w * .45, 3); t.follow = false; yield* lunge(f, f.yaw, 1.1, w); strike(t, .95, { knock: 6 }); slashFx(f, r, 1.1, { reverse: i % 2 === 1, width: 2 }); snd('heavy', f, .9, .75); G.shake(.22); const p = ahead(f, 2.4); G.fx.burst('dust', p.x, .2, p.z, { scale: .8 }); yield .1; } gap(f, BG); yield post * .8;
   },
   *pour(f) { // 끓는 물 끼얹기: 부채꼴. 물이 떨어진 자리는 잠시 끓고, 식으면 미끄럽다
-    const w = 1.1, r = 6.4, t = tele(f, 'cone', { r, arc: .52, t: w }), post = play(f, 'pour', w, .6); snd('potion', f, .8, .6); yield* aim(f, [t], w, w * .58, 3); strike(t, 1, { element: 'fire', knock: 5 }); snd('burst', f, .8, 1.3); tip(f, 'wet', '젖은 바닥에서 몸을 던지면 벽까지 멈추지 못해요');
-    for (const [d, a, s] of f.phase > 1 ? [[2.6, 0, 1.2], [4.3, -.27, 1.3], [4.3, .27, 1.3], [5.9, 0, 1.3], [5.8, .4, 1.1], [5.8, -.4, 1.1]] : [[2.6, 0, 1.2], [4.3, -.24, 1.3], [4.3, .24, 1.3], [5.8, 0, 1.2]]) { const p = ahead(f, d, a); if (!G.level.los(f.x, f.z, p.x, p.z)) continue; splash(p.x, p.z, .9); addWet(f, p.x, p.z, s, 3); } gap(f, BG); yield post * .6; yield* open(f, 1.5, '들통이 비었다');
+    const w = 1.1, r = 6.4, t = tele(f, 'cone', { r, arc: .52, t: w }), post = play(f, 'pour', w, .6); snd('potion', f, .8, .6); yield* aim(f, [t], w, w * .58, 3); strike(t, 1, { element: 'fire', knock: 5 }); snd('burst', f, .8, 1.3); tip(f, 'wet', tr('젖은 바닥에서 몸을 던지면 벽까지 멈추지 못해요'));
+    for (const [d, a, s] of f.phase > 1 ? [[2.6, 0, 1.2], [4.3, -.27, 1.3], [4.3, .27, 1.3], [5.9, 0, 1.3], [5.8, .4, 1.1], [5.8, -.4, 1.1]] : [[2.6, 0, 1.2], [4.3, -.24, 1.3], [4.3, .24, 1.3], [5.8, 0, 1.2]]) { const p = ahead(f, d, a); if (!G.level.los(f.x, f.z, p.x, p.z)) continue; splash(p.x, p.z, .9); addWet(f, p.x, p.z, s, 3); } gap(f, BG); yield post * .6; yield* open(f, 1.5, tr('들통이 비었다'));
   },
   *fling(f) { // 젖은 수건 던지기. 떨어진 자리가 젖는다
     const n = f.phase > 1 ? 4 : 2; for (let i = 0; i < n; i++) { const w = i ? .55 : .85; mark(f); const post = play(f, 'cast', w, .6); if (!i) snd('growl', f, .5, .7); yield* aim(f, [], w, w, 4.5); const h = G.hero, k = i % 2 ? .75 : .1, p = G.level.clamp(f.tx + (h.vx || 0) * k, f.tz + (h.vz || 0) * k, f.tx, f.tz, .3), q = ahead(f, 1); snd('swing2', f, .7, .7); lob(f, rag(), q.x, 2.6, q.z, p.x, p.z, { r: 1.7, t: .95, k: .9, high: 2.8, hit: { slow: 1 }, land: (x, z) => { splash(x, z); G.fx.burst('dust', x, .1, z, { scale: .8 }); snd('slam', { x, z }, .4, 1.5); if (!f.gone) addWet(f, x, z, 1.4, f.phase > 1 ? 1.8 : 0); } }); if (i === n - 1) { gap(f, BG); yield post * .8; } }
@@ -142,15 +143,15 @@ const bt = {
       while (f.actT < w - 1e-5) { if (f.actT < w * .64) { const b = f.yaw; turn(f, facing(f), 3.6, f.dt); if (b !== f.yaw) { t.yaw = f.yaw; t.dirty = true; } const l = L(); if (Math.abs(l - len) > .35) { len = l; t.h = l + f.r; t.d?.set?.({ h: t.h }); } } yield 0; }
       const s = f.slick, v = s ? 15.5 : 12, full = reach(f.x, f.z, t.yaw, len + 1.2, f.r * .85) < len + .6; t.follow = false; f.rig.play('charge', { dur: .5, loop: true }); snd('dash', f, 1, .6); let q = 0, d0 = 0; const x0 = f.x, z0 = f.z;
       const wall = yield* lunge(f, t.yaw, len + (full ? 1 : 0), w + (len + (full ? 1 : 0)) / v, () => { if (!f.hitOnce && inside(t)) contact(f, 1.25, { knock: 11 }, .5); if ((q -= f.dt) < 0) { q = .07; splash(f.x, f.z, .4); G.shake(.1); } for (const o of G.foes) if (o.summoned && !o.dead && !o.hidden && Math.hypot(o.x - f.x, o.z - f.z) < f.r + o.r + .3 && G.time - (o.bowl || -9) > 1) { o.bowl = G.time; hurtFoe(o, { flat: o.maxHp * .6, noProc: true, knock: 12, stagger: .7, dir: { x: Math.sin(t.yaw), z: Math.cos(t.yaw) } }); } const d = Math.hypot(f.x - x0, f.z - z0); if (f.phase > 1 && d - d0 > 3.2) { d0 = d; addWet(f, f.x, f.z, 1.2); } }); f.rig.stop();
-      if (wall) { const a = t.yaw; G.fx.burst('slam', f.x + Math.sin(a) * f.r, 1, f.z + Math.cos(a) * f.r, { scale: s ? 2 : 1.4 }); G.fx.shock(f.x, 1.2, f.z, { radius: 6, strength: .8, life: .5 }); snd('slam', f, 1, .7); snd('crit', f, .8, .7); G.shake(s ? 1 : .7); if (s) G.hitstop(.09); gap(f, BG); yield .08; yield* open(f, s ? 4.8 : 3.3, s ? '크게 부딪힘' : '부딪힘'); return; }
+      if (wall) { const a = t.yaw; G.fx.burst('slam', f.x + Math.sin(a) * f.r, 1, f.z + Math.cos(a) * f.r, { scale: s ? 2 : 1.4 }); G.fx.shock(f.x, 1.2, f.z, { radius: 6, strength: .8, life: .5 }); snd('slam', f, 1, .7); snd('crit', f, .8, .7); G.shake(s ? 1 : .7); if (s) G.hitstop(.09); gap(f, BG); yield .08; yield* open(f, s ? 4.8 : 3.3, s ? tr('크게 부딪힘') : tr('부딪힘')); return; }
       f.rig.play('roar', { dur: .6 }); yield j < n - 1 ? .3 : .75; } gap(f, BG);
   },
   *whirl(f) { // 들통 돌리기: 끓는 물을 흩뿌리며 쫓아온다. 도망치고 나면 어지러워한다
     const w = 1.15, r = 3; let t = tele(f, 'circle', { r, t: w }); play(f, 'wind', w, 1); snd('growl', f, .9, .45); yield* aim(f, [], w, w, 3); f.rig.play('whirl', { dur: .6, loop: true }); snd('whirl', f, .8, .7); strike(t, .8, { knock: 6 });
     for (let i = 0; i < 5; i++) { t = tele(f, 'circle', { r, t: .78, intensity: .9 }); mark(f); for (; f.actT < .78 - 1e-5;) { f.flowT = f.los ? 0 : .3; go(f, f.tx, f.tz, 2.7); if (chance(.5)) { const a = rand(6.28); puff('drop', f.x + Math.sin(a) * 2.6, 1.6, f.z + Math.cos(a) * 2.6, .5, .4, .16, .08, '#cfeeea', 1.4); } yield 0; } strike(t, .7, { knock: 6 }); snd('swing', f, .7, .55); G.shake(.12); const a = rand(6.28), p = G.level.clamp(f.x + Math.sin(a) * rand(2.4, 4.4), f.z + Math.cos(a) * rand(2.4, 4.4), f.x, f.z, .5); splash(p.x, p.z, .7); addWet(f, p.x, p.z, 1.15, 1.6); }
-    f.wx = f.wz = 0; gap(f, BG); yield* open(f, 3.8, '어지러움');
+    f.wx = f.wz = 0; gap(f, BG); yield* open(f, 3.8, tr('어지러움'));
   },
-  *guest(f) { const w = 1, post = swing(f, 'summon', w); snd('bruteRoar', f, .6, 1.1); say(f, '다음 손님', '#ffb08a'); yield* aim(f, [], w, w, 3); guests(f, Math.min(2, 4 - adds(f))); gap(f, BG); yield post; },
+  *guest(f) { const w = 1, post = swing(f, 'summon', w); snd('bruteRoar', f, .6, 1.1); say(f, tr('다음 손님'), '#ffb08a'); yield* aim(f, [], w, w, 3); guests(f, Math.min(2, 4 - adds(f))); gap(f, BG); yield post; },
 };
 let steamT = 0;
 function batherTick(f, dt) { if ((steamT -= dt) < 0) { steamT = .16; f.rig.hand(_l, 'L'); puff('smoke', _l.x + rand(-.15, .15), Math.max(.2, _l.y - .35), _l.z + rand(-.15, .15), rand(.7, 1.2), rand(.7, 1.1), .3, .95, STEAM, .7); } bossTick(f, dt); }

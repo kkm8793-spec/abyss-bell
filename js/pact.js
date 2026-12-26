@@ -1,5 +1,6 @@
 // 흡수한 힘: 보스에게서 얻은 스킬 두 개를 s5·s6에 끼워 쓴다. 규약은 SOULS.md, 수치는 data.js의 SOULS
 // h.souls = { 힘: 0~3 }(다시 흡수할수록 강해진다), h.equip = [s5, s6], h.comboT5: 조합을 이을 수 있는 남은 초, h.comboSlot: 이어 누를 버튼(0이면 없음)
+import { tr } from './lang.js';
 import { G, clamp, rand, yawTo } from './core.js';
 import { CLASSES, COMBOS, SOULS } from './data.js';
 import { ELCOL, TWIST } from './pact-twist.js';
@@ -70,7 +71,7 @@ const CASTS = {
   // 재운다
   sleep(h, S, n, aim, at, [, self]) {
     const W = twist(h, 'sleep'); pose(h, self, h.yaw, .55, .3); const x = h.x, z = h.z; snd('whisper', x, z, 1, .7); snd('freeze', x, z, .5, .6); G.fx.decal('rune', x, z, { size: S.radius, color: S.color, life: 1.2, intensity: .35 }); for (let i = 0; i < 3; i++) later(h, .1 + i * .14, () => { G.fx.decal('ring', x, z, { size: S.radius, color: S.color, life: .9, intensity: .8 }); halo('feather', 14, x, 1.2, z, 2 + i * 1.5, 1.2, 1.6, .16, .05, '#d8d0ff', 1.6, .3, 1); });
-    later(h, .3, () => { const F = foesIn(x, z, S.radius).filter(live); strike(h, F, { mul: S.mul * n, element: 'shadow', skill: true, noProc: true, sneak: true, sound: null, fx: 'arcane', fxScale: .4, color: S.color }); for (const f of F) if (live(f)) { addStatus(f, 'stun', W.dur || 3); addStatus(f, 'asleep', W.dur || 3); G.ui?.number(f.x, (f.h || 1.8) + .5, f.z, '쿨쿨', 'info', '#cfc6ff'); } W.done?.(h, F, x, z); if (F.length) link(h, 'sleep', x, z); });
+    later(h, .3, () => { const F = foesIn(x, z, S.radius).filter(live); strike(h, F, { mul: S.mul * n, element: 'shadow', skill: true, noProc: true, sneak: true, sound: null, fx: 'arcane', fxScale: .4, color: S.color }); for (const f of F) if (live(f)) { addStatus(f, 'stun', W.dur || 3); addStatus(f, 'asleep', W.dur || 3); G.ui?.number(f.x, (f.h || 1.8) + .5, f.z, tr('쿨쿨'), 'info', '#cfc6ff'); } W.done?.(h, F, x, z); if (F.length) link(h, 'sleep', x, z); });
   },
   // 3초 전으로
   warden(h, S, n, aim, at, [, self]) {

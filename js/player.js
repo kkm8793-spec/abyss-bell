@@ -1,4 +1,5 @@
 // 영웅: 입력 → 이동·공격·스킬·회피·물약, 자원·대기시간·버프, 조준 표시, 전설 효과. 직업별 기술은 player-<직업>.js
+import { tr } from './lang.js';
 import { G, chance, clamp, damp, rand, wrap, yawTo } from './core.js';
 import { CLASSES, DODGE, RARITY, SCALE } from './data.js';
 import { calcStats, hasLegend, talentRank } from './items.js';
@@ -85,20 +86,20 @@ export function createHero(cls, save = {}) {
 
   // ── 스킬 ──
   function trySkill() {
-    const b = buf, i = b.slot, a = h.act, S = skillOf(h, i); if (!S) { buf = null; return; } if (h.charges[i] <= 0) { if (h.cds[i] <= b.t && a?.slot !== i) return; if (!b.told) { b.told = true; if (a?.slot !== i) deny(i, '준비 중'); } buf = null; return; }
-    const cost = costOf(i); if (h.res < cost) { deny(i, C.res + ' 부족'); buf = null; return; }
+    const b = buf, i = b.slot, a = h.act, S = skillOf(h, i); if (!S) { buf = null; return; } if (h.charges[i] <= 0) { if (h.cds[i] <= b.t && a?.slot !== i) return; if (!b.told) { b.told = true; if (a?.slot !== i) deny(i, tr('준비 중')); } buf = null; return; }
+    const cost = costOf(i); if (h.res < cost) { deny(i, tr`${C.res} 부족`); buf = null; return; }
     const no = i < 5 && K.can?.(h, i, b.aim); if (no) { deny(i, no); buf = null; return; }
     if (!free(a, 'cancelSkill')) return; buf = null;
     h.res -= cost; const again = i === 1 && h.leg('twin') && chance(.3);
     if (!again) { h.charges[i]--; if (!S.hold) h.startCd(i); }
     h.finish(false); h.kx = h.kz = 0; h.fightT = Math.max(h.fightT, 2); atkI = 0; if (cls === 'rogue' && i === 3) h.lock = 0;
     if (i > 4) castSoul(h, i, b.aim); else K.skills[i](h, b.aim, b.hold); G.emit('cast', i);
-    if (again) { G.fx.burst('perfect', h.x, 1.2, h.z, { color: '#ff8a1f', scale: .6 }); G.ui?.number(h.x, 2.6, h.z, '쌍둥이!', 'info', '#ff8a1f'); h.rig.afterimage('#ff8a1f', .5); }
+    if (again) { G.fx.burst('perfect', h.x, 1.2, h.z, { color: '#ff8a1f', scale: .6 }); G.ui?.number(h.x, 2.6, h.z, tr('쌍둥이!'), 'info', '#ff8a1f'); h.rig.afterimage('#ff8a1f', .5); }
   }
 
   // ── 회피 ──
   function tryDodge() {
-    if (h.dodgeN <= 0) { if (h.dodgeCd > dodgeBuf) { deny(-1, '회피 준비 중'); dodgeBuf = 0; } return; } if (!free(h.act, 'cancelDodge')) return; dodgeBuf = 0;
+    if (h.dodgeN <= 0) { if (h.dodgeCd > dodgeBuf) { deny(-1, tr('회피 준비 중')); dodgeBuf = 0; } return; } if (!free(h.act, 'cancelDodge')) return; dodgeBuf = 0;
     const D = K.dodge, yaw = h.stickOn ? h.stickYaw : h.yaw, s = Math.sin(yaw), c = Math.cos(yaw), x0 = h.x, z0 = h.z, dist = DODGE.dist[cls], run = DODGE.dur * .86; h.finish(false); let gone = 0, jumped = false;
     h.dodgeN--; if (h.dodgeCd <= 0) h.dodgeCd = DODGE.recharge; h.dodgeAge = 0; h.perfectUsed = false; h.inv = Math.max(h.inv, DODGE.iframe); h.yaw = yaw; h.kx = h.kz = 0; h.vx = s * 2; h.vz = c * 2; atkI = 0; snd(D.sound, x0, z0, .85); D.begin(h, s, c);
     if (h.leg('comet')) comet(x0, z0);
@@ -119,7 +120,7 @@ export function createHero(cls, save = {}) {
 
   // ── 물약 ──
   function drink() {
-    if (h.dead || h.potionCd > 0) return; if (h.potions <= 0) { deny(-2, '물약 없음'); return; } if (h.hp >= h.stats.maxHp - .5) { deny(-2, '체력이 가득하다'); return; }
+    if (h.dead || h.potionCd > 0) return; if (h.potions <= 0) { deny(-2, tr('물약 없음')); return; } if (h.hp >= h.stats.maxHp - .5) { deny(-2, tr('체력이 가득하다')); return; }
     h.potions--; h.potionCd = POTION.cd; healHero(h.stats.maxHp * POTION.now); potT = POTION.time; potN = h.stats.maxHp * POTION.over / POTION.time; h.slowT = 0; snd('potion', h.x, h.z); G.fx.burst('heal', h.x, .9, h.z, { color: '#ff5a6a' }); G.fx.decal('ring', h.x, h.z, { size: 1.6, color: '#ff5a6a', intensity: 2, life: .4 }); flashLight(h.x, 1.2, h.z, '#ff6a7a', 16, 5, .4);
   }
 

@@ -1,5 +1,6 @@
 // 뼈무녀: 원혼 화살, 망자 소환(실제로 싸우는 해골), 뼈창, 시체 폭발, 백골 거인, 흩어지기
 // 흐름: 적을 잡으면 시체가 9초 남는다(보랏빛 표식) → 그 자리에서 해골을 일으키거나 터뜨린다. 표식이 밝으면 지금 터뜨릴 때다.
+import { tr } from './lang.js';
 import * as T from 'three';
 import { G, V, clamp, damp, lerp, rand, wrap, yawTo } from './core.js';
 import { ELEM, addStatus, corpses, corpsesIn, foesIn, healHero } from './combat.js';
@@ -275,7 +276,7 @@ function fuse(h, aim) {
 }
 function corpse(h, aim) {
   const S = h.C.skills[3], A = fuse(h, aim), fx = G.fx; if (!A) { // 터뜨릴 것이 없다: 쓴 것을 돌려주고 거절
-    h.gain(S.cost); h.cds[3] = 0; h.charges[3] = h.chargeMax[3]; G.ui?.number(h.x, 2.35, h.z, '시체 없음', 'info', h.C.resColor); snd('click', h.x, h.z, .5, .7); G.ui?.deny?.(3); G.emit('deny', { slot: 3, text: '시체 없음' }); return; }
+    h.gain(S.cost); h.cds[3] = 0; h.charges[3] = h.chargeMax[3]; G.ui?.number(h.x, 2.35, h.z, tr('시체 없음'), 'info', h.C.resColor); snd('click', h.x, h.z, .5, .7); G.ui?.deny?.(3); G.emit('deny', { slot: 3, text: tr('시체 없음') }); return; }
   const list = A.list, c0 = list ? list[0] : A, hits = new Map(), o = staff(h), ctx = { n: 0, hits }; if (Math.hypot(c0.x - h.x, c0.z - h.z) > .4) h.yaw = yawTo(h.x, h.z, c0.x, c0.z); snd('castDark', h.x, h.z, .6, 1.2); if (list) for (const c of list) c.used = true;
   // 움켜쥐는 동안: 손에서 시체로 뻗는 보랏빛 실, 부풀어 오르는 시체
   for (const c of list || [A.ally]) { cutLine(o.x, o.y, o.z, c.x, .5, c.z, VIO, .16, .22); cutLine(o.x, o.y, o.z, c.x, .5, c.z, PALE, .05, .16); fx.decal('rune', c.x, c.z, { size: 1.1, color: SOUL, intensity: 2.6, life: .5 }); halo('glow', 10, c.x, .6, c.z, 1.5, -7, .2, .24, .04, SOUL, 5, 0, 0); halo('flame', 6, c.x, .2, c.z, .2, .6, .4, .7, .1, VIO, 2.6, 2.4, 0); }
@@ -375,7 +376,7 @@ export const witch = {
   charges: () => [1, 1, 1, 1, 1], costOf: (h, i) => h.C.skills[i].cost, cdOf: (h, i) => h.C.skills[i].cd,
   aim: { 2: { kind: 'line', w: 1.5 }, 3: { kind: 'circle' }, 4: { kind: 'circle' } },
   /** 쓸 수 없는 까닭(있으면 문자열). player.js가 자원을 쓰기 전에 물어볼 수 있게. 묻지 않아도 corpse()가 스스로 돌려준다 */
-  can: (h, i, aim) => i === 3 && !fuse(h, aim) ? '시체 없음' : null,
+  can: (h, i, aim) => i === 3 && !fuse(h, aim) ? tr('시체 없음') : null,
   hurt() {},
   tick(h, dt) {
     const w = W(h); w.fy = wrap(w.fy + wrap(h.yaw - w.fy) * damp(3, dt)); if (w.focusT > 0) w.focusT -= dt; if (w.focus && !live(w.focus)) w.focus = null; w.guard ||= h.add({ up() { if (!h.dead) return false; for (const m of w.marks.values()) m.kill(); w.marks.clear(); w.guard = null; return true; } }); corpseMarks(h, dt);

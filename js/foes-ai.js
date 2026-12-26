@@ -1,5 +1,6 @@
 // 일반 적의 행동. AI[type] = {range 공격 거리, poise 버티는 힘(0 약함·1 무거운 공격에만·2 누적), pool 공격 차례 종류, think(f,dt,d)}
 // think는 f.wx/wz(걷는 속도)를 정하고, 때가 되면 run(f, 대본)을 시작한다.
+import { tr } from './lang.js';
 import { G, chance, clamp, rand, wrap, yawTo } from './core.js';
 import { RED, addHaz, ahead, aim, blast, contact, go, hit, inside, lunge, mark, orbit, reach, run, shoot, snd, strike, swing, takeToken, tele, till, turn } from './foes-kit.js';
 
@@ -35,7 +36,7 @@ function* slash(f) {
   rest(f, 1.3, 2.5); f.circle = rand(.5, 1.4); yield post * .75;
 }
 export function guardUp(f) { f.guardT = 1.25; f.guardCd = G.time + rand(4, 7); f.rig.play(f.rig.clips?.includes?.('guard') ? 'guard' : 'atk2', { dur: f.rig.clips?.includes?.('guard') ? 1.3 : 7 }); snd('hitBone', f, .5, 1.3); }
-export function guardBreak(f) { f.guardT = 0; G.ui?.number(f.x, f.h + .5, f.z, '방패 깨짐', 'info'); G.fx.burst('bone', f.x, 1.1, f.z, { scale: 1.2 }); snd('shatter', f, .7, .8); f.dazeNow?.(1.3); }
+export function guardBreak(f) { f.guardT = 0; G.ui?.number(f.x, f.h + .5, f.z, tr('방패 깨짐'), 'info'); G.fx.burst('bone', f.x, 1.1, f.z, { scale: 1.2 }); snd('shatter', f, .7, .8); f.dazeNow?.(1.3); }
 // ── 해골 궁수 ── 6~8m를 지키며 붉은 선으로 겨눈 뒤 쏜다. 쏘고 나면 자리를 옮긴다
 function* volley(f) {
   const w = 1 * f.tk, n = f.elite.length || f.level >= 12 ? 3 : 1, T = []; for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * .24; T.push(tele(f, 'line', { yaw: f.yaw + a, h: reach(f.x, f.z, f.yaw + a, 12, .1), w: .5, t: w, proj: true, intensity: .85 })); }
@@ -135,7 +136,7 @@ export const AI = {
 export function affixTick(f, dt) {
   const A = f.aff; f.affT -= dt;
   if (A.fire) { f.fireD = (f.fireD || 0) + Math.hypot(f.mvx, f.mvz) * dt; if (f.fireD > 1.1) { f.fireD = 0; flameAt(f, f.x, f.z); } if (chance(dt * 7)) { P.x = f.x + rand(-.4, .4); P.y = rand(.2, f.h); P.z = f.z + rand(-.4, .4); P.life = .5; P.size = .3; P.color = '#ff6a1f'; G.fx.spawn(P); } }
-  if (A.ward && f.shield < f.shieldMax && G.time - f.hurtAt > 5) { const b = f.shield; f.shield = Math.min(f.shieldMax, f.shield + f.shieldMax * dt * .8); if (b <= 0) { G.fx.burst('shield', f.x, f.h * .6, f.z, { color: '#9dffb0' }); G.ui?.number(f.x, f.h + .3, f.z, '수호', 'info', '#9dffb0'); } }
+  if (A.ward && f.shield < f.shieldMax && G.time - f.hurtAt > 5) { const b = f.shield; f.shield = Math.min(f.shieldMax, f.shield + f.shieldMax * dt * .8); if (b <= 0) { G.fx.burst('shield', f.x, f.h * .6, f.z, { color: '#9dffb0' }); G.ui?.number(f.x, f.h + .3, f.z, tr('수호'), 'info', '#9dffb0'); } }
   if (f.affT <= 0 && !f.lost && f.d < 9 && f.los) { f.affT = rand(4.5, 6.5); if (A.storm) storm(f); if (A.frost) blast(f, f.x, f.z, { r: 3, t: .95, k: .6, hit: { element: 'ice', slow: 2 }, boom: (x, z) => { G.fx.burst('iceBurst', x, .3, z); G.fx.decal('frost', x, z, { size: 3, life: 3 }); snd('freeze', { x, z }, .7); } }); }
 }
 function storm(f) { // 세 갈래 번개. 붉은 선이 먼저 보인다

@@ -1,5 +1,6 @@
 // 같은 흡수 스킬이 직업마다 달라지는 부분. 글은 data.js의 TWISTS, 부르는 곳은 pact.js
 // 직업의 고유 장치를 그대로 쓴다: 분노 · 공명 · 표식/은신/분신 · 덫 · 시체/해골 · 창끝/받아치기
+import { tr } from './lang.js';
 import { G, clamp, rand } from './core.js';
 import { CLASSES } from './data.js';
 import { addStatus, foesIn, healHero, spill } from './combat.js';
@@ -12,7 +13,7 @@ import { riposte } from './player-lancer.js';
 
 const sk = (h, i) => CLASSES[h.cls].skills[i], EL = ['fire', 'ice', 'light'], COL = { fire: '#ff7a22', ice: '#8fdcff', light: '#ffe46a' };
 /** 스킬을 바로 쓸 수 있게 */
-const ready = (h, ...L) => { let on = false; for (const i of L) { if (h.cds[i] > 0) on = true; h.cds[i] = 0; h.charges[i] = h.chargeMax[i]; } if (on) { G.ui?.number(h.x, 2.6, h.z, '바로 준비', 'info'); snd('perfect', h.x, h.z, .35, 1.4); } };
+const ready = (h, ...L) => { let on = false; for (const i of L) { if (h.cds[i] > 0) on = true; h.cds[i] = 0; h.charges[i] = h.chargeMax[i]; } if (on) { G.ui?.number(h.x, 2.6, h.z, tr('바로 준비'), 'info'); snd('perfect', h.x, h.z, .35, 1.4); } };
 const mark = (f, n) => { if (live(f)) addStatus(f, 'mark', 8, { n }); };
 /** 표식을 터뜨린다. 표식 하나에 공격력의 1.05배 */
 const pop = (h, f, n) => { const m = f.st?.mark?.n || 0; if (!m || !live(f)) return; delete f.st.mark; const y = Math.min(f.h ?? 1.8, 2.8) * .55; for (let i = 0; i < m; i++) { const a = i / m * 6.283 + rand(.4); cutLine(f.x, y, f.z, f.x + Math.sin(a) * (1.4 + m * .2), y + rand(-.3, .7), f.z + Math.cos(a) * (1.4 + m * .2), '#7fffe0', .14, .2); } strike(h, [f], { mul: 1.05 * m * n, element: 'shadow', skill: true, noProc: true, sneak: true, sound: 'shatter', vol: .4, fx: 'swordHit', fxScale: .35, color: '#7fffe0' }); };
@@ -58,7 +59,7 @@ export const TWIST = {
   },
   // dur, done(h, F, x, z)
   sleep: {
-    knight: { done: (h, F) => F.length && healHero(h.stats.maxHp * Math.min(.3, .03 * F.length)) }, mage: { done(h) { h.buff.resonance = 5; h.resT = 6; h.elT = 4; G.ui?.number(h.x, 2.6, h.z, '공명 최대', 'info', COL.ice); } }, rogue: { done: h => { h.lock = 0; h.stealth = Math.max(h.stealth, 3); G.fx.burst('shadowPuff', h.x, 1, h.z, { color: '#1c3a3a', scale: .8 }); } }, gunner: { dur: 5 },
+    knight: { done: (h, F) => F.length && healHero(h.stats.maxHp * Math.min(.3, .03 * F.length)) }, mage: { done(h) { h.buff.resonance = 5; h.resT = 6; h.elT = 4; G.ui?.number(h.x, 2.6, h.z, tr('공명 최대'), 'info', COL.ice); } }, rogue: { done: h => { h.lock = 0; h.stealth = Math.max(h.stealth, 3); G.fx.burst('shadowPuff', h.x, 1, h.z, { color: '#1c3a3a', scale: .8 }); } }, gunner: { dur: 5 },
     witch: { done: (h, F, x, z) => { for (const s of [-1, 1]) later(h, .1, () => rise(h, x + s * 1.6, z + .5)); } }, lancer: { done: (h, F) => F.length && ready(h, 1, 2, 3) },
   },
   // left(h, x, z): 떠난 자리, back(h, x, z): 돌아온 자리, hit(h, f)

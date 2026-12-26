@@ -1,4 +1,5 @@
 // 혈기사: 묵직한 대검 3연격, 돌진, 회오리, 도약, 검비
+import { tr } from './lang.js';
 import { G, clamp, rand, yawTo } from './core.js';
 import { addStatus, foesIn, foesInCone, foesInLine, healHero } from './combat.js';
 import { bestSpot, cutLine, flashLight, halo, landing, later, live, pickFoe, propFx, puff, shoot, smash, smashCone, snd, strike } from './player-common.js';
@@ -125,7 +126,7 @@ function crash(h, x, z) {
   const S = h.C.skills[3], fx = G.fx; smash(x, z, S.radius);
   const r = strike(h, foesIn(x, z, S.radius), { mul: S.mul, element: 'phys', skill: true, knock: 9, ox: x, oz: z, fx: 'swordHit', fxScale: .85, color: '#ff9a5a', stop: .09, sound: 'hitHeavy', each: f => addStatus(f, 'stun', 1.3) });
   if (r.n) rage(h, 4 + Math.min(8, r.n * 2));
-  if (r.kills && h.tal('leapReset')) { h.cds[3] *= .3; G.ui?.number(h.x, 2.5, h.z, '연속 강하!', 'info'); snd('sword', x, z, .6, 1.4); }
+  if (r.kills && h.tal('leapReset')) { h.cds[3] *= .3; G.ui?.number(h.x, 2.5, h.z, tr('연속 강하!'), 'info'); snd('sword', x, z, .6, 1.4); }
   if (h.tal('leapArmor')) { h.buff.iron = 4; snd('equip', x, z, .7); fx.burst('shield', x, 1, z, { color: '#ffb27a' }); }
   G.shake(1); G.input?.vibrate?.(55); snd('slam', x, z, 1, .85); snd('boom', x, z, .7, .8);
   fx.burst('slam', x, .05, z, { scale: 1.55 }); fx.burst('fireImpact', x, .4, z, { color: EMB, scale: .9 }); flashLight(x, 1.6, z, EMB, 34, 12, .5);

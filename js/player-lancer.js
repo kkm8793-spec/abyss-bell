@@ -1,4 +1,5 @@
 // 월식창: 창끝 거리의 4연무, 3단 찌르기, 받아치기, 초승달 낙하, 개기월식
+import { tr } from './lang.js';
 import { G, V, clamp, damp, rand, yawTo } from './core.js';
 import { ELEM, addStatus, foesIn, foesInCone, foesInLine, healHero } from './combat.js';
 import { bestSpot, cutLine, flashLight, halo, landing, later, live, pickFoe, propFx, puff, shoot, smash, smashCone, snd, strike } from './player-common.js';
@@ -29,7 +30,7 @@ function sweep(h, a, i) {
   if (near.length) n += strike(h, near, { ...base, mul: S.mul * k, fxScale: spin ? .6 : .45, sound: spin ? 'hitHeavy' : undefined, vol: .75 }).n;
   if (far.length) {
     let first = null; const r = strike(h, far, { ...base, mul: S.mul * k * 1.3, knock: base.knock + 1, stop: spin ? .085 : .05, shake: spin ? .42 : .17, fxScale: spin ? .75 : .6, sound: 'hit2', vol: .8, each: f => { first ??= f; tipSpark(h, f); } });
-    n += r.n; if (r.n) { h.gain(Math.min(6, r.n * 2 + 1)); snd('sword', h.x, h.z, .5, 1.75 + i * .07); snd('knife', h.x, h.z, .35, 1.5); G.input?.vibrate?.(spin ? 16 : 8); if (G.time - (h.tipAt ?? -9) > .5 || G.time < h.tipAt) { h.tipAt = G.time; G.ui?.number(first.x, (first.h ?? 1.8) + .75, first.z, '창끝', 'info', SILVER); } }
+    n += r.n; if (r.n) { h.gain(Math.min(6, r.n * 2 + 1)); snd('sword', h.x, h.z, .5, 1.75 + i * .07); snd('knife', h.x, h.z, .35, 1.5); G.input?.vibrate?.(spin ? 16 : 8); if (G.time - (h.tipAt ?? -9) > .5 || G.time < h.tipAt) { h.tipAt = G.time; G.ui?.number(first.x, (first.h ?? 1.8) + .75, first.z, tr('창끝'), 'info', SILVER); } }
   }
   if (n) h.gain(3 + Math.min(4, n - 1));
   if (spin) { G.fx.decal('ring', h.x, h.z, { size: R + .5, color: INDIGO, intensity: .9, life: .32 }); G.fx.shock(h.x, 1, h.z, { radius: R, strength: .3, life: .25 }); halo('streak', 12, h.x, .5, h.z, R * .8, 5, .28, .09, 0, SILVER, 4, 1.4, 2, 2); snd('swing2', h.x, h.z, .6, .8); }
@@ -56,7 +57,7 @@ const WINDOW = 2, STAGE = [
   { clip: 'thrust3', dur: .54, hit: .4, pre: .07, go: 4.7, poke: 3, mul: 1.8, w: 1.2, knock: 9, stop: .1, shake: .62 },
 ];
 const chain = h => h.thr ||= { on: false, left: 3, t: 0, renew: false };
-function rearm(h) { const c = chain(h); c.on = c.renew = false; h.charges[1] = h.chargeMax[1]; h.cds[1] = 0; if (h.dead) return; say(h, '연격 재개'); snd('perfect', h.x, h.z, .35, 1.5); G.fx.decal('ring', h.x, h.z, { size: 1.7, color: SILVER, intensity: 2.2, life: .35 }); }
+function rearm(h) { const c = chain(h); c.on = c.renew = false; h.charges[1] = h.chargeMax[1]; h.cds[1] = 0; if (h.dead) return; say(h, tr('연격 재개')); snd('perfect', h.x, h.z, .35, 1.5); G.fx.decal('ring', h.x, h.z, { size: 1.7, color: SILVER, intensity: 2.2, life: .35 }); }
 function endChain(h) { const c = chain(h); if (c.renew) { rearm(h); return; } c.on = false; h.charges[1] = 0; h.cds[1] = h.cdMax[1]; }
 function thrust(h, aim) {
   const S = h.C.skills[1], c = chain(h), before = c.on ? c.left : 3, st = clamp(3 - before, 0, 2), Q = STAGE[st], reach = Q.go + Q.poke, T = Q.dur * Q.hit, fx = G.fx; let yaw, d;
@@ -124,7 +125,7 @@ function parry(h) {
 export function riposte(h, S, o = {}) {
   const fx = G.fx, D = Number.isFinite(o.x) && Number.isFinite(o.z) ? Math.hypot(o.x - h.x, o.z - h.z) : 0; if (D > .15) h.yaw = yawTo(h.x, h.z, o.x, o.z); const yaw = h.yaw, s = Math.sin(yaw), c = Math.cos(yaw), px = h.x + s * .95, pz = h.z + c * .95;
   h.parry = 0; h.inv = Math.max(h.inv, .6); h.cds[2] = 0; h.charges[2] = h.chargeMax[2]; h.gain(15); h.fightT = 4;
-  G.hitstop(.13); G.slowmo(.28, .42); G.shake(.4); G.input?.vibrate?.(40); snd('clang', h.x, h.z, .75, 1.55); snd('perfect', h.x, h.z, .6, 1.2); snd('sword', h.x, h.z, .8, 1.35); say(h, '받아치기!');
+  G.hitstop(.13); G.slowmo(.28, .42); G.shake(.4); G.input?.vibrate?.(40); snd('clang', h.x, h.z, .75, 1.55); snd('perfect', h.x, h.z, .6, 1.2); snd('sword', h.x, h.z, .8, 1.35); say(h, tr('받아치기!'));
   glint(px, 1.25, pz, 2); puff('ring', px, 1.2, pz, 0, 0, 0, .34, .5, 3.4, SILVER, 1.5); puff('ring', px, 1.2, pz, 0, 0, 0, .5, .3, 5, INDIGO, 2, 0, 0, 1, 0, .05); fx.shock(h.x, 1.1, h.z, { radius: 5, strength: .45, life: .5 }); flashLight(px, 1.4, pz, INDIGO, 18, 8, .4); h.rig.afterimage(SILVER, .5);
   for (let i = 0; i < 12; i++) { const q = yaw + rand(-1.2, 1.2); puff('streak', px, 1.2, pz, Math.sin(q) * rand(5, 12), rand(-1, 5), Math.cos(q) * rand(5, 12), rand(.2, .4), .09, 0, i % 3 ? SILVER : MOON, 5, -8, 1.5, 1, 2.6); }
   if (h.tal('parryHeal')) { healHero(h.stats.maxHp * .12); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; puff('glow', h.x + Math.sin(a) * 1.6, .3, h.z + Math.cos(a) * 1.6, -Math.sin(a) * 2.6, 1.5, -Math.cos(a) * 2.6, .5, .2, .03, i % 2 ? '#b9ffd8' : SILVER, 3.4, 0, 0); } fx.decal('ring', h.x, h.z, { size: 1.8, color: '#b9ffd8', intensity: 1.6, life: .5 }); }

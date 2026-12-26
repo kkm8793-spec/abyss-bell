@@ -1,4 +1,5 @@
 // 피해 계산, 상태 이상, 전설 효과. 때리는 쪽/맞는 쪽 모두 여기를 거친다.
+import { tr } from './lang.js';
 import { G, chance, clamp, dist, rand, wrap } from './core.js';
 import { FOES } from './data.js';
 import { hasLegend, talentRank } from './items.js';
@@ -29,7 +30,7 @@ export function tickStatus(f, dt) {
 /** o: {mul 공격력 배율 | flat 고정, element, skill(스킬이면 스킬피해 적용), dir:{x,z}, knock(m/s), stagger(초), crit:true 강제, noProc, dot}
  *  반환: 준 피해(0이면 안 맞음). 숫자·피격음·흔들림은 여기서 처리한다. */
 export function hurtFoe(f, o) {
-  const h = G.hero; if (f.dead || f.hidden) return 0; if (f.invuln) { if (!o.dot) G.ui?.number(f.x, f.h + .3, f.z, '무적', 'info'); return 0; }
+  const h = G.hero; if (f.dead || f.hidden) return 0; if (f.invuln) { if (!o.dot) G.ui?.number(f.x, f.h + .3, f.z, tr('무적'), 'info'); return 0; }
   const s = h.stats; let n = o.flat ?? s.atk * o.mul * (o.skill ? s.elem : 1), crit = false;
   if (!o.dot) {
     n *= rand(.92, 1.08); crit = o.crit || chance(s.crit); if (crit) n *= s.critMul;
@@ -76,7 +77,7 @@ export function hurtHero(o) {
   h.onHurt?.(n, o); G.emit('heroHurt', n / h.stats.maxHp); return 'hit';
 }
 function perfect(h) {
-  G.slowmo(.28, .55); G.ui?.number(h.x, 2.5, h.z, '간파!', 'info'); G.audio.play('perfect'); G.fx.burst('perfect', h.x, 1, h.z); G.fx.shock(h.x, 1, h.z, { radius: 4, strength: .6, life: .5 });
+  G.slowmo(.28, .55); G.ui?.number(h.x, 2.5, h.z, tr('간파!'), 'info'); G.audio.play('perfect'); G.fx.burst('perfect', h.x, 1, h.z); G.fx.shock(h.x, 1, h.z, { radius: 4, strength: .6, life: .5 });
   h.buff.insight = talentRank(h, 'insight') ? 3 : 1.2; if (talentRank(h, 'insight')) h.cds = h.cds.map(c => Math.max(0, c - 2)); h.res = Math.min(h.maxRes, h.res + 25);
   if (hasLegend(h, 'bell')) { G.fx.decal('ring', h.x, h.z, { size: 6, color: '#ffe08a', life: .7 }); G.audio.play('heart', { vol: .7 }); for (const f of foesIn(h.x, h.z, 6)) addStatus(f, 'freeze', 1.5); } G.emit('perfect');
 }

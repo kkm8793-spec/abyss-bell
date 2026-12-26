@@ -1,4 +1,5 @@
 // 그림자 칼잡이: 쌍검 난격, 되돌아오는 칼날 부채, 그림자 걸음, 연막, 무영난무
+import { tr } from './lang.js';
 import { G, V, clamp, lerp, rand, wrap, yawTo } from './core.js';
 import { addStatus, foesIn, foesInCone, healHero } from './combat.js';
 import { behind, bestSpot, cutLine, during, flashLight, halo, landing, later, live, pickFoe, puff, smash, smashCone, snd, star, strike } from './player-common.js';
@@ -88,7 +89,7 @@ function stab(h, S, f) {
     for (let i = 0; i < n; i++) { const a = h.yaw + i / n * 6.283, sx = Math.sin(a), sz = Math.cos(a); later(h, i * .022, () => { cutLine(gx - sx * .3, gy, gz - sz * .3, gx + sx * (1.5 + n * .22), gy + rand(-.3, .8), gz + sz * (1.5 + n * .22), i % 2 ? AQUA : TEAL, .16, .2); for (let j = 0; j < 4; j++) puff('shard', gx, gy, gz, sx * rand(3, 8) + rand(-1, 1), rand(1, 5), sz * rand(3, 8) + rand(-1, 1), .45, .14, 0, AQUA, 4, -10, 1); }); }
   }
   for (let i = 0; i < 7; i++) puff('streak', hx, 1.1, hz, s * rand(4, 11) + rand(-2, 2), rand(-1, 3), c * rand(4, 11) + rand(-2, 2), .24, .1, 0, i % 2 ? WHITE : TEAL, 5, -6, 1, 1, 2);
-  if (r.kills) { h.cds[2] = 0; h.charges[2] = h.chargeMax[2]; h.gain(5); G.ui?.number(h.x, 2.5, h.z, '걸음 초기화', 'info'); snd('perfect', h.x, h.z, .35, 1.4); fx.decal('ring', h.x, h.z, { size: 1.6, color: TEAL, intensity: 2.6, life: .35 }); }
+  if (r.kills) { h.cds[2] = 0; h.charges[2] = h.chargeMax[2]; h.gain(5); G.ui?.number(h.x, 2.5, h.z, tr('걸음 초기화'), 'info'); snd('perfect', h.x, h.z, .35, 1.4); fx.decal('ring', h.x, h.z, { size: 1.6, color: TEAL, intensity: 2.6, life: .35 }); }
   if (h.tal('stepNova')) { smash(gx, gz, 3); fx.burst('shadowPuff', gx, .8, gz, { color: TEAL, scale: 1.4 }); fx.decal('ring', gx, gz, { size: 3.3, color: TEAL, intensity: 2.8, life: .32 }); halo('streak', 16, gx, .8, gz, .4, 11, .26, .12, 0, TEAL, 5, 1, 1, 2.2); strike(h, foesIn(gx, gz, 3).filter(q => q !== g), { mul: S.mul * .6, element: 'shadow', skill: true, knock: 4, ox: gx, oz: gz, fx: 'swordHit', fxScale: .8, color: AQUA, sound: 'hit2', vol: .6 }); }
 }
 /** 분신: 2초 동안 적을 끌어들이고 터진다. 적은 G.lure {x,z,until}를 쫓는다(foes.js) */

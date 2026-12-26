@@ -1,5 +1,6 @@
 // 2장 군주: 잠의 군주 누메아(sleep). 다정하게 재우려 드는 침모.
 // 푸는 재미 셋: ① 자장가 — 박자에 맞춰 잠이 방 가득 번졌다 줄어든다. 번질 때는 켜진 등불 곁에, 줄어들 때는 달려가 때려서 요람을 놓치게 한다. ② 토닥임이 남긴 졸음 자리. ③ 마지막에 눈을 뜨면 '자는 척' 멈춰 선다.
+import { tr } from './lang.js';
 import * as T from 'three';
 import { G, chance, clamp, pick, rand, wrap, yawTo } from './core.js';
 import { K, addHaz, ahead, aim, blast, contact, inside, hit, killTele, lob, lunge, mark, orbit, reach, run, snd, strike, swing, tele, till, turn } from './foes-kit.js';
@@ -46,7 +47,7 @@ function dozeHaz(f) {
     for (const l of S.lamps) { l.b?.set(l.x, 1.15 + .08 * Math.sin(t * 2 + l.x), l.z, t); if (chance(dt * 9)) dot(l.x + rand(-.3, .3), rand(.2, 1), l.z + rand(-.3, .3), { vy: rand(.6, 1.3), life: .8, size: .12, color: WARM, i: 2.4 }); }
     const w = h.dead ? 0 : S.in(h.x, h.z), rate = w === 2 ? .92 : w === 1 ? .3 : w === -1 ? -1.6 : -.22; S.d = clamp(S.d + (S.grace > 0 && rate > 0 ? 0 : rate) * dt, 0, 1);
     if (S.d > .45) { h.slowT = Math.max(h.slowT || 0, .12); if (chance(dt * 5)) dot(h.x + rand(-.3, .3), 1.9, h.z + rand(-.3, .3), { vy: .7, vx: .2, life: .9, size: .16 }); }
-    if (S.d >= 1) { S.d = 0; S.grace = 1.8; G.ui?.number(h.x, 2.5, h.z, '깜빡 잠들었다', 'info', PALE); G.fx.burst('shadowPuff', h.x, 1, h.z, { color: LAV }); snd('wail', h, .6, .6); hit(f, 1.25, { x: h.x + .01, z: h.z, far: true, element: 'shadow', knock: 0, slow: 1.8 }); }
+    if (S.d >= 1) { S.d = 0; S.grace = 1.8; G.ui?.number(h.x, 2.5, h.z, tr('깜빡 잠들었다'), 'info', PALE); G.fx.burst('shadowPuff', h.x, 1, h.z, { color: LAV }); snd('wail', h, .6, .6); hit(f, 1.25, { x: h.x + .01, z: h.z, far: true, element: 'shadow', knock: 0, slow: 1.8 }); }
     u.uT.value = t; u.uMain.value.set(S.main.x, S.main.z, S.main.r, S.main.a); for (let i = 0; i < NZ; i++) { const q = S.zones[i]; q ? u.uZ.value[i].set(q.x, q.z, q.r, q.a) : u.uZ.value[i].set(0, 0, 0, 0); } for (let i = 0; i < 2; i++) { const l = S.lamps[i]; l ? u.uL.value[i].set(l.x, l.z, l.r, l.a) : u.uL.value[i].set(0, 0, 0, 0); } u.uGaze.value = S.gaze; u.uG.value.set(f.x, f.z, 0); M.position.x = f.home.x; M.position.z = f.home.z; M.visible = S.main.a > 0 || S.zones.length > 0 || S.lamps.length > 0 || S.gaze > 0;
     g.visible = S.d > .02 && !h.dead; g.position.set(h.x, .07, h.z); g.material.uniforms.uK.value = S.d; g.material.uniforms.uT.value = t; return true;
   }, kill() { M.visible = g.visible = false; for (const l of S.lamps) l.off?.(); S.lamps.length = 0; } });
@@ -124,7 +125,7 @@ const nu = {
   /** 자장가: 한 마디 = 등불이 켜지고 → 잠이 방 가득 번지고 → 줄어든다. 줄어든 사이에 때리면 요람을 놓친다 */
   *lull(f) {
     yield* glide(f, f.home.x, f.home.z); mark(f); const S = f.S, L = rig(f), bars = 3, R = f.R + 1.5, IN = f.phase > 2 ? 2.1 : 2.6, UP = .75, HOLD = f.phase > 2 ? .9 : .75, DN = .55, BAR = IN + UP + HOLD + DN, CORE = 2.7, need = f.maxHp * [.04, .038, .038][f.phase - 1]; S.main.x = f.x; S.main.z = f.z; S.main.core = 3.4; f.crib = 0; f.lulling = true; f.rig.play('lull', { dur: 4, loop: true }); if (L) L.rock = 1; f.unstop = false; f.armor = true; f.vuln = 1.3;
-    if (!f.sung) { f.sung = true; G.ui?.toast?.('자장가가 번지면 등불 곁으로. 잦아들면 때려서 요람을 놓치게 하자', WARM); } let lamps = [], last = null, warned = false;
+    if (!f.sung) { f.sung = true; G.ui?.toast?.(tr('자장가가 번지면 등불 곁으로. 잦아들면 때려서 요람을 놓치게 하자'), WARM); } let lamps = [], last = null, warned = false;
     try {
       for (let b = 0; b < bars; b++) { // 등불 자리는 늘 지금 자리에서 걸어갈 만한 곳, 전 마디와 다른 곳
         const t0 = f.actT, h = G.hero, n = f.phase === 1 ? 2 : 1; lamps = []; const ha = Math.atan2(h.x - f.x, h.z - f.z), sd = chance(.5) ? 1 : -1; for (let i = 0; i < n; i++) { let p = null; for (let q = 0; q < 24 && !p; q++) { const a = ha + (i ? -sd : sd) * rand(.45, 1.25), r = rand(4.8, Math.min(f.R - 2, 6.8)), x = f.x + Math.sin(a) * r, z = f.z + Math.cos(a) * r; if (!G.level.blocked(x, z, .6) && Math.hypot(x - h.x, z - h.z) < 7.2 && (!last || Math.hypot(x - last.x, z - last.z) > 2.6 || q > 16)) p = { x, z }; } p ??= G.level.near(h.x, h.z, 1, 5) || { x: h.x, z: h.z }; lamps.push(light(f, p.x, p.z, f.phase > 2 ? 1.9 : 2.2)); } last = lamps[0]; snd('heart', f, .5, .7);
@@ -132,7 +133,7 @@ const nu = {
           const t = f.actT - t0; S.main.a = 1; S.main.r = t < IN ? CORE + .12 * Math.sin(t * 5) : t < IN + UP ? CORE + (R - CORE) * ((t - IN) / UP) ** 1.6 : t < IN + UP + HOLD ? R : CORE + (R - CORE) * (1 - (t - IN - UP - HOLD) / DN) ** 2; for (const l of lamps) l.a = clamp(t / .3, 0, 1) * (t > BAR - .25 ? clamp((BAR - t) / .25, 0, 1) : 1);
           S.warn = { t: Math.max(0, IN - t), up: UP, hold: Math.max(0, IN + UP + HOLD - t), lamps, R }; if (!swelled && t >= IN) { swelled = true; snd('wail', f, .55, .5 + b * .05); G.fx.decal('ring', f.x, f.z, { size: R, color: LAV, life: UP + .15 }); G.shake(.15); }
           if (chance(.5)) { const a = rand(6.28), r = rand(1, S.main.r); dot(f.x + Math.sin(a) * r, .1, f.z + Math.cos(a) * r, { vy: rand(.4, 1), life: 1, size: .18 }); } f.yaw = wrap(f.yaw + clamp(wrap(facing(f) - f.yaw), -1, 1) * f.dt * .7);
-          if (L) L.shake = Math.max(0, L.shake - f.dt * 2.5); if (f.crib > need * .5 && !warned) { warned = true; G.ui?.number(f.x, f.h + .5, f.z, '요람이 기운다', 'info', WARM); } if (f.crib >= need) return yield* spill(f, lamps); yield 0;
+          if (L) L.shake = Math.max(0, L.shake - f.dt * 2.5); if (f.crib > need * .5 && !warned) { warned = true; G.ui?.number(f.x, f.h + .5, f.z, tr('요람이 기운다'), 'info', WARM); } if (f.crib >= need) return yield* spill(f, lamps); yield 0;
         } for (const l of lamps) dark(f, l); lamps = [];
       }
     } finally { f.lulling = false; f.armor = false; f.vuln = 1; S.warn = null; S.main.a = S.main.r = 0; S.main.core = 0; for (const l of lamps) dark(f, l); if (L) L.rock = L.shake = 0; }
@@ -140,9 +141,9 @@ const nu = {
   },
   /** 눈맞춤(3단계): 눈을 뜨고 보는 동안 움직이면 들킨다. 감은 사이에 토닥임을 피해 자리를 옮긴다 */
   *gaze(f) {
-    const S = f.S, n = 3, L = rig(f); yield* glide(f, f.home.x, f.home.z); if (!f.stared) { f.stared = true; G.ui?.toast?.('눈을 뜨고 보는 동안에는 꼼짝 말고 자는 척하자', PALE); } f.rig.play('gaze', { dur: 3, loop: true }); let hx = 0;
+    const S = f.S, n = 3, L = rig(f); yield* glide(f, f.home.x, f.home.z); if (!f.stared) { f.stared = true; G.ui?.toast?.(tr('눈을 뜨고 보는 동안에는 꼼짝 말고 자는 척하자'), PALE); } f.rig.play('gaze', { dur: 3, loop: true }); let hx = 0;
     try {
-      for (let i = 0; i < n; i++) { const TELL = i ? .8 : 1.15, LOOK = [.95, .8, 1.15][i], h = G.hero; mark(f); S.look = { t: TELL, hold: LOOK }; snd('heart', f, .8, .8); G.ui?.number(h.x, 2.6, h.z, '쉿', 'info', PALE); const d = G.fx.decal('ring', h.x, h.z, { size: 1.5, color: PALE, life: TELL, intensity: .9 });
+      for (let i = 0; i < n; i++) { const TELL = i ? .8 : 1.15, LOOK = [.95, .8, 1.15][i], h = G.hero; mark(f); S.look = { t: TELL, hold: LOOK }; snd('heart', f, .8, .8); G.ui?.number(h.x, 2.6, h.z, tr('쉿'), 'info', PALE); const d = G.fx.decal('ring', h.x, h.z, { size: 1.5, color: PALE, life: TELL, intensity: .9 });
         while (f.actT < TELL) { const k = f.actT / TELL; eyes(f, .3 * (1 - k) + (k > .75 ? (k - .75) * 4 : 0)); S.gaze = Math.max(0, k - .6) * .8; S.look.t = TELL - f.actT; turn(f, facing(f), 3, f.dt); d?.set?.({ x: G.hero.x, z: G.hero.z }); yield 0; }
         eyes(f, 1); G.fx.shock(f.x, 3, f.z, { radius: 13, strength: .5, life: .5 }); G.fx.light(f.x + Math.sin(f.yaw) * 2.5, .8, f.z + Math.cos(f.yaw) * 2.5, { color: LAV, intensity: 9, dist: 12, life: LOOK }); snd('blackhole', f, .4, 1.5); let moved = 0, caught = false; const t0 = f.actT;
         while (f.actT < t0 + LOOK) { const u = f.actT - t0; S.gaze = 1; S.look.t = 0; S.look.hold = LOOK - u; const q = G.hero; if (u > .2 && !q.dead && !(G.time - (q.lastHurt ?? -9) < .35) && !gone()) { if (S.sp > .7) moved += Math.min(S.sp, 12) * f.dt; if (moved > .4 && !caught) { caught = true; seen(f); } } yield 0; }
@@ -155,11 +156,11 @@ const nu = {
 const _p = [0, 0]; function at(f, d) { const p = ahead(f, d); _p[0] = p.x; _p[1] = p.z; return _p; }
 const HP = { x: 0, y: 0, z: 0 };
 /** 들켰다: 눈빛이 꽂힌다 */
-function seen(f) { const h = G.hero; f.rig.head?.(HP); G.fx.lightning({ x: HP.y ? HP.x : f.x, y: HP.y || 3, z: HP.y ? HP.z : f.z }, { x: h.x, y: 1, z: h.z }, { color: PALE, width: .3, life: .3, jag: .15, branches: 0 }); G.ui?.number(h.x, 2.5, h.z, '들켰다', 'info', '#ff9ad0'); snd('zap', h, .6, .6); hit(f, 1.2, { x: f.x, z: f.z, far: true, element: 'shadow', knock: 3, slow: 1 }); }
+function seen(f) { const h = G.hero; f.rig.head?.(HP); G.fx.lightning({ x: HP.y ? HP.x : f.x, y: HP.y || 3, z: HP.y ? HP.z : f.z }, { x: h.x, y: 1, z: h.z }, { color: PALE, width: .3, life: .3, jag: .15, branches: 0 }); G.ui?.number(h.x, 2.5, h.z, tr('들켰다'), 'info', '#ff9ad0'); snd('zap', h, .6, .6); hit(f, 1.2, { x: f.x, z: f.z, far: true, element: 'shadow', knock: 3, slow: 1 }); }
 /** 요람을 놓쳤다: 가장 큰 빈틈 */
 function* spill(f, lamps) {
   const L = rig(f), S = f.S; for (const l of [...lamps]) dark(f, l); S.main.a = S.main.r = 0; S.zones.length = 0; S.d = 0; f.lulling = false; f.unstop = true; f.poise = 0; if (L) { L.rock = 0; L.shake = 0; L.let(f.rig.core); } mark(f); const p = ahead(f, 1.6); G.fx.burst('perfect', f.x, 2, f.z, { color: WARM, scale: 1.5 }); G.fx.shock(p.x, .6, p.z, { radius: 7, strength: .8, life: .5 }); G.fx.burst('souls', p.x, .6, p.z, { scale: 1.4 }); G.fx.light(p.x, 1, p.z, { color: LAV, intensity: 30, dist: 12, life: 1 }); snd('wail', f, 1, .8); snd('shatter', p, .7, .6); G.shake(.6); G.hitstop(.08); feathers(p.x, p.z, 16, 1.5);
-  try { yield* tired(f, 4.6, '요람을 놓쳤다'); if (L) L.take(); f.rig.play('lull', { dur: 2.4 }); yield .75; } finally { f.unstop = false; if (L && L.drop === 1) L.take(); } gap(f, GAP);
+  try { yield* tired(f, 4.6, tr('요람을 놓쳤다')); if (L) L.take(); f.rig.play('lull', { dur: 2.4 }); yield .75; } finally { f.unstop = false; if (L && L.drop === 1) L.take(); } gap(f, GAP);
 }
 
 // ══ 등장, 단계, 최후 ══
@@ -179,7 +180,7 @@ function hurt(f, n, o) { if (f.lulling) { const h = G.hero, far = h ? Math.hypot
 
 export const CH2L = {
   sleep: {
-    phases: [.66, .33], poise: .115, near: 3.5, say: ['', '', '잠든 사람들이 노래를 듣고 걸어온다', '누메아가 눈을 떴다'],
+    phases: [.66, .33], poise: .115, near: 3.5, say: ['', '', tr('잠든 사람들이 노래를 듣고 걸어온다'), tr('누메아가 눈을 떴다')],
     init: f => { f.R = 13; const a = []; for (let i = 0; i < 12; i++) a.push(reach(f.x, f.z, i * Math.PI / 6, 18, .3)); a.sort((x, y) => x - y); f.R = clamp(a[5], 6, 16); f.ash = LAV; if (G.scene) { for (const m of [fogMesh(), gaugeMesh()]) { G.scene.add(m); m.visible = false; } } },
     wake: f => run(f, intro(f)), hurt, tick: bossTick, change, fall, moves: {
       tuck: { w: d => d < 6 ? 3 : 0, go: nu.tuck }, pat: { w: d => d > 3 ? 3 : 1.4, go: nu.pat, cd: 6 }, pillows: { w: d => d > 4 ? 2.6 : 1.4, go: nu.pillows, cd: 7 }, quilt: { w: d => d > 3.5 ? 2.6 : 1.2, go: nu.quilt, cd: 8 },

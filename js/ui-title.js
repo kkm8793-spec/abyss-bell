@@ -1,5 +1,6 @@
 // 첫 화면: 그림·제목·로딩. three.js 없이 바로 뜬다. index.html과 ui.js가 같은 모듈을 함께 쓴다.
 // 그림은 전부 캔버스로 그린다. 높이 그림(밝을수록 앞)을 칠한 뒤 그 기울기에 빛을 비춰 연기와 뼈, 글자의 부피를 만든다.
+import { tr } from './lang.js';
 import { REDUCED, el, skin, tap } from './ui-dom.js';
 const TAU = Math.PI * 2, { sin, cos, abs, min, max, hypot, floor, round, exp } = Math;
 let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, rr = (a, b) => a + rnd() * (b - a);
@@ -204,13 +205,13 @@ let box = null, parts = null;
 /** 첫 화면을 만든다(이미 있으면 그대로). index.html이 three.js보다 먼저 부른다 */
 export function mountTitle(root = document.getElementById('ui')) {
   if (box) { if (root && box.parentNode !== root) root.append(box); return parts; }
-  skin(); fonts(); root.querySelector('.boot')?.remove(); const cv = el('canvas.t-art'), lg = el('canvas.logo', { 'aria-hidden': 'true' }), menu = el('div.t-menu'), bar = el('i'), text = el('p.t-text', { text: '불러오는 중' }), load = el('div.t-load', { role: 'progressbar', 'aria-label': '불러오는 중' }, el('div.t-bar', null, bar), text);
-  box = el('div.title', null, cv, el('div.t-stack', null, el('h1.t-logo', { 'aria-label': '악마를 삼킨 자' }, lg), el('p.t-sub', { text: '베어도 죽지 않는다. 흡수해야 끝난다.' }), load, menu), el('nav.t-links', { 'aria-label': '안내' }, el('a', { href: 'about.html' }, '게임 소개'), el('a', { href: 'privacy.html' }, '개인정보처리방침'))); try { if (Object.keys(localStorage).some(k => /^abyss-bell/.test(k) && !/setting/.test(k))) box.classList.add('has-save'); } catch { /* 저장소 없음 */ } root.append(box);
+  skin(); fonts(); root.querySelector('.boot')?.remove(); const cv = el('canvas.t-art'), lg = el('canvas.logo', { 'aria-hidden': 'true' }), menu = el('div.t-menu'), bar = el('i'), text = el('p.t-text', { text: tr('불러오는 중') }), load = el('div.t-load', { role: 'progressbar', 'aria-label': tr('불러오는 중') }, el('div.t-bar', null, bar), text);
+  box = el('div.title', null, cv, el('div.t-stack', null, el('h1.t-logo', { 'aria-label': tr('악마를 삼킨 자') }, lg), el('p.t-sub', { text: tr('베어도 죽지 않는다. 흡수해야 끝난다.') }), load, menu), el('nav.t-links', { 'aria-label': tr('안내') }, el('a', { href: 'about.html' }, tr('게임 소개')), el('a', { href: 'privacy.html' }, tr('개인정보처리방침')))); try { if (Object.keys(localStorage).some(k => /^abyss-bell/.test(k) && !/setting/.test(k))) box.classList.add('has-save'); } catch { /* 저장소 없음 */ } root.append(box);
   parts = { box, menu, load, bar, text, k: 0 }; art = startArt(cv, lg);
   // 본 게임 파일을 못 받으면 멈춘 화면 대신 이유와 할 일을 보여 준다
   const main = document.querySelector('script[data-main]'); main?.addEventListener('error', () => fail()); return parts;
 }
-export function fail(msg = '게임 파일을 받지 못했어요. 연결을 확인하고 다시 불러오세요') { if (!parts) return; parts.load.classList.add('bad'); parts.text.textContent = msg; if (!parts.load.querySelector('button')) parts.load.append(el('button.plaque', { tap: () => location.reload() }, '다시 불러오기')); }
+export function fail(msg = tr('게임 파일을 받지 못했어요. 연결을 확인하고 다시 불러오세요')) { if (!parts) return; parts.load.classList.add('bad'); parts.text.textContent = msg; if (!parts.load.querySelector('button')) parts.load.append(el('button.plaque', { tap: () => location.reload() }, tr('다시 불러오기'))); }
 export function setLoading(k, text) { const p = mountTitle(); if (p.load.classList.contains('bad')) return; p.k = Math.max(p.k, k || 0); p.bar.style.transform = `scaleX(${p.k})`; if (text) p.text.textContent = text; p.load.setAttribute('aria-valuenow', Math.round(p.k * 100)); }
 /** 캐릭터 화면이 덮은 동안: 그림을 버리지 않고 쉬게 했다가 뒤로 오면 바로 다시 보인다 */
 export function restTitle(on) { if (!box) return; box.classList.toggle('rest', on); art?.rest(on); }

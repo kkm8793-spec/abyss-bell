@@ -1,6 +1,7 @@
 // 1장 중간 보스 둘. 틀(단계·경직·기술 고르기)은 foes-boss.js, 예고·판정은 foes-kit.js.
 // 베른(prior): 땅에 박은 사슬을 끝까지 놓지 않는다. 그동안 둘레를 한 바퀴 돌면 제 사슬에 감겨 넘어진다.
 // 오스카(embalm): 방부액 웅덩이로 바닥을 좁히고 실로 끌어당긴다. 끌어당기는 길에 웅덩이가 있으면 제가 밟고 미끄러진다.
+import { tr } from './lang.js';
 import * as T from 'three';
 import { G, chance, clamp, rand, wrap, yawTo } from './core.js';
 import { K, addHaz, ahead, aim, blast, contact, hit, inside, lob, lunge, mark, reach, run, snd, strike, swing, tele, till, turn } from './foes-kit.js';
@@ -71,11 +72,11 @@ const pr = {
   *bind(f) { // 족쇄를 던져 땅에 박고 버틴다. 이때 둘레를 한 바퀴 돌면 감겨 넘어진다
     const w = 1; mark(f); turn(f, facing(f), 12, .12); const far = () => clamp(f.d + 2.5, 5, 11), t = tele(f, 'line', { h: reach(f.x, f.z, f.yaw, far(), .25), w: 1.1, t: w }); swing(f, 'cast', w); snd('chain', f, 1, .9); yield* aimLine(f, t, w, w * .6, far); strike(t, .85, { knock: 3 });
     const ax = f.x + Math.sin(f.yaw) * t.h, az = f.z + Math.cos(f.yaw) * t.h, th = tether(f, ax, az); G.fx.burst('slam', ax, .1, az, { scale: .7 }); G.fx.decal('crack', ax, az, { size: 1.1, life: 6, color: '#8f9ab0', intensity: .5 }); snd('clang', { x: ax, z: az }, 1, .8); G.shake(.3); yield .3;
-    hint(f, 'told', '원장은 박힌 사슬을 놓지 않는다. 둘레를 한 바퀴 돌아 감아 버리자'); f.rig.play('haul', { dur: 1.3, loop: true }); const D = f.phase > 1 ? 6 : 6.8; let c = 0, next = .55, hitT = null, b = null, half = false;
+    hint(f, 'told', tr('원장은 박힌 사슬을 놓지 않는다. 둘레를 한 바퀴 돌아 감아 버리자')); f.rig.play('haul', { dur: 1.3, loop: true }); const D = f.phase > 1 ? 6 : 6.8; let c = 0, next = .55, hitT = null, b = null, half = false;
     while (c < D) {
       const h = G.hero; c += f.dt; if (h && !h.dead && !f.lost) { const nb = yawTo(f.x, f.z, h.x, h.z); if (b !== null && f.d < 9) th.wound += wrap(nb - b); b = nb; } else b = null;
-      if (!half && Math.abs(th.wound) > TURNS * .5) { half = true; say(f, '사슬이 감긴다'); snd('chain', f, .9, 1.3); }
-      if (Math.abs(th.wound) > TURNS) { run(f, fell(f, 3.9, '제 사슬에 걸렸다')); yield 0; return; }
+      if (!half && Math.abs(th.wound) > TURNS * .5) { half = true; say(f, tr('사슬이 감긴다')); snd('chain', f, .9, 1.3); }
+      if (Math.abs(th.wound) > TURNS) { run(f, fell(f, 3.9, tr('제 사슬에 걸렸다'))); yield 0; return; }
       if (!hitT) { turn(f, facing(f), 4.5, f.dt); if (c > next && c < D - 1.1 && f.d < 6) { hitT = tele(f, 'cone', { r: 4.3, arc: .72, t: .95 }); hitT.end = c + .95; swing(f, 'atk2', .95); } }
       else if (c < hitT.end - .55) { turn(f, facing(f), 4.5, f.dt); if (hitT.yaw !== f.yaw) { hitT.yaw = f.yaw; hitT.dirty = true; } }
       else if (c >= hitT.end - 1e-5) { strike(hitT, .8, { knock: 3 }); slashFx(f, 4.2, .78, { reverse: true, color: STEEL, width: 1 }); snd('swing2', f, 1, .8); hitT = null; next = c + (f.phase > 1 ? .5 : .8); f.after = c + .35; }
@@ -85,7 +86,7 @@ const pr = {
     mark(f); const w2 = .9, y = yawTo(f.x, f.z, ax, az), p = tele(f, 'line', { yaw: y, h: Math.hypot(ax - f.x, az - f.z) + .3, w: 2.2, t: w2, follow: false }); swing(f, 'yank', w2); snd('chain', f, 1, 1.1); yield* till(f, w2); strike(p, 1.1, { knock: 5 }); th.reel(); snd('dash', f, .9, .8); G.shake(.35); gap(f, PR); yield .8;
   },
   *flock(f) { // 사슬로 묶어 둔 자들을 불러 세운다. 하나라도 서 있으면 원장이 덜 아프고, 다 쓰러지면 줄이 끊기며 휘청인다
-    const w = 1; mark(f); const post = swing(f, 'summon', w); snd('chain', f, 1, .7); snd('castDark', f, .8, .8); G.fx.decal('rune', f.x, f.z, { size: 2.6, color: '#8f2a1a', life: 1.6 }); yield* aim(f, [], w, w, 3); G.shake(.3); const L = [], n = 3 - adds(f); for (let i = 0; i < n; i++) { const c = G.level.near(f.x, f.z, 2.5, 5.5) || f, o = K.spawn(i === 2 ? 'cultist' : 'skel', c.x, c.z, { level: f.level, pack: f.pack, asleep: false, rise: true, summoned: true }); if (o) L.push(o); } if (L.length) flock(f, L); say(f, '사슬이 대신 버틴다', STEEL); gap(f, PR); yield post;
+    const w = 1; mark(f); const post = swing(f, 'summon', w); snd('chain', f, 1, .7); snd('castDark', f, .8, .8); G.fx.decal('rune', f.x, f.z, { size: 2.6, color: '#8f2a1a', life: 1.6 }); yield* aim(f, [], w, w, 3); G.shake(.3); const L = [], n = 3 - adds(f); for (let i = 0; i < n; i++) { const c = G.level.near(f.x, f.z, 2.5, 5.5) || f, o = K.spawn(i === 2 ? 'cultist' : 'skel', c.x, c.z, { level: f.level, pack: f.pack, asleep: false, rise: true, summoned: true }); if (o) L.push(o); } if (L.length) flock(f, L); say(f, tr('사슬이 대신 버틴다'), STEEL); gap(f, PR); yield post;
   },
 };
 /** 바닥을 치는 사슬 한 가닥이 잠깐 보였다 사라진다 */
@@ -105,7 +106,7 @@ function tether(f, x, z) {
 function flock(f, L) {
   const S = L.map(strand); f.linked = true; addHaz({ foe: f, type: 'flock', update() {
     let n = 0; L.forEach((o, i) => { if (o.dead) { S[i].kill(); return; } n++; const d = Math.hypot(o.x - f.x, o.z - f.z), sag = clamp(1 - d * .12, .15, .9); LINE[0] = f.x; LINE[1] = 1.4; LINE[2] = f.z; for (let j = 1; j < 4; j++) { const u = j / 3; LINE[j * 3] = f.x + (o.x - f.x) * u; LINE[j * 3 + 1] = (1.4 + (o.buried || o.rising > 0 ? -.6 : -.25) * u) * (1 - Math.sin(u * Math.PI) * sag * .7); LINE[j * 3 + 2] = f.z + (o.z - f.z) * u; } S[i].set(LINE); });
-    if (n) return true; if (!f.dead && !f.unstop && !f.invuln) { snd('shatter', f, .8, .7); run(f, fell(f, 2.4, '사슬이 끊겼다', true)); } return false;
+    if (n) return true; if (!f.dead && !f.unstop && !f.invuln) { snd('shatter', f, .8, .7); run(f, fell(f, 2.4, tr('사슬이 끊겼다'), true)); } return false;
   }, kill() { f.linked = false; for (const s of S) s.kill(); } });
 }
 function* prChange(f) { yield* roar(f, 1.8, '#8fa4d8'); f.invuln = f.unstop = false; f.script = ['flock', 'pins']; f.cd = .4; }
@@ -172,9 +173,9 @@ const em = {
     gap(f, EM); yield post * .7 + .4;
   },
   *thread(f) { // 실 매단 갈고리. 맞으면 서로 끌려가고, 빗나가면 박힌 곳으로 제 몸을 끌고 간다. 길에 웅덩이가 있으면 미끄러진다
-    const w = 1; mark(f); turn(f, facing(f), 12, .12); const far = () => clamp(f.d + 3, 6, 12), t = tele(f, 'line', { h: reach(f.x, f.z, f.yaw, far(), .25), w: 1, t: w }); swing(f, 'cast', w); snd('bow', f, .8, .6); yield* aimLine(f, t, w, w * .62, far); const got = strike(t, .5, { knock: 0 }) === 'hit', x = f.x + Math.sin(f.yaw) * t.h, z = f.z + Math.cos(f.yaw) * t.h, r = rope(f, x, z), under = new Set(poolsOf(f).filter(q => Math.hypot(q.x - f.x, q.z - f.z) < q.r)); snd('arrowHit', { x, z }, 1, .7); if (poolsOf(f).length) hint(f, 'told', '실을 당길 때 사이에 웅덩이가 있으면 제가 밟고 미끄러진다');
-    const wet = () => { const q = poolsOf(f).find(q => !under.has(q) && Math.hypot(q.x - f.x, q.z - f.z) < q.r * .85); if (!q) return false; splash(q.x, q.z, 1.6); for (const o of poolsOf(f)) o.dry(); drop(r); run(f, fell(f, 3.4, '미끄러졌다', false, 'slip')); return true; };
-    if (got) { r.live = G.hero; say(G.hero.h ? G.hero : { x: G.hero.x, z: G.hero.z, h: 1.9 }, '실에 걸렸다', '#ff8a7a'); f.rig.play('reel', { dur: .9, loop: true }); const v = f.phase > 1 ? 3.6 : 3; let c = 0, s = 0; yield .2;
+    const w = 1; mark(f); turn(f, facing(f), 12, .12); const far = () => clamp(f.d + 3, 6, 12), t = tele(f, 'line', { h: reach(f.x, f.z, f.yaw, far(), .25), w: 1, t: w }); swing(f, 'cast', w); snd('bow', f, .8, .6); yield* aimLine(f, t, w, w * .62, far); const got = strike(t, .5, { knock: 0 }) === 'hit', x = f.x + Math.sin(f.yaw) * t.h, z = f.z + Math.cos(f.yaw) * t.h, r = rope(f, x, z), under = new Set(poolsOf(f).filter(q => Math.hypot(q.x - f.x, q.z - f.z) < q.r)); snd('arrowHit', { x, z }, 1, .7); if (poolsOf(f).length) hint(f, 'told', tr('실을 당길 때 사이에 웅덩이가 있으면 제가 밟고 미끄러진다'));
+    const wet = () => { const q = poolsOf(f).find(q => !under.has(q) && Math.hypot(q.x - f.x, q.z - f.z) < q.r * .85); if (!q) return false; splash(q.x, q.z, 1.6); for (const o of poolsOf(f)) o.dry(); drop(r); run(f, fell(f, 3.4, tr('미끄러졌다'), false, 'slip')); return true; };
+    if (got) { r.live = G.hero; say(G.hero.h ? G.hero : { x: G.hero.x, z: G.hero.z, h: 1.9 }, tr('실에 걸렸다'), '#ff8a7a'); f.rig.play('reel', { dur: .9, loop: true }); const v = f.phase > 1 ? 3.6 : 3; let c = 0, s = 0; yield .2;
       while (c < 3.4 && f.d > 2.3) { const h = G.hero; if (!h || h.dead || f.lost) break; c += f.dt; const ux = (h.x - f.x) / (f.d || 1), uz = (h.z - f.z) / (f.d || 1); f.yaw = Math.atan2(ux, uz); if (!(h.inv > 0)) G.level.move(h, -ux * 2.4 * f.dt, -uz * 2.4 * f.dt, h.r || .4); f.wx = ux * v; f.wz = uz * v; if ((s -= f.dt) < 0) { s = .45; snd('chain', f, .45, 1.7); } if (wet()) { yield 0; return; } yield 0; }
     } else { // 빈 바닥에 박혔다
       f.rig.play('reel', { dur: .8, loop: true }); mark(f); const y = f.yaw, len = Math.max(1, t.h - 1), T2 = .7, p = tele(f, 'line', { yaw: y, h: t.h, w: 2, t: T2, follow: false }); yield* till(f, T2); p.done = true; let slip = false; snd('dash', f, 1, .7); yield* lunge(f, y, len, T2 + len / 10.5, () => { if (!f.hitOnce && inside(p)) contact(f, .95, { knock: 7 }, .45); if (chance(.3)) G.fx.burst('dust', f.x, .1, f.z, { scale: .7 }); return slip = wet(); }); if (slip) { yield 0; return; }

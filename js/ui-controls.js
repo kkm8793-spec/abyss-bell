@@ -1,11 +1,12 @@
 // 조작부의 DOM과 배치. input.js(손가락 처리)와 ui.js(쿨다운 표시)가 같은 버튼을 함께 쓴다.
+import { tr } from './lang.js';
 import { G } from './core.js';
 import { CLASSES, SOULS } from './data.js';
 import { el } from './ui-dom.js';
 import { ICONS, attackIcon, svg } from './ui-icons.js';
 import { settings } from './ui-settings.js';
 
-export const KEYS = { attack: '좌클릭', s1: '1', s2: '2', s3: '3', s4: '4', s5: 'Z', s6: 'X', dodge: 'Space', potion: 'C', use: 'G' };
+export const KEYS = { attack: tr('좌클릭'), s1: '1', s2: '2', s3: '3', s4: '4', s5: 'Z', s6: 'X', dodge: 'Space', potion: 'C', use: 'G' };
 const TICKS = Array.from({ length: 16 }, (_, i) => `<path d="M50 3.4L51.6 7.4L50 9.6L48.4 7.4Z" transform="rotate(${i * 22.5} 50 50)"/>`).join('');
 // 쇠고리(보통), 큰 고리(공격), 뿔 달린 고리(궁극기)
 const RIM = `<svg class="rim" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46.5" fill="none" stroke="#080605" stroke-width="7"/><circle class="m" cx="50" cy="50" r="46.5" fill="none" stroke-width="4.6"/><circle cx="50" cy="50" r="48.4" fill="none" stroke="#fff1cc" stroke-width=".9" opacity=".5" stroke-dasharray="70 240" stroke-dashoffset="-150"/><g fill="#0b0806"><circle cx="17" cy="17" r="4.6"/><circle cx="83" cy="17" r="4.6"/><circle cx="17" cy="83" r="4.6"/><circle cx="83" cy="83" r="4.6"/></g><g class="mf"><circle cx="17" cy="17" r="3"/><circle cx="83" cy="17" r="3"/><circle cx="17" cy="83" r="3"/><circle cx="83" cy="83" r="3"/></g></svg>`;
@@ -26,11 +27,11 @@ let C = null;
 /** 조작부는 하나뿐이다. createUI든 createInput이든 먼저 부른 쪽이 만든다 */
 export function getControls() {
   if (C) return C;
-  const b = { attack: button('attack', '공격', RIM_BIG), s1: button('s1', '스킬 1', RIM), s2: button('s2', '스킬 2', RIM), s3: button('s3', '스킬 3', RIM), s4: button('s4', '궁극기', RIM_ULT), s5: button('s5', '흡수한 힘 1', RIM_SOUL + SURGE), s6: button('s6', '흡수한 힘 2', RIM_SOUL + SURGE), dodge: button('dodge', '회피', RIM), potion: button('potion', '물약', RIM) };
+  const b = { attack: button('attack', tr('공격'), RIM_BIG), s1: button('s1', tr('스킬 1'), RIM), s2: button('s2', tr('스킬 2'), RIM), s3: button('s3', tr('스킬 3'), RIM), s4: button('s4', tr('궁극기'), RIM_ULT), s5: button('s5', tr('흡수한 힘 1'), RIM_SOUL + SURGE), s6: button('s6', tr('흡수한 힘 2'), RIM_SOUL + SURGE), dodge: button('dodge', tr('회피'), RIM), potion: button('potion', tr('물약'), RIM) };
   for (const k of ['s5', 's6']) { b[k].e.classList.add('soul'); b[k].e.hidden = true; b[k].soul = null; } b.dodge.ic.innerHTML = svg('dodge'); b.potion.ic.innerHTML = svg('potion');
   const stick = el('div.stick', null, el('div.st-base', { svg: `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#0c0a0899"/><circle cx="50" cy="50" r="47" fill="none" stroke="#080605" stroke-width="4"/><circle cx="50" cy="50" r="47" fill="none" stroke="#a37c45" stroke-width="2"/><circle cx="50" cy="50" r="30" fill="none" stroke="#a37c45" stroke-width=".8" opacity=".6" stroke-dasharray="3 4"/><g fill="#c39b5b"><path d="M50 5L55 13H45Z"/><path d="M50 5L55 13H45Z" transform="rotate(90 50 50)"/><path d="M50 5L55 13H45Z" transform="rotate(180 50 50)"/><path d="M50 5L55 13H45Z" transform="rotate(270 50 50)"/></g></svg>` }), el('div.st-knob', { svg: `<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="28" fill="#2c261e" stroke="#080605" stroke-width="3"/><circle cx="30" cy="30" r="25" fill="#4c4130"/><circle cx="30" cy="30" r="25" fill="none" stroke="#dcb673" stroke-width="2"/><path d="M12 22A20 20 0 0 1 38 11" fill="none" stroke="#fff1cc" stroke-width="2" opacity=".5"/><path d="M30 14L34 26L46 30L34 34L30 46L26 34L14 30L26 26Z" fill="#c39b5b"/></svg>` }));
   const pad = el('div.aimpad', { svg: `<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="96" fill="#0a080755" stroke="var(--ac)" stroke-width="1.6" opacity=".9"/><circle cx="100" cy="100" r="60" fill="none" stroke="var(--ac)" stroke-width="1" stroke-dasharray="4 6" opacity=".6"/></svg>` }), needle = el('div.needle'), dot = el('div.aimdot'); pad.append(needle, dot);
-  const cancel = el('div.cancel', null, el('span', { svg: svg('close') }), el('b', { text: '취소' })), use = el('button.usebtn.plaque', { 'data-b': 'use', tabindex: '-1' }, el('span.u-ic', { svg: svg('use') }), el('span.u-t'), el('kbd', { text: 'G' }));
+  const cancel = el('div.cancel', null, el('span', { svg: svg('close') }), el('b', { text: tr('취소') })), use = el('button.usebtn.plaque', { 'data-b': 'use', tabindex: '-1' }, el('span.u-ic', { svg: svg('use') }), el('span.u-t'), el('kbd', { text: 'G' }));
   const e = el('div.controls', null, el('div.touch', { 'data-b': 'pad' }), stick, pad, ...Object.values(b).map(x => x.e), use, cancel);
   C = { el: e, b, stick, base: stick.firstChild, knob: stick.lastChild, pad, needle, dot, cancel, use, useText: use.children[1], cls: null, R: 56, aimR: 74, scale: 1, bar: false, hero: null, due: false };
   setClass('knight'); layout(); addEventListener('resize', layout); G.on('setting', s => { if (s.key === 'size' || s.key === 'swap') layout(); }); G.on('souls', () => setSouls()); return C;

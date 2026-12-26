@@ -1,4 +1,5 @@
 // UI 입구: 규약의 ui.* 를 모아 내보낸다. 각 화면은 ui-*.js에 나뉘어 있다.
+import { tr } from './lang.js';
 import { G } from './core.js';
 import { CLASSES, DIFFS } from './data.js';
 import { el, skin } from './ui-dom.js';
@@ -31,7 +32,7 @@ export function createUI(root) {
     if (e.repeat || !may()) return; if (c === 'KeyI' || c === 'Tab') { e.preventDefault(); menus.inventory(); } else if (c === 'KeyM') menus.map(); else if (c === 'Escape') menus.settings();
   });
   // 준비하다 멈추면 로딩 줄에 매달려 있지 않고 이유를 보여 준다
-  addEventListener('unhandledrejection', e => { if (!titleOn || ready) return; const m = String(e.reason?.message || e.reason || ''); fail(/webgl/i.test(m) ? '이 기기에서는 3D 화면을 열 수 없어요. 다른 브라우저로 열어 보세요' : /import|fetch|module|load/i.test(m) ? undefined : '게임을 준비하다 문제가 생겼어요. 다시 불러와 보세요'); });
+  addEventListener('unhandledrejection', e => { if (!titleOn || ready) return; const m = String(e.reason?.message || e.reason || ''); fail(/webgl/i.test(m) ? tr('이 기기에서는 3D 화면을 열 수 없어요. 다른 브라우저로 열어 보세요') : /import|fetch|module|load/i.test(m) ? undefined : tr('게임을 준비하다 문제가 생겼어요. 다시 불러와 보세요')); });
   // 메뉴 크기가 바뀌면(회전) 다시 그린다
   let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => sheets.find('map')?.draw?.(), 150); }); setTimeout(emitSettings, 0);
 
@@ -41,7 +42,7 @@ export function createUI(root) {
     title({ slots = [], last } = {}) {
       titleOn = true; clearTimeout(gone); const p = mountTitle(root), hot = lastOf(slots, last); restTitle(false); p.box.classList.remove('out'); told = true; emitSettings(); return new Promise(ok => {
         const end = r => { removeEventListener('keydown', key); if (!titleOn) return; snd('click'); hideTitle(r.go !== 'continue'); ok(r); }, main = () => end(hot ? { go: 'continue', slot: hot.slot } : { go: 'new' }), key = e => { if (e.code === 'Enter' && document.activeElement?.tagName !== 'BUTTON') main(); };
-        p.menu.replaceChildren(...(hot ? [el('button.plaque.wax', { tap: main }, '이어하기', el('span.t-info', { text: `${whoami().nick ? whoami().nick + ', ' : ''}${CLASSES[hot.cls]?.name}, 레벨 ${hot.level}, ${whoami().nick ? where(hot).split(', ').pop() : where(hot)}${hot.diff ? `, ${DIFFS[hot.diff]?.name}` : ''}` })), el('div.t-row', null, el('button.plaque.iron', { tap: () => end({ go: 'chars' }) }, '캐릭터'), el('button.plaque.iron', { tap: () => end({ go: 'tower' }) }, '무한의 탑'), el('button.plaque.iron', { 'aria-label': whoami().nick ? '닉네임 바꾸기' : '닉네임 정하기', tap: () => end({ go: 'nick' }) }, '닉네임'))] : [el('button.plaque.wax', { tap: main }, '모험 시작하기'), el('button.plaque.iron.small', { tap: () => end({ go: 'move' }) }, '캐릭터 가져오기')])); addEventListener('keydown', key); p.box.classList.add('ready');
+        p.menu.replaceChildren(...(hot ? [el('button.plaque.wax', { tap: main }, tr('이어하기'), el('span.t-info', { text: tr`${whoami().nick ? whoami().nick + ', ' : ''}${CLASSES[hot.cls]?.name}, 레벨 ${hot.level}, ${whoami().nick ? where(hot).split(', ').pop() : where(hot)}${hot.diff ? `, ${DIFFS[hot.diff]?.name}` : ''}` })), el('div.t-row', null, el('button.plaque.iron', { tap: () => end({ go: 'chars' }) }, tr('캐릭터')), el('button.plaque.iron', { tap: () => end({ go: 'tower' }) }, tr('무한의 탑')), el('button.plaque.iron', { 'aria-label': whoami().nick ? tr('닉네임 바꾸기') : tr('닉네임 정하기'), tap: () => end({ go: 'nick' }) }, tr('닉네임')))] : [el('button.plaque.wax', { tap: main }, tr('모험 시작하기')), el('button.plaque.iron.small', { tap: () => end({ go: 'move' }) }, tr('캐릭터 가져오기'))])); addEventListener('keydown', key); p.box.classList.add('ready');
       });
     },
     /** 캐릭터 화면. del(slot)은 지운 뒤의 새 slots를 돌려준다 */
@@ -52,7 +53,7 @@ export function createUI(root) {
     whisper(text) { if (!text) return; const D = demonOf(), e = el('div.wh', { style: { '--ac': D.color } }, el('span.wh-ic', { svg: svg(D.icon) }), el('p', null, voice(text))); clearTimeout(wT); for (const o of [...wh.children]) { o.classList.add('out'); setTimeout(() => o.remove(), 260); } wh.append(e); wT = setTimeout(() => { e.classList.add('out'); setTimeout(() => e.remove(), 700); }, 3000 + Math.min(1400, text.length * 40)); },
     showHud(on) { hudOn = !!on; if (hudOn && !told) { told = true; emitSettings(); } if (hudOn) titleOn ? hideTitle() : freeTitle(); hud.show(hudOn); if (!on) { float.clear(); clearTimeout(wT); wh.replaceChildren(); } },
     /** 매 프레임. dt는 실제 시간(초) */
-    update(dt) { const load = G.mode === 'load' && !titleOn; if (load !== area) { area = load; going.classList.toggle('on', load); going.lastChild.textContent = load ? tower.climbing ? '위로 올라가는 중' : '아래로 내려가는 중' : ''; } if (!hudOn) return; hud.update(dt); float.draw(dt); },
+    update(dt) { const load = G.mode === 'load' && !titleOn; if (load !== area) { area = load; going.classList.toggle('on', load); going.lastChild.textContent = load ? tower.climbing ? tr('위로 올라가는 중') : tr('아래로 내려가는 중') : ''; } if (!hudOn) return; hud.update(dt); float.draw(dt); },
     number: float.number, banner: hud.banner, toast: hud.toast, objective: hud.objective, boss: hud.boss, prompt: hud.prompt, loot: float.loot,
     inventory: menus.inventory, smith: menus.smith, map: menus.map, settings: menus.settings, waystone: menus.waystone,
     refresh: () => sheets.refresh(), get blocking() { return sheets.count > 0 || titleOn; },

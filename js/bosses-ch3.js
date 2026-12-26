@@ -1,4 +1,5 @@
 // 3장의 보스 셋: 문지기(warden, 문으로 드나든다), 기억 속의 모르반(echo, 못 박는 박자), 나(self, 내가 방금 쓴 기술을 따라 쓴다)
+import { tr } from './lang.js';
 import * as T from 'three';
 import { G, chance, clamp, rand, wrap, yawTo } from './core.js';
 import { CLASSES, SOULS } from './data.js';
@@ -82,7 +83,7 @@ const KIT = {
     *s2(f) { // 피의 회오리: 뒤로 걸으면 못 따라온다. 끝나면 어지럽다
 const n = f.phase > 1 ? 6 : 4, E = .42, W = .84, Q = [tele(f, 'circle', { r: 2.8, t: W, intensity: 1.3 })]; mark(f); f.rig.play('spin', { dur: .62, loop: true }); snd('swing', f, 1, .7); let q = 0;
       for (let i = 0; i < n; i++) { while (f.actT < W + i * E) { if (Q.length < n && f.actT > W + (Q.length - 1) * E - E) Q.push(tele(f, 'circle', { r: 2.8, t: W + Q.length * E - f.actT, intensity: .7 })); if (i) { go(f, f.tx, f.tz, 3.6); if ((q -= f.dt) < 0) { q = .19; cut(f, 2.9, 2.3, { yaw: G.time * 14, y: rand(.8, 1.4), k: 2.4 }); snd('swing2', f, .4, .9); } } yield 0; } if (!i) f.rig.play('spin', { dur: .36, loop: true }); strike(Q[i], i ? .55 : .8, { knock: 3 }); }
-      f.rig.stop(); cut(f, 3.1, 2.8); yield .3; if (!f.copying) yield* tired(f, 1.3, '어지러움');
+      f.rig.stop(); cut(f, 3.1, 2.8); yield .3; if (!f.copying) yield* tired(f, 1.3, tr('어지러움'));
     },
     *s3(f) { yield* leap(f, { w: 1, r: 3.3, clip: 'leap', high: 2.8, k: 1.25 }); if (f.phase > 1) for (let i = 1; i < 3; i++) { const t = tele(f, 'ring', { w: 1.6 + i * 1.7, r: 3.6 + i * 1.7, t: .55 }); yield .55; strike(t, .6); boom(f, f.x, f.z, 3 + i, { shake: .25, crack: false }); } yield .55; },
     *ult(f) { yield* omen(f, 'ult', .95); const n = 9 + f.phase * 2; for (let i = 0; i < n; i++) { const a = rand(TAU), d = i % 3 ? rand(1.6, 4.6) : 0, p = spot(f, f.tx + Math.sin(a) * d, f.tz + Math.cos(a) * d, .3); sword(f, p.x, p.z, 1.3, 1.7, .95, .8); yield .2; } sword(f, f.tx, f.tz, 2.8, 4.7, 1.5, 1.5); yield 2; },
@@ -142,8 +143,8 @@ const n = f.phase > 1 ? 6 : 4, E = .42, W = .84, Q = [tele(f, 'circle', { r: 2.8
     *atk(f) { const p = yield* combo(f, [[.58, 'atk1', 3.7, 1.15, -.15, .7], [.42, 'atk2', 3.7, 1.15, .15, .7], [.42, 'atk3', 3.7, 1.15, -.1, .7], [.68, 'atk4', 4.4, 3.2, 0, 1.05, 1.7]]); yield p * .6; },
     *s1(f) { for (let i = 0; i < 3; i++) { yield* rush(f, { w: [.68, .5, .5][i], len: 6.4 + i * .6, wid: 1.25, clip: 'thrust' + (i + 1), k: .65 + i * .15, sp: 26, over: 1.8 }); snd('sword', f, .6, 1.2); yield .1; } yield .5; },
     *s2(f) { // 달그림자: 때리면 받아친다. 손을 멈추고 기다리면 자세가 풀리며 빈틈이 난다
-      mark(f); f.rig.play('parry', { dur: 1.2, hold: true }); f.parryT = 1; f.countered = false; f.vuln = .15; snd('equip', f, .8, 1.3); G.ui?.number(f.x, f.h + .5, f.z, '받아치기 자세', 'info', f.L.c); G.fx.burst('shield', f.x, 1, f.z, { color: f.L.c }); const d = G.fx.decal('rune', f.x, f.z, { size: 1.8, color: f.L.c, life: 1.15 }); while (f.actT < 1.15 && !f.countered) { f.parryT = 1; turn(f, facing(f), 8, f.dt); yield 0; } f.parryT = 0; d?.kill?.();
-      if (f.countered) { f.countered = false; mark(f); snd('clang', f, 1, 1.4); G.fx.burst('perfect', f.x, 1.2, f.z, { color: f.L.c }); const t = tele(f, 'circle', { r: 4.2, t: .5 }); act(f, 'counter', .5); yield* till(f, .5); strike(t, 1.4, { knock: 9 }); cut(f, 4.2, 3, { width: 1.5 }); boom(f, f.x, f.z, 4, { s: 'heavy', crack: false }); f.vuln = 1; yield .6; } else { f.vuln = 1; if (!f.copying) yield* tired(f, 1.7, '빈틈'); }
+      mark(f); f.rig.play('parry', { dur: 1.2, hold: true }); f.parryT = 1; f.countered = false; f.vuln = .15; snd('equip', f, .8, 1.3); G.ui?.number(f.x, f.h + .5, f.z, tr('받아치기 자세'), 'info', f.L.c); G.fx.burst('shield', f.x, 1, f.z, { color: f.L.c }); const d = G.fx.decal('rune', f.x, f.z, { size: 1.8, color: f.L.c, life: 1.15 }); while (f.actT < 1.15 && !f.countered) { f.parryT = 1; turn(f, facing(f), 8, f.dt); yield 0; } f.parryT = 0; d?.kill?.();
+      if (f.countered) { f.countered = false; mark(f); snd('clang', f, 1, 1.4); G.fx.burst('perfect', f.x, 1.2, f.z, { color: f.L.c }); const t = tele(f, 'circle', { r: 4.2, t: .5 }); act(f, 'counter', .5); yield* till(f, .5); strike(t, 1.4, { knock: 9 }); cut(f, 4.2, 3, { width: 1.5 }); boom(f, f.x, f.z, 4, { s: 'heavy', crack: false }); f.vuln = 1; yield .6; } else { f.vuln = 1; if (!f.copying) yield* tired(f, 1.7, tr('빈틈')); }
     },
     *s3(f) { const n = f.phase > 2 ? 2 : 1; for (let i = 0; i < n; i++) { yield* leap(f, { w: 1.3, r: 3.1, clip: 'vault', high: 6.5, k: 1.25, stay: .75 }); G.fx.decal('frost', f.x, f.z, { size: 2.6, color: f.L.c, life: 1.8 }); yield .3; } yield .4; },
     *ult(f) { // 개기월식: 초승달 사이의 틈에 서 있다가, 달이 떨어질 자리에서 벗어난다
@@ -179,8 +180,8 @@ function* claw(f) {
 }
 /** 물약을 꺼내 마신다. 마시는 동안 때리면 떨어뜨리고 비틀거린다 */
 function* drink(f) {
-  f.drunk = f.phase; mark(f); const hp0 = f.hp, w = 1.5, near = hp0 - f.maxHp * .012; f.rig.play('drink', { dur: w + .3 }); G.ui?.number(f.x, f.h + .5, f.z, '물약을 마신다', 'info', '#ff8a96'); while (f.actT < w) { if (f.hp < near) { snd('shatter', f, .8, 1.3); G.fx.burst('blood', f.x, 1.3, f.z, { scale: .8 }); yield* tired(f, 2.2, '떨어뜨렸다'); return; } if (chance(.3)) puff('glow', f.x + rand(-.4, .4), rand(.4, 1.6), f.z + rand(-.4, .4), 0, 1, 0, .5, .14, '#ff5a6a', 3); yield 0; }
-  const cap = f.maxHp * (f.phase > 1 ? BOSS_SELF.phases[f.phase - 2] : 1); f.hp = Math.min(cap, f.hp + f.maxHp * .05); snd('potion', f); G.fx.burst('heal', f.x, .9, f.z, { color: '#ff5a6a' }); G.ui?.number(f.x, f.h + .4, f.z, '회복', 'heal'); yield .3;
+  f.drunk = f.phase; mark(f); const hp0 = f.hp, w = 1.5, near = hp0 - f.maxHp * .012; f.rig.play('drink', { dur: w + .3 }); G.ui?.number(f.x, f.h + .5, f.z, tr('물약을 마신다'), 'info', '#ff8a96'); while (f.actT < w) { if (f.hp < near) { snd('shatter', f, .8, 1.3); G.fx.burst('blood', f.x, 1.3, f.z, { scale: .8 }); yield* tired(f, 2.2, tr('떨어뜨렸다')); return; } if (chance(.3)) puff('glow', f.x + rand(-.4, .4), rand(.4, 1.6), f.z + rand(-.4, .4), 0, 1, 0, .5, .14, '#ff5a6a', 3); yield 0; }
+  const cap = f.maxHp * (f.phase > 1 ? BOSS_SELF.phases[f.phase - 2] : 1); f.hp = Math.min(cap, f.hp + f.maxHp * .05); snd('potion', f); G.fx.burst('heal', f.x, .9, f.z, { color: '#ff5a6a' }); G.ui?.number(f.x, f.h + .4, f.z, tr('회복'), 'heal'); yield .3;
 }
 /** 흡수한 힘까지 흉내 낸다. 모양은 그 힘을 닮고 판정은 붉은 예고 그대로 */
 function* soul(f, id) {
@@ -200,10 +201,10 @@ function watch(f, i) {
   else if (!q.length && G.time > f.copyAt) { q.push({ i, id, name, at: G.time + LAG[f.phase - 1] }); say(f, name); }
   if (!f.act && !f.disabled && f.d < 9 && G.time > f.rollAt && (i === 4 || chance([.4, .5, .6][f.phase - 1]))) run(f, roll(f, sideways(f)));   // 기술을 보고 구른다. 큰 기술은 반드시
 }
-const say = (f, name) => { G.ui?.number(f.x, f.h + .55, f.z, `따라 한다: ${name}`, 'info', f.L.c); snd('whisper', f, .5, 1.2); };
+const say = (f, name) => { G.ui?.number(f.x, f.h + .55, f.z, tr`따라 한다: ${name}`, 'info', f.L.c); snd('whisper', f, .5, 1.2); };
 function* copy(f, q) {
   f.copying = true; const n = f.landed || 0; ghost(f, .6, CORE); G.fx.decal('ring', f.x, f.z, { size: 1.8, color: f.L.c, life: .35 }); if (q.i > 4) yield* soul(f, q.id); else yield* KIT[f.cls][SLOT[q.i]](f);
-  f.copying = false; f.copyAt = G.time + [2.6, 2.2, 1.6][f.phase - 1]; f.cd = [.7, .5, .35][f.phase - 1]; if ((f.landed || 0) === n) { if (f.copies.length) { yield .15; return; } yield* tired(f, q.i === 4 ? 2.6 : [2, 1.8, 1.7][f.phase - 1], '헛쳤다'); }
+  f.copying = false; f.copyAt = G.time + [2.6, 2.2, 1.6][f.phase - 1]; f.cd = [.7, .5, .35][f.phase - 1]; if ((f.landed || 0) === n) { if (f.copies.length) { yield .15; return; } yield* tired(f, q.i === 4 ? 2.6 : [2, 1.8, 1.7][f.phase - 1], tr('헛쳤다')); }
 }
 /** 진짜 나와 헷갈리지 않게: 어둡게 가라앉은 몸, 강한 테두리빛 */
 function skin(f) { f.rig.alpha(1); f.rig.aura(f.L.c, f.phase > 2 ? 1.35 : .9); f.rig.glow?.(CORE, .8); }
@@ -235,7 +236,7 @@ function* selfFall(f, dx, dz) {
 const kit = id => f => KIT[f.cls][id](f), rested = g => function* (f) { yield* g(f); gap(f, [[.7, 1.1], [.5, .85], [.35, .6]]); };
 const RANGED = { mage: 1, gunner: 1, witch: 1 };
 const BOSS_SELF = {
-  phases: [.66, .33], poise: .13, get near() { return LOOK[G.hero?.cls]?.near ?? 3; }, init: selfInit, wake: f => run(f, selfIntro(f)), hurt(f, n, o) { if (f.parryT > 0 && !o?.dot) { f.parryT = 0; f.countered = true; } if (f.dodged) { f.dodged = false; if (f.vuln < .2 && !(f.parryT > 0)) G.ui?.number(f.x, f.h + .3, f.z, '회피', 'info'); } bossHurt(f, n); }, tick: selfTick, change: selfChange, fall: selfFall,
+  phases: [.66, .33], poise: .13, get near() { return LOOK[G.hero?.cls]?.near ?? 3; }, init: selfInit, wake: f => run(f, selfIntro(f)), hurt(f, n, o) { if (f.parryT > 0 && !o?.dot) { f.parryT = 0; f.countered = true; } if (f.dodged) { f.dodged = false; if (f.vuln < .2 && !(f.parryT > 0)) G.ui?.number(f.x, f.h + .3, f.z, tr('회피'), 'info'); } bossHurt(f, n); }, tick: selfTick, change: selfChange, fall: selfFall,
   moves: {
     atk: { w: (d) => RANGED[G.hero?.cls] ? 3 : d < LOOK[G.hero?.cls]?.near + 1.8 ? 3.4 : 0, go: rested(kit('atk')) }, s1: { w: d => d > 3 ? 2.4 : 1, go: rested(kit('s1')), cd: 6 }, s2: { w: d => G.hero?.cls === 'lancer' ? (d < 5 ? 2 : .2) : 1.8, go: rested(kit('s2')), cd: 8 }, s3: { w: d => G.hero?.cls === 'gunner' || G.hero?.cls === 'mage' ? (d < 5.2 ? 5 : 0) : 1.8, go: rested(kit('s3')), cd: 8 },
     roll: { w: d => RANGED[G.hero?.cls] && d < 4 ? 3 : .7, go: f => roll(f, sideways(f)), cd: 4 }, claw: { phase: 2, w: () => 2.2, go: rested(claw), cd: 13 }, ult: { phase: 2, w: () => 2, go: rested(kit('ult')), cd: 30 }, drink: { w: () => 2.5, go: drink, cd: 30, ok: f => f.drunk < f.phase && f.d > 3.5 && f.phase < 3 && f.hp < f.maxHp * (f.phase > 1 ? .55 : .85) },
@@ -269,7 +270,7 @@ function lock() {
 }
 const WG = [[.9, 1.4], [.6, 1]];
 function* jam(f, d) { // 문틀에 끼었다
-  sweepHazKeep(f, d); f.poise = 0; f.unstop = true; f.y = 0; f.x = d.x; f.z = d.z; d.want = 1; d.rattle = 5; const s = Math.sign(Math.cos(f.yaw - d.yaw)) || 1; f.yaw = s > 0 ? d.yaw : wrap(d.yaw + Math.PI); G.fx.burst('perfect', f.x, 1.6, f.z, { color: '#ffe08a', scale: 1.5 }); G.fx.shock(f.x, 1.5, f.z, { radius: 6, strength: .8, life: .5 }); snd('slam', f, 1, .6); snd('crit', f, 1, .7); snd('chain', f, 1, .8); G.shake(.9); G.hitstop(.1); f.vuln = 1.6; G.ui?.number(f.x, f.h + .5, f.z, '문틀에 끼었다', 'info', '#ffe08a'); f.rig.play('stuck', { dur: .9, loop: true }); for (let i = 0; i < 9; i++) { yield .5; d.rattle = .4; snd('gate', f, .4, 1.3); } f.rig.stop(); d.smash(); f.vuln = 1; f.unstop = false; f.cd = .6;
+  sweepHazKeep(f, d); f.poise = 0; f.unstop = true; f.y = 0; f.x = d.x; f.z = d.z; d.want = 1; d.rattle = 5; const s = Math.sign(Math.cos(f.yaw - d.yaw)) || 1; f.yaw = s > 0 ? d.yaw : wrap(d.yaw + Math.PI); G.fx.burst('perfect', f.x, 1.6, f.z, { color: '#ffe08a', scale: 1.5 }); G.fx.shock(f.x, 1.5, f.z, { radius: 6, strength: .8, life: .5 }); snd('slam', f, 1, .6); snd('crit', f, 1, .7); snd('chain', f, 1, .8); G.shake(.9); G.hitstop(.1); f.vuln = 1.6; G.ui?.number(f.x, f.h + .5, f.z, tr('문틀에 끼었다'), 'info', '#ffe08a'); f.rig.play('stuck', { dur: .9, loop: true }); for (let i = 0; i < 9; i++) { yield .5; d.rattle = .4; snd('gate', f, .4, 1.3); } f.rig.stop(); d.smash(); f.vuln = 1; f.unstop = false; f.cd = .6;
 }
 function sweepHazKeep(f, d) { for (const h of K.haz) if (h.foe === f && !h.dead && h.type !== 'door') { h.dead = true; h.kill?.(); } for (const t of K.teles) if (t.f === f) killTele(t); f.doors = (f.doors || []).filter(q => !q.dead); void d; }
 /** 돌진. 열린 문에 닿으면 끼고, 닫힌 문은 부순다. true면 끼었다 */
@@ -284,7 +285,7 @@ const wd = {
   *shove(f, w0) { mark(f); const w = w0 || .9, t = tele(f, 'line', { h: 5, w: 2.8, t: w }), post = swing(f, 'bash', w); yield* aim(f, [t], w - .12, w * .6, 4.5); t.follow = false; yield* lunge(f, f.yaw, 2.4, w + .06); strike(t, 1.05, { knock: 13 }); G.fx.burst('slam', ...pt(f, 1.6, .8), { scale: 1.2 }); snd('slam', f, 1, 1); G.shake(.4); if (!w0) gap(f, WG); yield post * .6; },
   *turnkey(f) { // 열쇠를 바닥에 꽂고 돌린다: 원 → 열십자로 갈라지는 금. 2단계는 한 번 더 비틀어 어긋난 열십자
     const w = 1.05, p = ahead(f, 2.4), t = tele(f, 'circle', { x: p.x, z: p.z, r: 2.4, t: w }); mark(f); swing(f, 'slam', w); yield* aim(f, [t], w, w * .5, 3.2); strike(t, 1.15, { knock: 7 }); quake(t.x, t.z, 2.4, .5); snd('clang', f, .8, .7); yield .15;
-    for (let j = 0; j < f.phase; j++) { const T0 = [], v = j ? .72 : .85, a = f.yaw + Math.PI / 4 + j * Math.PI / 4; f.rig.play('twist', { dur: v / .6 }); snd('seal', f, .7, 1.3); for (let i = 0; i < 4; i++) { const y = a + i * Math.PI / 2; T0.push(tele(f, 'line', { x: t.x, z: t.z, yaw: y, h: reach(t.x, t.z, y, 9), w: 1.35, t: v, follow: false })); } yield v; for (const q of T0) { strike(q, .95, { knock: 4 }); line(q.x, .25, q.z, q.x + Math.sin(q.yaw) * q.h, .25, q.z + Math.cos(q.yaw) * q.h, '#ffcf7a', .34, .34, .08); for (let d = 1.5; d < q.h; d += 2.4) G.fx.burst('dust', q.x + Math.sin(q.yaw) * d, .1, q.z + Math.cos(q.yaw) * d, { scale: .8 }); } snd('boom', f, .7, .8); G.shake(.45); } gap(f, WG); yield .2; yield* tired(f, 1.5, '열쇠가 박혔다');
+    for (let j = 0; j < f.phase; j++) { const T0 = [], v = j ? .72 : .85, a = f.yaw + Math.PI / 4 + j * Math.PI / 4; f.rig.play('twist', { dur: v / .6 }); snd('seal', f, .7, 1.3); for (let i = 0; i < 4; i++) { const y = a + i * Math.PI / 2; T0.push(tele(f, 'line', { x: t.x, z: t.z, yaw: y, h: reach(t.x, t.z, y, 9), w: 1.35, t: v, follow: false })); } yield v; for (const q of T0) { strike(q, .95, { knock: 4 }); line(q.x, .25, q.z, q.x + Math.sin(q.yaw) * q.h, .25, q.z + Math.cos(q.yaw) * q.h, '#ffcf7a', .34, .34, .08); for (let d = 1.5; d < q.h; d += 2.4) G.fx.burst('dust', q.x + Math.sin(q.yaw) * d, .1, q.z + Math.cos(q.yaw) * d, { scale: .8 }); } snd('boom', f, .7, .8); G.shake(.45); } gap(f, WG); yield .2; yield* tired(f, 1.5, tr('열쇠가 박혔다'));
   },
   *locks(f) { const n = f.phase > 1 ? 5 : 3, w = .7, post = swing(f, 'summon', w); mark(f); snd('chain', f, .8, 1.2); yield* aim(f, [], w, w, 5); for (let i = 0; i < n; i++) { const a = i ? rand(TAU) : 0, d = i ? rand(1.8, 4) : 0, p = spot(f, f.tx + Math.sin(a) * d, f.tz + Math.cos(a) * d, .3); lob(f, lock(), f.x, 2.4, f.z, p.x, p.z, { r: 1.5, t: .95 + i * .13, k: .75, high: 3.2, hit: { slow: 1.6 }, land: (x, z) => { G.fx.burst('slam', x, .1, z, { scale: .6 }); G.fx.burst('spark', x, .3, z, { color: '#ffcf7a', scale: .8 }); snd('clang', { x, z }, .5, 1.4); } }); } gap(f, WG); yield Math.max(post, .7); },
   *doors(f) { // 문 셋을 세운다
@@ -308,7 +309,7 @@ function* wdFall(f, dx, dz) { f.rig.play('stagger', { dur: 1.3, loop: true }); f
 const EG = [[1, 1.5], [.75, 1.15]], BEAT = [.84, .66], WOOD = '#ffb46a';
 /** 박자 하나: 발밑 고리와 망치 소리. 세 번째일수록 높다 */
 const tick = (f, i) => { snd('hammer', f, .9, [.8, .9, 1.02, .6][i]); G.fx.decal('ring', f.x, f.z, { size: 1.4 + i * .35, color: WOOD, life: .35 }); };
-function* rest(f, t) { snd('clang', f, .8, .55); G.fx.burst('perfect', ...pt(f, 1.6, .6), { color: '#ffe08a', scale: 1 }); f.vuln = 1.8; f.rig.play('stuck', { dur: 1.1, loop: true }); G.ui?.number(f.x, f.h + .4, f.z, '넷째 박자', 'info', '#ffe08a'); yield t; f.rig.stop(); f.vuln = 1; }
+function* rest(f, t) { snd('clang', f, .8, .55); G.fx.burst('perfect', ...pt(f, 1.6, .6), { color: '#ffe08a', scale: 1 }); f.vuln = 1.8; f.rig.play('stuck', { dur: 1.1, loop: true }); G.ui?.number(f.x, f.h + .4, f.z, tr('넷째 박자'), 'info', '#ffe08a'); yield t; f.rig.stop(); f.vuln = 1; }
 const nail = (x, z, r, sh = .45) => { quake(x, z, r, sh); G.fx.burst('spark', x, .3, z, { color: WOOD, scale: 1.2 }); };
 const ec = {
   *nails(f) { const B = BEAT[f.phase - 1], sets = f.phase;

@@ -1,4 +1,5 @@
 // 보스 둘: 묘지기 그롬(digger), 거인 모르반(ringer: 등에 멘 우리 속에서 군주 바르낙의 심장이 뛴다). 모든 공격은 예고 → 판정 → 숨 고르기 순서의 대본이다.
+import { tr } from './lang.js';
 import * as T from 'three';
 import { G, chance, clamp, pick, rand, wrap, yawTo } from './core.js';
 import { K, addHaz, ahead, aim, blast, contact, go, hit, inside, killTele, lob, lunge, mark, orbit, reach, run, snd, stepAct, strike, swing, tele, till, turn, warmRings, wave } from './foes-kit.js';
@@ -24,8 +25,8 @@ export function quake(x, z, r, shake = .5, s = 'slam') { G.fx.burst('slam', x, .
 // ── 공통 틀 ──
 export function bossInit(f) { const B = BOSS[f.type]; f.invuln = true; f.phases = B.phases; f.poiseMax = f.maxHp * B.poise; f.cds = {}; f.script = []; f.last = ''; f.bells = []; f.busy = 0; f.undying = () => { if (f.phase > B.phases.length || f.gone) return false; f.force = true; return true; }; B.init?.(f); }
 /** 비틀거리는 틈. 피해 +50% */
-export function* tired(f, t, word = '빈틈') { f.vuln = 1.5; f.rig.play('stagger', { dur: 1.3, loop: true }); G.ui?.number(f.x, f.h + .4, f.z, word, 'info', '#ffe08a'); yield t; f.rig.stop(); f.vuln = 1; }
-function* collapse(f, t) { sweepHaz(f); f.poise = 0; f.poiseMax *= 1.12; f.unstop = true; f.y = 0; G.fx.burst('perfect', f.x, f.h * .5, f.z, { color: '#ffe08a', scale: 1.6 }); G.fx.shock(f.x, 1.5, f.z, { radius: 5, strength: .6, life: .5 }); snd('crit', f, 1, .7); G.shake(.5); G.hitstop(.08); yield* tired(f, t, '무너짐'); f.unstop = false; f.cd = .5; }
+export function* tired(f, t, word = tr('빈틈')) { f.vuln = 1.5; f.rig.play('stagger', { dur: 1.3, loop: true }); G.ui?.number(f.x, f.h + .4, f.z, word, 'info', '#ffe08a'); yield t; f.rig.stop(); f.vuln = 1; }
+function* collapse(f, t) { sweepHaz(f); f.poise = 0; f.poiseMax *= 1.12; f.unstop = true; f.y = 0; G.fx.burst('perfect', f.x, f.h * .5, f.z, { color: '#ffe08a', scale: 1.6 }); G.fx.shock(f.x, 1.5, f.z, { radius: 5, strength: .6, life: .5 }); snd('crit', f, 1, .7); G.shake(.5); G.hitstop(.08); yield* tired(f, t, tr('무너짐')); f.unstop = false; f.cd = .5; }
 export function bossHurt(f, n) {
   if (f.unstop || f.invuln) return; const B = BOSS[f.type], th = B.phases[f.phase - 1]; f.poise += n * (f.vuln > 1 ? .3 : 1);
   if (th !== undefined && f.hp <= th * f.maxHp) { f.hp = Math.max(f.hp, Math.round(th * f.maxHp)); turnPhase(f); return; }

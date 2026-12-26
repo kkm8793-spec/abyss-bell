@@ -1,4 +1,5 @@
 // 악마의 목소리: 떨리는 글자, 문장, 타락 눈금. 대화·속삭임·흡수 화면이 함께 쓴다.
+import { tr } from './lang.js';
 import { DEMONS, TAINT } from './story.js';
 import { G, clamp } from './core.js';
 import { el } from './ui-dom.js';
@@ -10,4 +11,4 @@ export function voice(text, cls = '') { let i = 0; return el('span.voice' + cls,
 export const say = (D, text, o = {}) => el('div.say' + (o.cls || ''), { style: { '--ac': D.color } }, el('span.say-ic', { svg: svg(D.icon) }), el('div', null, o.name ? el('b', { text: o.name === true ? D.name : o.name }) : '', el('p', null, voice(text))));
 /** 타락 눈금 셋 */
 export const taintNow = () => clamp(Math.round(G.hero?.taint || 0), 0, 3);
-export function taintMeter(now = taintNow()) { return el('div.taint', { role: 'img', 'aria-label': `타락 ${now} / 3, ${TAINT[now]}` }, el('span.tn-p', null, [0, 1, 2].map(i => el('i' + (i < now ? '.on' : '')))), el('b', { text: TAINT[now] })); }
+export function taintMeter(now = taintNow()) { return el('div.taint', { role: 'img', 'aria-label': tr`타락 ${now} / 3, ${TAINT[now]}` }, el('span.tn-p', null, [0, 1, 2].map(i => el('i' + (i < now ? '.on' : '')))), el('b', { text: TAINT[now] })); }

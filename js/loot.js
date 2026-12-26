@@ -1,4 +1,5 @@
 // 바닥 전리품: 아이템, 금화, 생명 구슬
+import { tr } from './lang.js';
 import * as T from 'three';
 import { G, chance, damp, rand } from './core.js';
 import { RARITY } from './data.js';
@@ -19,7 +20,7 @@ function add(kind, x, z, o = {}) {
 G.spare.push(() => { if (geo) return null; assets(); return new T.Mesh(geo.orb, mats.orb); });
 export function dropItem(item, x, z) {
   const d = add('item', x, z, { item }), r = RARITY[item.rar]; if (item.rar >= 1) G.after(.45, () => { if (!d.gone) d.beam = G.fx.beam(d.x1, d.z1, { color: r.color, height: [0, 2.6, 4.5, 9][item.rar], width: [0, .25, .4, .75][item.rar] }); });
-  G.after(.45, () => { if (item.rar === 3) { G.audio.play('legend'); G.shake(.35); G.fx.burst('holy', d.x1, .5, d.z1, { color: r.color }); G.fx.decal('ring', d.x1, d.z1, { size: 3.5, color: r.color, life: .8 }); G.ui.toast('전설 아이템이 떨어졌어요', r.color); } else G.audio.play('item', { x: d.x1, z: d.z1, vol: item.rar ? .9 : .5 }); });
+  G.after(.45, () => { if (item.rar === 3) { G.audio.play('legend'); G.shake(.35); G.fx.burst('holy', d.x1, .5, d.z1, { color: r.color }); G.fx.decal('ring', d.x1, d.z1, { size: 3.5, color: r.color, life: .8 }); G.ui.toast(tr('전설 아이템이 떨어졌어요'), r.color); } else G.audio.play('item', { x: d.x1, z: d.z1, vol: item.rar ? .9 : .5 }); });
 }
 export function dropGold(n, x, z) { const k = Math.min(6, 1 + Math.floor(n / 14)); for (let i = 0; i < k; i++) add('gold', x, z, { n: Math.max(1, Math.round(n / k)) }); }
 export const dropOrb = (x, z) => add('orb', x, z);

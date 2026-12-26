@@ -1,4 +1,5 @@
 // 화면 위에 뜨는 것들(2D 캔버스 한 장): 피해 숫자, 적 체력줄, 바닥 아이템 이름표. 글자는 미리 그려 둔 조각을 옮기기만 한다.
+import { KO } from './lang.js';
 import { G, clamp } from './core.js';
 import { AFFIXES } from './data.js';
 import { getControls } from './ui-controls.js';
@@ -20,7 +21,7 @@ export function createFloat() {
     if (plate) { k.fillStyle = '#0b0908d8'; k.fillRect(0, 0, w, h); k.fillStyle = col; k.globalAlpha = .75; k.fillRect(0, 0, 2 * D, h); k.fillRect(w - 2 * D, 0, 2 * D, h); k.globalAlpha = 1; k.fillText(text, w / 2, h * .53); return; }
     k.strokeStyle = '#0a0503'; k.lineWidth = o * D; k.strokeText(text, w / 2, h / 2); const q = k.createLinearGradient(0, h * .2, 0, h * .85); q.addColorStop(0, lighter(col, .75)); q.addColorStop(.55, col); q.addColorStop(1, col); k.fillStyle = q; k.fillText(text, w / 2, h / 2);
   }
-  const fmt = t => typeof t !== 'number' ? String(t) : t >= 1e4 ? (t / 1e4).toFixed(t >= 1e5 ? 0 : 1) + '만' : String(Math.round(t));
+  const fmt = t => typeof t !== 'number' ? String(t) : t >= 1e4 ? KO ? (t / 1e4).toFixed(t >= 1e5 ? 0 : 1) + '만' : t >= 1e6 ? (t / 1e6).toFixed(t >= 1e7 ? 0 : 1) + 'M' : (t / 1e3).toFixed(t >= 1e5 ? 0 : 1) + 'K' : String(Math.round(t));
   const names2 = (text, col) => { const id = text + col; let c = names.get(id); if (!c) { if (names.size > 60) names.clear(); c = document.createElement('canvas'); render(c, text, [500, NUM], 13, 0, col, true); names.set(id, c); } return c; };
 
   /** ui.number: 월드 좌표에 숫자를 띄운다 */

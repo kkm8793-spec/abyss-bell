@@ -1,4 +1,5 @@
 // 지역 생성(순수 계산). 방 배치 → 벽 → 방 성격별 꾸밈 → 물체·적 자리 → 연결 검사.
+import { tr } from './lang.js';
 import { AREAS } from './data.js';
 import { Nav, CELL, NODE } from './level-nav.js';
 import { PROPS2, ROOMS2, FLAME2, EXITN2, SCONCE2, SIZE2, METHODS } from './level-gen2.js';
@@ -30,9 +31,9 @@ const ROOMS = {
   crypt: { path: ['sarcophagi', 'cages', 'ossuary', 'ritual', 'prison', 'embalm'], side: ['prison', 'ossuary', 'ritual', 'embalm', 'sarcophagi'], start: 'stairs', end: 'gateDown' },
   ...ROOMS2,
 };
-const NAMES = { chest: '낡은 상자', bigchest: '봉인된 궤짝', urn: '항아리', shrine: '기도하는 성소', seal: '봉인의 촛대', waystone: '이정표 돌', anvil: '대장간 모루', gate: '쇠창살 문', bell: '군주의 심장', tower: '무한의 탑' };
-const EXITN = { camp: '묘지로 가는 북문', grave: '수도원 문', abbey: '납골당 문', crypt: '거꾸로 선 탑으로 내려가는 문', belfry: '빛의 문', ...EXITN2 };
-const NPCN = { nun: '엘리즈 수녀', smith: '대장장이 브람', boy: '눈먼 소년 이안' };
+const NAMES = { chest: tr('낡은 상자'), bigchest: tr('봉인된 궤짝'), urn: tr('항아리'), shrine: tr('기도하는 성소'), seal: tr('봉인의 촛대'), waystone: tr('이정표 돌'), anvil: tr('대장간 모루'), gate: tr('쇠창살 문'), bell: tr('군주의 심장'), tower: tr('무한의 탑') };
+const EXITN = { camp: tr('묘지로 가는 북문'), grave: tr('수도원 문'), abbey: tr('납골당 문'), crypt: tr('거꾸로 선 탑으로 내려가는 문'), belfry: tr('빛의 문'), ...EXITN2 };
+const NPCN = { nun: tr('엘리즈 수녀'), smith: tr('대장장이 브람'), boy: tr('눈먼 소년 이안') };
 
 const OLD = new Set(['camp', 'grave', 'abbey', 'crypt', 'belfry']);
 const FLAT = new Set(['candles', 'books', 'plates', 'wrap', 'papers', 'dirtPile', 'shovel', 'skulls', 'bones']);

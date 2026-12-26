@@ -1,5 +1,6 @@
 // 적 공통 도구: 행동 대본(제너레이터), 위험 예고와 판정, 투사체, 파동, 공격 차례(토큰), 걷기.
 // 판정은 언제나 "바닥에 보이는 예고 모양"과 같은 값으로 한다.
+import { tr } from './lang.js';
 import * as T from 'three';
 import { G, clamp, damp, rand, wrap, yawTo } from './core.js';
 import { hurtHero } from './combat.js';
@@ -86,7 +87,7 @@ export function strike(t, k = 1, o = {}) {
 /** 영웅에게 피해. 정예 속성(서리·흡혈)과 간파 반격 기회도 여기서 */
 export function hit(f, k, o = {}) {
   const frost = f.aff?.frost, r = hurtHero({ dmg: f.dmg * k, x: o.x ?? f.x, z: o.z ?? f.z, level: f.level, name: f.name, knock: o.knock ?? 2, element: o.element || (frost ? 'ice' : 'phys'), slow: Math.max(o.slow || 0, frost ? 1.6 : 0) });
-  if (r === 'hit') { f.landed = (f.landed || 0) + 1; if (f.aff?.vamp && !f.dead && f.hp < f.maxHp) { f.hp = Math.min(f.maxHp, f.hp + f.maxHp * .1); G.fx.burst('heal', f.x, f.h * .6, f.z, { color: '#ff4468', scale: .8 }); G.ui?.number(f.x, f.h + .3, f.z, '흡혈', 'info', '#ff4468'); } if (frost) G.fx.burst('iceBurst', G.hero.x, 1, G.hero.z, { scale: .5 }); }
+  if (r === 'hit') { f.landed = (f.landed || 0) + 1; if (f.aff?.vamp && !f.dead && f.hp < f.maxHp) { f.hp = Math.min(f.maxHp, f.hp + f.maxHp * .1); G.fx.burst('heal', f.x, f.h * .6, f.z, { color: '#ff4468', scale: .8 }); G.ui?.number(f.x, f.h + .3, f.z, tr('흡혈'), 'info', '#ff4468'); } if (frost) G.fx.burst('iceBurst', G.hero.x, 1, G.hero.z, { scale: .5 }); }
   else if (r === 'perfect' && !o.far) { if (f.boss) f.poise += f.maxHp * .035; else f.daze = .9; }   // 간파당한 적은 비틀거린다
   return r;
 }

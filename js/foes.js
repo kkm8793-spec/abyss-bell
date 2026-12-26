@@ -1,4 +1,5 @@
 // 적: 생성, 매 프레임 갱신(깨어남·길찾기·공격 차례·밀려남·경직), 정예, 죽음. 행동 대본은 foes-ai.js, 보스는 foes-boss.js
+import { tr, wa } from './lang.js';
 import { G, chance, clamp, damp, rand } from './core.js';
 import { AFFIXES, FOES, SCALE } from './data.js';
 import { hurtFoe, tickStatus } from './combat.js';
@@ -14,9 +15,7 @@ const TALL = { zombie: 1.75, skel: 1.8, archer: 1.78, hound: 1.05, cultist: 1.9,
 const GORE = { zombie: 'blood', hound: 'blood', bloater: 'blood', brute: 'blood', cultist: 'blood', digger: 'blood', skel: 'bone', archer: 'bone', wraith: 'souls', ringer: 'spark', prior: 'blood', embalm: 'blood', sleeper: 'blood', lampman: 'blood', lamp: 'blood', bather: 'blood', sleep: 'souls', warden: 'spark', echo: 'souls', self: 'blood' };
 const ELEMC = { fire: '#ff7a22', ice: '#8fdcff', light: '#b9a2ff', shadow: '#3df0c4', blood: '#ff2f3d', holy: '#ffe08a' };
 const corpses = [], pose = { x: 0, z: 0, y: 0, yaw: 0, vx: 0, vz: 0, look: null }, lookAt = { x: 0, y: 1.4, z: 0 }; let sortT = 0;
-/** 받침이 있으면 과, 없으면 와 */
-const wa = s => s + ((s.charCodeAt(s.length - 1) - 0xAC00) % 28 ? '과' : '와');
-export const eliteName = (type, elite) => { const n = elite.map(a => AFFIXES[a].name); return `${n.length > 1 ? n.slice(0, -1).map(wa).join(' ') + ' ' + n[n.length - 1] : n[0]}의 ${FOES[type].name}`; };
+export const eliteName = (type, elite) => { const n = elite.map(a => AFFIXES[a].name); return tr`${n.length > 1 ? n.slice(0, -1).map(wa).join(' ') + ' ' + n[n.length - 1] : n[0]}의 ${FOES[type].name}`; };
 
 /** 반환: foe(CONTRACT 참고). 추가 인자 summoned: 보스가 부른 부하(경험치·전리품 적게) */
 export function spawnFoe(type, x, z, { level = 1, elite = [], pack = null, asleep = true, rise = false, summoned = false } = {}) {

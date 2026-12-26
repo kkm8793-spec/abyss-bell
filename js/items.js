@@ -1,4 +1,5 @@
 // 아이템 생성, 능력치 계산
+import { tr } from './lang.js';
 import { AFFIX, BASES, CLASSES, COMMON_TALENTS, LEGENDS, PREFIX, RARITY, SLOTS, UPGRADE } from './data.js';
 import { chance, pick, rand } from './core.js';
 let uid = Date.now() % 1e9;
@@ -14,7 +15,7 @@ export function makeItem(ilvl, { rar, slot, cls = 'knight', leg, luck = 1 } = {}
   const b = slot === 'weapon' ? BASES.weapon[cls] : BASES[slot], base = b[Math.min(b.length - 1, Math.floor(rand(0, 1 + ilvl / 3)))];
   return { id: ++uid, slot, name: L ? L.name : aff[0] ? `${PREFIX[aff[0][0]]} ${base}` : base, rar, ilvl, main, aff, leg: L?.id, up: 0, fresh: true };
 }
-export const MAIN = { weapon: '공격력', helm: '방어력', armor: '방어력', boots: '방어력', charm: '스킬 피해 %' };
+export const MAIN = { weapon: tr('공격력'), helm: tr('방어력'), armor: tr('방어력'), boots: tr('방어력'), charm: tr('스킬 피해 %') };
 export const mainOf = it => Math.round(it.main * (1 + it.up * UPGRADE.perLevel));
 export const legend = it => LEGENDS.find(l => l.id === it.leg);
 /** 비교용 전투력 점수 */

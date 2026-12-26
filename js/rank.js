@@ -1,11 +1,12 @@
 // 탑 순위의 계산과 온라인 연결. 화면은 ui-rank.js, 서버 쪽은 server/rank.sql
 // key는 공개용 열쇠라 코드에 있어도 된다. 표에는 직접 닿을 수 없고 함수 셋만 부를 수 있다
+import { tr } from './lang.js';
 export const NET = { url: 'https://keuumdrslbnaiacrrfgj.supabase.co', key: 'sb_publishable_33zHOuZkv4ZBTcD6Pup6Bw_c90WlehB' }, NICK = 10;
 /** Claude 안에서 열면 바깥 서버로 가는 길이 막혀 있다. 그때는 온라인 순위를 보이지 않는다 */
 export const canNet = () => !!NET.url && typeof location !== 'undefined' && !/claude|anthropic/.test(location.hostname);
 
 /** 층을 깬 시간. 소수 한 자리까지 줄을 세우므로 보이는 것도 같다: 28.4초, 2분 5.3초 */
-export const lap = t => { const d = Math.round(t * 10); return !(d > 0) ? '' : d < 600 ? `${(d / 10).toFixed(1)}초` : `${Math.floor(d / 600)}분 ${(d % 600 / 10).toFixed(1)}초`; };
+export const lap = t => { const d = Math.round(t * 10); return !(d > 0) ? '' : d < 600 ? tr`${(d / 10).toFixed(1)}초` : tr`${Math.floor(d / 600)}분 ${(d % 600 / 10).toFixed(1)}초`; };
 /** 순위: [{ rank, ...캐릭터 }]. 층과 시간이 모두 같으면 같은 순위다. 아직 오르지 않은 캐릭터는 rank 0으로 맨 뒤 */
 export function ranking(slots) {
   const T = s => s.towerT > 0 ? s.towerT : Infinity, L = [...slots].sort((a, b) => (b.tower || 0) - (a.tower || 0) || (T(a) === T(b) ? 0 : T(a) - T(b)) || (b.level || 0) - (a.level || 0)); let r = 0;

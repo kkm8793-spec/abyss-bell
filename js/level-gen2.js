@@ -1,4 +1,5 @@
 // 2·3장 지역의 방 꾸밈(순수 계산). level-gen의 Gen에 얹는다: this = Gen.
+import { tr } from './lang.js';
 const PI = Math.PI, H2 = PI / 2, Q = Math.SQRT1_2;
 export const PROPS2 = {
   towerGate: { col: [[0, 0, 0, 0, 1.2]], tall: 1 },
@@ -18,7 +19,7 @@ export const ROOMS2 = {
   mem_grave: { path: ['floatrows', 'doorgrove', 'hangtree', 'coldcamp', 'angel'], side: ['coldcamp', 'crypts', 'floatrows', 'doorgrove'], start: 'gatehouse', end: 'doorfield' },
   mem_abbey: { path: ['parlor', 'doorhall', 'reading', 'cribs', 'dining'], side: ['kitchen', 'sickroom', 'reading', 'cribs'], start: 'porch', end: 'elisedoor' },
 };
-export const EXITN2 = { city: '목욕탕으로 내려가는 문', bath: '군주의 침실 문', bed: '깨어나는 문', regrave: '엘리즈의 집 현관', rehouse: '내 방의 문', mirror: '눈을 뜨는 문', tower: '다음 층으로 가는 문' };
+export const EXITN2 = { city: tr('목욕탕으로 내려가는 문'), bath: tr('군주의 침실 문'), bed: tr('깨어나는 문'), regrave: tr('엘리즈의 집 현관'), rehouse: tr('내 방의 문'), mirror: tr('눈을 뜨는 문'), tower: tr('다음 층으로 가는 문') };
 /** 벽등: 소품, 빛, 높이, 벽에서 나온 거리 */
 export const SCONCE2 = { city: ['wallLamp', 'oil', 2.02, .44], bath: ['globeLamp', 'globe', 2.16, .42], house: ['globeLamp', 'globe', 2.16, .42] };
 /** 큰 방으로 잡을 방 [폭, 깊이] 최소 칸 */
