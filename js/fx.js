@@ -101,22 +101,19 @@ vec3 big(float i,vec2 q){vec2 e=clamp(q*.5+.5,.004,.996);return texture2D(uAtlas
 float glyph(float i,vec2 q){if(max(abs(q.x),abs(q.y))>1.)return 0.;vec2 e=q*vec2(.5,-.5)+.5;i=mod(i,8.);return textureLod(uAtlas,vec2(.75,.5)+(vec2(mod(i,4.),floor(i/4.))+e)*vec2(.0625,.125),0.).r;}
 // 위험 예고 공통: d 경계까지 거리(안쪽 음수, m), f 채움 좌표 0~1
 void tele(float d,float f,out vec3 o,out float al){
- float k=vA.x,pg=vA.w,post=vX.z;vec3 c=vCol.rgb*vCol.a;float in_=smoothstep(.015,-.015,d);
- float hz=smoothstep(.36,.44,abs(fract(vW.x*1.5-uT*.8)-.5));vec4 n=Nm(vW*.16+uT*.02);float dp=exp(min(d,0.)/.9);
- float puls=.78+.22*sin(uT*(7.+16.*pg*pg));
- float edge=line(d,.055)*1.9*puls+(d<0.?glow(d,.34)*.62:glow(d,.10)*.55*smoothstep(.7,.3,d));
- float full=smoothstep(pg+.012,pg-.012,f)*in_,front=line((f-pg)*(1.+2.*pg),.022)*in_*step(.01,pg)*step(pg,.995);
- float body=in_*(.035+.07*hz*(.35+dp)+.10*dp+.05*n.r)+full*(.10+.13*hz+.30*n.a*n.a+.10*smoothstep(pg-.25,pg,f));
- float fl=smoothstep(.93,1.,k)*(1.-post);float br=.25+1.5*n.a*n.a;
- o=c*(edge+body)+hot(c,.45)*front*.85+hot(c,.42)*in_*fl*br*(.30+.75*dp)+hot(c,.8)*(line(d,.075)*1.3+glow(d,.20)*.5*smoothstep(.7,.25,d))*fl;
- al=in_*(.24+.14*full);float fd=vA.z*(1.-post*post);o*=fd;al*=fd;}
+ float k=vA.x,pg=vA.w,post=vX.z;vec3 c=vCol.rgb*vCol.a;float in_=smoothstep(.05,-.11,d);vec4 n=Nm(vW*.16+uT*.02);float dp=exp(min(d,0.)/.9);
+ float puls=.86+.14*sin(uT*(7.+16.*pg*pg)),pf=pg*1.12;float full=smoothstep(pf,pf-.12,f)*in_; // 선 없이 색으로만: 옅은 바탕 위로 짙은 색이 차오르고, 다 차면 터진다
+ vec4 m=Nm(vW*.42-uT*.03);float body=in_*(.11+.05*dp+.07*n.r)*puls+full*(.07+.42*n.a*m.a+.10*smoothstep(pf-.5,pf,f)+.06*dp);
+ float fl=smoothstep(.93,1.,k)*(1.-post);float br=.35+1.5*n.a*n.a;
+ o=c*body+hot(c,.42)*in_*fl*br*(.35+.6*dp);
+ al=in_*(.26+.16*full);float fd=vA.z*(1.-post*post);o*=fd;al*=fd;}
 void main(){
  float ty=vS.z,k=vA.x,age=vA.y,fin=vA.z,pg=vA.w,sd=vX.x,R=vS.x,life=vX.y;vec2 p=vL;float r=length(p),q=r/R,an=atan(p.x,p.y);vec3 c=vCol.rgb*vCol.a,o=vec3(0.);float al=0.;
  float late=life>0.?smoothstep(1.,.62,k):1.;float fdk=smoothstep(uDark.x,uDark.y,distance(vW,uHero.xz));
- if(ty<.5){tele(r-R,q,o,al);if(r<R){float tk=smoothstep(.93,1.,q)*0.+line(q-.80,.012)*step(.5,fract(an*12./TAU+uT*.12));o+=c*tk*.55*fin*(1.-vX.z);}}
+ if(ty<.5)tele(r-R,q,o,al);
  else if(ty<1.5){float a=abs(an)-vS.w;float d=max(r-R,a>1.5708?r:sin(clamp(a,-1.57,1.57))*r);tele(d,q,o,al);}
- else if(ty<2.5){vec2 e=vec2(abs(p.x)-vS.x*.5,abs(p.y-vS.y*.5)-vS.y*.5);float d=length(max(e,0.))+min(max(e.x,e.y),0.);tele(d,p.y/vS.y,o,al);if(d<0.){float ch=fract((p.y-abs(p.x)*.9)*.55-uT*1.5);o+=c*smoothstep(.80,.92,ch)*smoothstep(1.,.95,ch)*.42*fin*(1.-vX.z);}}
- else if(ty<3.5){float ir=vS.y;float d=max(r-R,ir-r);tele(d,(R-r)/max(.1,R-ir),o,al);if(r<ir){float g=line(r-ir+.16,.05)*.55*step(.45,fract(an*10./TAU-uT*.1));o+=vec3(.25,.75,1.)*g*fin*(1.-vX.z);}}
+ else if(ty<2.5){vec2 e=vec2(abs(p.x)-vS.x*.5,abs(p.y-vS.y*.5)-vS.y*.5);float d=length(max(e,0.))+min(max(e.x,e.y),0.);tele(d,p.y/vS.y,o,al);}
+ else if(ty<3.5){float ir=vS.y;float d=max(r-R,ir-r);tele(d,(R-r)/max(.1,R-ir),o,al);}
  else if(ty<4.5){ // 퍼지는 충격 고리
   float e=1.-pow(1.-k,2.6),rf=R*mix(.12,1.,e),w=R*mix(.26,.075,e)+.08,d=r-rf;float n1=N(vec2(an/TAU*3.,r*.10/R*2.-k*.35+sd)).r,n2=N(vec2(an/TAU*13.,k*.10+sd*3.)).r;
   d+=(n1-.5)*w*.20;float b=smoothstep(.05+.02*R,-.01,d)*exp(min(d,0.)/(w*(.35+1.2*n2)));float lead=line(d,.032+.010*R);float f=pow(1.-k,1.5);
@@ -158,6 +155,7 @@ void main(){
  else if(ty<13.5){ // 조준 선
   float hw=vS.x*.5,H=vS.y,t=p.y/H;float tip=smoothstep(H,H-hw*1.4,p.y+abs(p.x)*1.1);float in_=smoothstep(.02,-.02,abs(p.x)-hw)*step(0.,p.y)*tip;float ch=fract((p.y+abs(p.x)*1.0)*.50-uT*1.3);float cv=smoothstep(.62,.95,ch)*step(ch,.97);
   float de=min(hw-abs(p.x),(H-p.y-abs(p.x)*1.1)*.66);float fd=smoothstep(0.,.18,t);o=c*((line(de,.045)*1.15+glow(de,.14)*.24*step(0.,de))*step(0.,p.y)*step(-.12,de)*fd+in_*(.06+.20*cv*(.4+t)+.10*t)*fd);al=in_*.08;}
+ else if(ty<14.5&&vS.y<=0.){float a=vS.w-abs(an);float in_=smoothstep(-.02,.16,a*r)*smoothstep(0.,-.35,r-R);o=c*in_*(.16+.34*q);al=in_*.06;} // 마우스 쪽을 가리키는 발밑 판(w: 0). 선이 없다
  else if(ty<14.5){ // 조준 부채꼴
   float a=vS.w-abs(an);float in_=smoothstep(-.02,.02,a*r)*smoothstep(.02,-.02,r-R);float ch=fract(q*3.-uT*1.1);o=c*(line(r-R,.045)*step(0.,a)*1.2+line(a*r,.040)*step(r,R)*smoothstep(.05,.4,q)*.9+in_*(.05+.16*q*q+.13*smoothstep(.7,.97,ch)*q));al=in_*.08;}
  else if(ty<15.5){float ds=smoothstep(.18,.24,abs(fract(an/TAU*floor(R*5.)+uT*.05)-.5));o=c*(line(r-R,.028)*ds*.75+glow(r-R,.35)*.07*step(r,R));al=0.;}
