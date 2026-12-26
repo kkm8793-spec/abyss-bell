@@ -3,9 +3,11 @@ import { tr } from './lang.js';
 import { AFFIX, BASES, CLASSES, COMMON_TALENTS, LEGENDS, PREFIX, RARITY, SLOTS, UPGRADE } from './data.js';
 import { chance, pick, rand } from './core.js';
 let uid = Date.now() % 1e9;
+/** 전설이 떨어질 확률에 곱하는 값. 광고를 켠 판에서는 광고 상자가 전설을 늘 주므로 main이 낮춘다(광고가 없는 판에서 낮추면 전설을 얻을 길이 없다) */
+export const DROP = { legend: 1 };
 /** 아이템: {id, slot, name, rar 0..3, ilvl, main, aff:[[key,값]], leg?:전설id, up 강화단계, fresh 새것 표시} */
 export function makeItem(ilvl, { rar, slot, cls = 'knight', leg, luck = 1 } = {}) {
-  if (rar === undefined) { const r = Math.random() / luck; rar = r < .025 ? 3 : r < .15 ? 2 : r < .52 ? 1 : 0; }
+  if (rar === undefined) { const r = Math.random() / luck; rar = r < .025 * DROP.legend ? 3 : r < .15 ? 2 : r < .52 ? 1 : 0; }
   let L = null;
   if (rar === 3) { const pool = LEGENDS.filter(l => (!slot || l.slot === slot) && (!leg || l.id === leg)); L = pick(pool.length ? pool : LEGENDS); slot = L.slot; }
   slot ??= pick(Object.keys(SLOTS)); ilvl = Math.max(1, Math.round(ilvl));

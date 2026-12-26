@@ -5,7 +5,7 @@ import { G, chance, clamp, dist, pick, rand } from './core.js';
 import { adopt, lap, ranking, sync, whoami } from './rank.js';
 import { decode, encode } from './pack.js';
 import { AFFIX, AFFIXES, AREAS, CLASS_ORDER, CLASSES, DIFFS, FOES, MAX_LEVEL, ORDER, RARITY, SCALE, SLOTS, SOULS, UPGRADE, BOONS, BOON_MAX, boonsAt, startOf, CHAPTERS, TOWER } from './data.js';
-import { calcStats, hasLegend, makeItem, power, rename, sellPrice, talentOffer } from './items.js';
+import { DROP, calcStats, hasLegend, makeItem, power, rename, sellPrice, talentOffer } from './items.js';
 import { createUI } from './ui.js';
 import { corpses, healHero } from './combat.js';
 import * as STORY from './story.js';
@@ -15,7 +15,7 @@ import { absorb, mendEquip, mendSouls, soulOf } from './pact.js';
 import { createDemon } from './demon.js';
 import { createInput } from './input.js';
 import { settings } from './ui-settings.js';
-import { between, reward, startAds } from './ads.js';
+import { between, hasAds, reward, startAds } from './ads.js';
 import { box, portal, settled } from './box.js';
 import { cheer, watchPlay } from './portal.js';
 import { clearLoot, dropGold, dropItem, dropOrb, rollLoot, sweepLoot, updateLoot, weakSlot } from './loot.js';
@@ -66,7 +66,7 @@ async function boot(hot) {
   G.gfx = gfxM.createGfx(canvas); G.scene = G.gfx.scene; G.camera = G.gfx.camera; G.fx = fxM.createFx(G.gfx); G.demon = createDemon(); G.input = createInput(canvas); G.ui.loading(.7, tr('망자들을 깨우는 중')); await nap();
   addEventListener('resize', () => G.gfx.resize()); G.gfx.resize(); wire();
   const unlock = () => { G.audio.unlock(); }; for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, unlock, { capture: true });
-  booted = true; watchPlay(); G.ui.loading(1, ''); requestAnimationFrame(loop);
+  booted = true; if (hasAds()) DROP.legend = .25; watchPlay(); G.ui.loading(1, ''); requestAnimationFrame(loop);
   const sv = hot?.hero && mend(hot); if (sv && !TEST) { slot = clamp(hot.slot | 0, 0, SLOTN - 1); await resume(sv); return; }
   let to = null; try { to = sessionStorage.getItem('abyss-go'); sessionStorage.removeItem('abyss-go'); } catch { /* 막힌 환경 */ } titleFlow(to);
 }
@@ -146,6 +146,7 @@ async function travel(id, seed = (Math.random() * 1e9) | 0) {
   P.open = Math.max(P.open, ORDER.indexOf(id)); if (id !== 'tower') G.ui.towerHud?.(null); if (id === 'camp' || P.done[id]) unlockExit(true); objective(); G.gfx.hero(h.x, h.z); G.gfx.follow(h.x, h.z, .016, { snap: true }); await Promise.race([G.gfx.warm(), nap(6000)]).catch(e => console.warn(e)); /* 셰이더와 텍스처를 다 올린 다음에 화면을 연다 */ G.level.updateFlow(h.x, h.z);
   G.audio.music(id === 'tower' ? run.boss ? 'boss' : 'battle' : A.arena ? 'dark' : A.music, 1.5); G.ui.showHud(true); G.ui.refresh(); G.mode = 'play'; G.input.enabled = true; save(); moving = false;
   for (let i = 8; i >= 0; i--) { G.gfx.fade(i / 8); await frame(); }
+  if (id === 'camp' && P.flags.intro && Date.now() - (+P.flags.gift || 0) > GIFT_REST) gift('campchest', G.level.start.x, G.level.start.z);
   if (id === 'tower') return floorIn(); if (id !== 'camp') { const C = CHAPTERS[A.ch]; G.ui.banner(A.name, P.diff ? `${C.name}, ${DIFFS[P.diff].name}` : `${C.name}${KO ? '  ' : ', '}${C.areas.indexOf(id) + 1} / ${C.areas.length}`); }
   G.demon.taint(h.taint); const D = DEMONS[h.cls], seen = P.flags.seen ||= {}; if (D.area[id] && !seen[id]) { seen[id] = true; const z = zone; G.after(3.2, () => { if (zone === z && G.mode === 'play') murmur(D.area[id]); }); }
   if (P.flags.owe) { const k = P.flags.owe; await nap(TEST ? 0 : 700); if (G.area === id && !moving) { await take(k, h.x + 1.6, h.z - 1.6); if (zone?.id === id && !P.flags.owe && !P.done[homeOf(k)]) await settle(k); } }
@@ -185,6 +186,20 @@ async function npc(t) {
   if (n && t.npc !== 'smith') n.rig.stop(); objective();
 }
 
+/** 다음 구역으로(숫자면 탑의 그 층으로, 10층마다). 켜져 있으면 문을 나서는 사이에 광고가 한 번 나온다(js/ads.js의 between이 간격을 지킨다) */
+async function goOn(to) { const here = zone, up = typeof to === 'number'; G.mode = 'talk'; G.input.enabled = false; await between(up ? 'tower' : 'area'); if (zone !== here || moving) return; G.mode = 'play'; G.input.enabled = true; return up ? climb(to) : travel(to); }
+
+// ── 광고 상자 ──
+/** 광고를 끝까지 보면 열리는 상자를 (x, z) 옆 빈자리에 꺼낸다. 볼 광고가 없으면 나오지 않는다. 못 보고 돌아오면 상자는 그대로 남는다 */
+function gift(name, x, z) {
+  const t = G.level?.things.find(q => q.type === 'adchest'), here = zone; if (!t || !t.used || t.opened) return; let at = null; for (let k = 0; k < 40 && !at; k++) { const a = k * 2.4, r = 2.4 + k * .09, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; if (!G.level.blocked(X, Z, 1) && G.level.things.every(q => q === t || Math.hypot(q.x - X, q.z - Z) > 2.2)) at = [X, Z]; } if (!at) return;
+  const back = () => { if (zone === here && !moving) { G.mode = 'play'; G.input.enabled = true; } }, ask = () => reward(name, { offer: show => { if (zone !== here || moving || t.opened) return; if (t.used) { t.place(...at, Math.atan2(x - at[0], z - at[1])); G.fx.burst('holy', ...[at[0], .6, at[1]], { color: '#ffd27a', scale: .6 }); } t.show = () => { t.show = null; G.mode = 'talk'; G.input.enabled = false; show(); }; },
+    yes: () => { back(); if (zone !== here) return; t.opened = true; t.open(); G.audio.play('chest', t); if (here.id === 'camp') { P.flags.gift = Date.now(); save(); } G.after(.35, () => { const h = G.hero, lv = here.id === 'camp' ? h.level : here.lv, q = { cls: h.cls, luck: DIFFS[P.diff].loot * 2 }; G.fx.burst('holy', t.x, .8, t.z, { color: '#ffd27a' }); dropItem(makeItem(lv + 1, { ...q, rar: 3, slot: weakSlot(.7) }), t.x, t.z); dropItem(makeItem(lv, { ...q, rar: 2 }), t.x, t.z); dropGold(Math.round(rand(50, 85) * (1 + lv * .4) * h.stats.gold), t.x, t.z); }); },
+    no: r => { back(); if (zone !== here) return; G.ui.toast(r ? tr('지금은 볼 광고가 없어요') : tr('광고를 끝까지 봐야 열려요'), '#ff8a6a'); ask(); } });
+  ask();
+}
+const GIFT_REST = 6e5; // 야영지 상자는 10분에 한 번
+
 // ── 물체 ──
 async function use(t) {
   const h = G.hero, lv = zone.lv;
@@ -192,10 +207,11 @@ async function use(t) {
     case 'npc': return npc(t);
     case 'anvil': return G.ui.smith();
     case 'tower': return enterTower();
-    case 'waystone': { if (bossBusy()) { G.ui.toast(tr('지금은 돌아갈 수 없어요'), '#ff8a6a'); return; } const list = ORDER.filter((a, i) => i === 0 ? zone.id !== 'camp' : i <= P.open || P.done[ORDER[i - 1]]).map(a => a); G.audio.play('seal', { vol: .5 }); const to = await chooseTravel(list); if (to) travel(to); return; }
-    case 'chest': case 'bigchest': { if (t.used) return; t.used = true; t.open?.(); G.audio.play('chest', t); G.after(.35, () => { const big = t.type === 'bigchest', q = { cls: h.cls, luck: DIFFS[P.diff].loot * (big ? 2.2 : 1.3) }; G.fx.burst('holy', t.x, .8, t.z, { color: '#ffd27a', scale: .7 }); for (let i = 0; i < (big ? 4 : 2); i++) dropItem(makeItem(lv + (big ? 1 : 0), { ...q, rar: big && i === 0 ? (chance(.3) ? 3 : 2) : undefined, slot: i === 0 ? weakSlot(.7) : undefined }), t.x, t.z); dropGold(Math.round(rand(20, 35) * (1 + lv * .4) * (big ? 2.5 : 1) * h.stats.gold), t.x, t.z); if (big) dropOrb(t.x, t.z); }); return; }
+    case 'waystone': { if (bossBusy()) { G.ui.toast(tr('지금은 돌아갈 수 없어요'), '#ff8a6a'); return; } const list = ORDER.filter((a, i) => i === 0 ? zone.id !== 'camp' : i <= P.open || P.done[ORDER[i - 1]]).map(a => a); G.audio.play('seal', { vol: .5 }); const to = await chooseTravel(list); if (to) goOn(to); return; }
+    case 'chest': case 'bigchest': { if (t.used) return; t.used = true; t.open?.(); G.audio.play('chest', t); G.after(.35, () => { const big = t.type === 'bigchest', q = { cls: h.cls, luck: DIFFS[P.diff].loot * (big ? 2.2 : 1.3) }; G.fx.burst('holy', t.x, .8, t.z, { color: '#ffd27a', scale: .7 }); for (let i = 0; i < (big ? 4 : 2); i++) dropItem(makeItem(lv + (big ? 1 : 0), { ...q, rar: big && i === 0 ? (chance(.3 * DROP.legend) ? 3 : 2) : undefined, slot: i === 0 ? weakSlot(.7) : undefined }), t.x, t.z); dropGold(Math.round(rand(20, 35) * (1 + lv * .4) * (big ? 2.5 : 1) * h.stats.gold), t.x, t.z); if (big) dropOrb(t.x, t.z); }); return; }
+    case 'adchest': t.show?.(); return;
     case 'shrine': { if (t.used) return; t.used = true; t.open?.(); G.audio.play('shrine', t); const k = pick(['heal', 'fury', 'haste']); G.fx.burst('holy', h.x, 1, h.z); G.fx.decal('ring', t.x, t.z, { size: 5, color: '#ffe08a', life: 1 }); if (k === 'heal') { h.hp = h.stats.maxHp; h.potions = h.potionMax; G.ui.toast(tr('제단의 축복: 체력과 물약이 가득 찼어요'), '#ffe08a'); } else if (k === 'fury') { h.buff.insight = 25; G.ui.toast(tr('제단의 축복: 25초 동안 피해 +50%'), '#ff9a5a'); } else { h.cds = h.cds.map(() => 0); h.res = h.maxRes; h.shield = Math.max(h.shield || 0, h.stats.maxHp * .5); G.ui.toast(tr('제단의 축복: 보호막과 모든 스킬 준비'), '#8fdcff'); } return; }
-    case 'exit': if (!zone.exitOpen) { G.ui.toast(AREAS[zone.id].seals ? tr('봉인이 문을 막고 있어요') : AREAS[zone.id].boss ? tr('열쇠가 필요해요') : tr('아직 잠겨 있어요'), '#ff8a6a'); return; } if (zone.id === 'tower') return climb(run.floor + 1); return travel(zone.id === 'camp' ? nextArea() : AREAS[zone.id].next);
+    case 'exit': if (!zone.exitOpen) { G.ui.toast(AREAS[zone.id].seals ? tr('봉인이 문을 막고 있어요') : AREAS[zone.id].boss ? tr('열쇠가 필요해요') : tr('아직 잠겨 있어요'), '#ff8a6a'); return; } if (zone.id === 'tower') return run.floor % 10 ? climb(run.floor + 1) : goOn(run.floor + 1); return goOn(zone.id === 'camp' ? nextArea() : AREAS[zone.id].next);
   }
 }
 async function chooseTravel(list) { G.mode = 'talk'; G.input.enabled = false; const to = await G.ui.waystone(list); G.mode = 'play'; G.input.enabled = true; return to; }
@@ -250,7 +266,7 @@ async function bossDown(f) {
 /** 흡수한 뒤의 마무리: 중간 보스는 문, 그롬은 열쇠, 장의 보스는 결말 */
 async function settle(key) {
   const here = zone, home = homeOf(key), A = AREAS[home], off = () => zone !== here || moving;
-  if (!A.arena) { zone.midDown = true; await real(1.6); if (off()) return; if (key === 'digger') { G.ui.toast(tr('수도원 열쇠를 얻었어요'), '#ffe08a'); G.audio.play('legend'); } G.audio.music('dark', 2); if (A.mid) check(home); else finish(home); save(); return; }
+  if (!A.arena) { zone.midDown = true; await real(1.6); if (off()) return; if (key === 'digger') { G.ui.toast(tr('수도원 열쇠를 얻었어요'), '#ffe08a'); G.audio.play('legend'); } G.audio.music('dark', 2); if (A.mid) check(home); else finish(home); save(); gift('bosschest', G.hero.x, G.hero.z); return; }
   const ch = A.ch, C = CHAPTERS[ch], h = G.hero, first = !P.done[home]; await real(1.6); if (off()) return; G.audio.play('heart'); G.level.things.find(t => t.type === 'bell')?.ring?.(); await real(1.2); if (off()) return; G.mode = 'talk'; G.input.enabled = false; P.done[home] = true; cheer(); if (first) P.flags.fresh = ch; P.open = Math.max(P.open, ORDER.indexOf(home) + 1); sweepLoot(); if (ch === 3 && P.diff === P.maxDiff && P.maxDiff < 2) P.maxDiff++; save();
   await G.ui.ending(STORY.endingOf(ch, h.cls), { cls: CLASSES[h.cls].name, level: h.level, kills: h.kills, time: Math.round(P.time), deaths: P.deaths, diff: DIFFS[P.diff].name, title: tr`${C.name}을 마쳤다`, next: ch < 3 ? tr`${CHAPTERS[ch + 1].name} 「${CHAPTERS[ch + 1].title}」 길이 열렸다. 야영지의 엘리즈 수녀에게 가 보자.` : P.maxDiff > P.diff ? tr`${DIFFS[P.maxDiff].name} 난이도가 열렸다. 적이 강해지고 전리품이 좋아진다.` : tr('무한의 탑이 기다린다.') });
   await between('chapter'); if (off()) return; const deep = ch === 3 && deeper(); G.mode = 'play'; G.input.enabled = true; await travel('camp'); if (deep) deepToast();
@@ -285,7 +301,7 @@ function nextWave() {
 function towerTick(dt) { if (zone.done || !run?.wave) return; if ((zone.spawning = (zone.spawning || 0) - dt) > 0) return; zone.hudT = (zone.hudT || 0) - dt; if (zone.hudT <= 0) { zone.hudT = .25; hudTower(); } if (run.boss || zone.awaiting || G.foes.some(f => !f.dead)) return; if (run.wave < run.waves) { zone.awaiting = true; G.after(.9, () => { if (zone.id === 'tower' && run && !G.hero.dead) nextWave(); }); } else floorDone(); }
 async function floorDone() {
   if (zone.done || !run) return; const here = zone, h = G.hero, n = run.floor, best = n > (P.tower || 0), T = Math.round((zone.t - (zone.t0 ?? zone.t)) * 10) / 10, old = P.towerT || 0, quick = !best && n === P.tower && T > 0 && T < (P.towerT || Infinity); zone.done = true; if (best) P.tower = n; if (best || quick) P.towerT = T; G.audio.play('questDone'); hudTower();
-  const lv = Math.min(lvOf('tower'), 25 + 20 * P.maxDiff) /* 탑에서 다음 난이도를 건너뛸 장비는 안 나온다 */, q = { cls: h.cls, luck: 1 + n * .04 }, drop = (o = {}) => { run.loot++; const p = G.level.near(h.x, h.z, .8, 2.6) || h; dropItem(makeItem(lv + 1, { ...q, ...o }), p.x, p.z); }; if (run.boss) { drop({ rar: 3 }); drop({ rar: 2, slot: 'weapon' }); drop({ rar: 2 }); } else if (n % 5 === 0) { drop({ rar: 2, slot: weakSlot(1) }); drop(); } else if (chance(.5)) drop(); dropGold(Math.round((12 + n * 5) * h.stats.gold), h.x, h.z); unlockExit(true); G.ui.toast(best && n > 1 ? tr`${n}층, 새 기록이에요` : quick ? old ? tr`${n}층 기록을 ${lap(T)}로 줄였어요` : tr`${n}층을 ${lap(T)}에 깼어요` : tr`${n}층을 비웠어요`, '#ffe08a'); save(); if (best || quick) sync(briefs()); await real(1.1); if (zone !== here || moving || h.dead) return;
+  const lv = Math.min(lvOf('tower'), 25 + 20 * P.maxDiff) /* 탑에서 다음 난이도를 건너뛸 장비는 안 나온다 */, q = { cls: h.cls, luck: 1 + n * .04 }, drop = (o = {}) => { run.loot++; const p = G.level.near(h.x, h.z, .8, 2.6) || h; dropItem(makeItem(lv + 1, { ...q, ...o }), p.x, p.z); }; if (run.boss) { drop({ rar: DROP.legend < 1 && chance(.6) ? 2 : 3 }); drop({ rar: 2, slot: 'weapon' }); drop({ rar: 2 }); } else if (n % 5 === 0) { drop({ rar: 2, slot: weakSlot(1) }); drop(); } else if (chance(.5)) drop(); dropGold(Math.round((12 + n * 5) * h.stats.gold), h.x, h.z); unlockExit(true); G.ui.toast(best && n > 1 ? tr`${n}층, 새 기록이에요` : quick ? old ? tr`${n}층 기록을 ${lap(T)}로 줄였어요` : tr`${n}층을 ${lap(T)}에 깼어요` : tr`${n}층을 비웠어요`, '#ffe08a'); save(); if (best || quick) sync(briefs()); await real(1.1); if (zone !== here || moving || h.dead) return;
   if (n % 5 === 0 && G.ui.boon) { const L = boonList().sort(() => Math.random() - .5).slice(0, 3); G.mode = 'talk'; G.input.enabled = false; const b = await G.ui.boon(L); if (zone !== here) return; if (b) { run.boons.push(b); wearBoons(); G.audio.play('equip'); } G.mode = 'play'; G.input.enabled = true; G.input.queue.length = 0; }
 }
 /** 설정의 「탑에서 나가기」: 도전을 접고 야영지로. 최고 층은 층을 비울 때마다 이미 남겼다 */
@@ -351,7 +367,7 @@ function world(dt) {
   for (let i = G.input.queue.length - 1; i >= 0; i--) if (G.input.queue[i].type === 'use') { G.input.queue.splice(i, 1); if (promptT && G.mode === 'play' && !h.dead) { const t = promptT; G.ui.prompt(null); promptT = null; use(t); return; } }
   // 상호작용 안내
   let best = null, bd = 9; if (G.mode === 'play' && !h.dead) for (const t of G.level.things) { if (t.used || t.type === 'urn' || t.type === 'seal' || t.type === 'bell' || t.type === 'gate' || t.hidden) continue; const d = Math.hypot(t.x - h.x, t.z - h.z) - (t.r || .5); if (d < 1.5 && d < bd) { bd = d; best = t; } }
-  if (best !== promptT) { promptT = best; G.ui.prompt(best ? { npc: `${best.label || tr('이야기')}`, chest: tr('상자 열기'), bigchest: tr('큰 상자 열기'), shrine: tr('제단에 손 얹기'), exit: best.type === 'exit' && !zone.exitOpen ? tr('문 살펴보기') : zone.id === 'tower' ? tr`${run?.floor + 1}층으로` : zone.id === 'camp' ? toward(AREAS[nextArea()].name) : toward(AREAS[AREAS[zone.id].next].name), tower: tr('무한의 탑'), waystone: tr('지도석'), anvil: tr('장비 강화') }[best.type] || best.label : null); }
+  if (best !== promptT) { promptT = best; G.ui.prompt(best ? { npc: `${best.label || tr('이야기')}`, chest: tr('상자 열기'), bigchest: tr('큰 상자 열기'), adchest: tr('광고 보고 전설 얻기'), shrine: tr('제단에 손 얹기'), exit: best.type === 'exit' && !zone.exitOpen ? tr('문 살펴보기') : zone.id === 'tower' ? tr`${run?.floor + 1}층으로` : zone.id === 'camp' ? toward(AREAS[nextArea()].name) : toward(AREAS[AREAS[zone.id].next].name), tower: tr('무한의 탑'), waystone: tr('지도석'), anvil: tr('장비 강화') }[best.type] || best.label : null); }
   // 전투 분위기
   let near = 0; for (const f of G.foes) if (!f.dead && f.awake && Math.hypot(f.x - h.x, f.z - h.z) < 14) near++;
   zone.calm = near ? 0 : zone.calm + dt; if (zone.id !== 'camp' && zone.id !== 'tower' && !AREAS[zone.id].arena && zone.bossState !== 1 && zone.bossState !== 2 && !zone.settling) { if (near >= 3 && !battle) { battle = true; G.audio.music('battle', 1); } else if (battle && zone.calm > 4) { battle = false; G.audio.music('dark', 3); } } else battle = false;

@@ -446,5 +446,7 @@
 "지금은 볼 광고가 없어요": "No ad to watch right now",
 "금을 {0} 흘렸다.": "You dropped {0} gold.",
 "강화할 때마다 {0} {1}%씩 올라요.": "{0} +{1}% with each upgrade.",
-"금이 {0} 모자라요. 안 쓰는 장비를 팔면 금이 생겨요.": "You're {0} gold short. Selling gear you don't use brings in gold."
+"금이 {0} 모자라요. 안 쓰는 장비를 팔면 금이 생겨요.": "You're {0} gold short. Selling gear you don't use brings in gold.",
+"광고를 끝까지 봐야 열려요": "Watch the whole ad to open it",
+"광고 보고 전설 얻기": "Watch ad for a legendary"
 }

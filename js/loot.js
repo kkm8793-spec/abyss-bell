@@ -3,7 +3,7 @@ import { tr } from './lang.js';
 import * as T from 'three';
 import { G, chance, damp, rand } from './core.js';
 import { RARITY } from './data.js';
-import { makeItem } from './items.js';
+import { DROP, makeItem } from './items.js';
 import { healHero } from './combat.js';
 const drops = G.drops = [], BAG = 24; let geo, mats;
 function assets() {
@@ -31,8 +31,8 @@ export function weakSlot(p = .5) { if (!chance(p)) return undefined; const g = G
 /** 처치 보상 */
 export function rollLoot(f, ilvl, luck) {
   const h = G.hero, q = { cls: h.cls, luck }; dropGoldChance(f, ilvl);
-  if (f.boss) { dropItem(makeItem(ilvl + 1, { ...q, rar: f.type === 'ringer' || chance(.35) ? 3 : 2, slot: 'weapon' }), f.x, f.z); for (let i = 0; i < 3; i++) dropItem(makeItem(ilvl + 1, { ...q, rar: i ? 1 : 2 }), f.x, f.z); for (let i = 0; i < 4; i++) dropOrb(f.x, f.z); return; }
-  if (f.elite?.length) { dropItem(makeItem(ilvl + 1, { ...q, rar: lag(ilvl) ? chance(.5) ? 2 : 1 : chance(.14 * luck) ? 3 : chance(.55) ? 2 : 1, slot: lag(ilvl) ? 'weapon' : weakSlot(.6) }), f.x, f.z); if (chance(.6)) dropItem(makeItem(ilvl, q), f.x, f.z); dropOrb(f.x, f.z); dropOrb(f.x, f.z); return; }
+  if (f.boss) { dropItem(makeItem(ilvl + 1, { ...q, rar: f.type === 'ringer' || chance(.35 * DROP.legend) ? 3 : 2, slot: 'weapon' }), f.x, f.z); for (let i = 0; i < 3; i++) dropItem(makeItem(ilvl + 1, { ...q, rar: i ? 1 : 2 }), f.x, f.z); for (let i = 0; i < 4; i++) dropOrb(f.x, f.z); return; }
+  if (f.elite?.length) { dropItem(makeItem(ilvl + 1, { ...q, rar: lag(ilvl) ? chance(.5) ? 2 : 1 : chance(.14 * luck * DROP.legend) ? 3 : chance(.55) ? 2 : 1, slot: lag(ilvl) ? 'weapon' : weakSlot(.6) }), f.x, f.z); if (chance(.6)) dropItem(makeItem(ilvl, q), f.x, f.z); dropOrb(f.x, f.z); dropOrb(f.x, f.z); return; }
   const L = lag(ilvl); if (chance(f.type === 'brute' ? .9 : L ? .15 : .1)) dropItem(makeItem(ilvl, { ...q, luck: f.type === 'brute' ? luck * 1.6 : luck, slot: L && chance(.6) ? 'weapon' : weakSlot() }), f.x, f.z);
   if (chance(h.hp < h.stats.maxHp * .4 ? .2 : .08)) dropOrb(f.x, f.z);
 }

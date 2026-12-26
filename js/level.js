@@ -1,4 +1,5 @@
 // 지역 만들기: level-gen(배치) → level-light(조명) → 인스턴스 메시. 규약은 CONTRACT.md의 level.js 항목.
+import { hasAds } from './ads.js';
 import * as T from 'three';
 import { loadTex } from './tex.js';
 import { G, seeded, clamp, damp } from './core.js';
@@ -134,6 +135,10 @@ export async function buildLevel(areaId, { seed = 1, diff = 0, theme: stage } = 
       single(buildProp('towerGate'), t.x, 0, t.z, t.yaw); const m = glowMat('#8fb4ff'); single(glowGeo('towerGlow'), t.x, 0, t.z, t.yaw, { P: m }).children.forEach(o => { o.castShadow = false; }); let lit = 0; t.pulse = k => setGlow(m, (.75 + .3 * Math.sin(k * 1.1)) * (1 + lit)); t.light = t.open = () => anim(.9, k => { lit = 2 * Math.sin(k * PI); });
     }
     else if (t.type === 'exit') S.exit = portal(t);
+  }
+  if (hasAds() && areaId !== 'tower') { // 광고 상자: 숨겨 두었다가 main의 gift()가 자리를 정해 꺼낸다
+    const base = single(buildProp('bigBase'), 0, 0, 0, 0, {}, false), lid = single(buildProp('bigLid'), 0, .66, -.41, 0, {}, false), w = new T.Group(), t = { type: 'adchest', x: 0, z: 0, yaw: 0, r: .8, used: true, col: [] }; w.add(base, lid); w.visible = false; group.add(w); g.things.push(t);
+    t.place = (x, z, yaw) => { Object.assign(t, { x, z, yaw, used: false }); lid.rotation.x = 0; w.position.set(x, 0, z); w.rotation.y = yaw; w.visible = true; w.updateMatrixWorld(true); }; t.open = () => { t.used = true; anim(.55, k => { lid.rotation.x = -1.95 * (1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2); }); };
   }
   /** 큰 문: 잠긴 문짝 + 쇠사슬 → unlock()에서 사슬이 타 없어지고 문이 열리며 빛이 쏟아진다 */
   function portal(t) {
