@@ -7,6 +7,8 @@ const sdk = () => portal && window.CrazyGames?.SDK, quiet = f => { try { return 
 /** 12세 기준: 피 대신 재와 먼지 */ export const SOFT = !!portal;
 /** 저장소. 포털에서는 로그인한 사람의 계정에 저장된다(글자만, 모두 합쳐 1MB). 그 밖에는 이 브라우저 */
 export const box = globalThis.ABYSS_STORE || { getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v), removeItem: k => localStorage.removeItem(k) };
+/** 포털 저장소는 1초쯤 모았다가 계정에 올린다. 페이지를 새로 열기 전에 그만큼 기다린다 */
+export const settled = f => { portal ? setTimeout(f, 1800) : f(); };
 /** 전면·보상 광고 하나 → Promise<true 끝까지 봄 | 못 본 까닭> */
 export const portalAd = kind => new Promise(ok => { const go = quiet(s => { s.ad.requestAd(kind, { adStarted: () => G.audio?.hold?.(true, 'ad'), adFinished: () => { G.audio?.hold?.(false, 'ad'); ok(true); }, adError: e => { G.audio?.hold?.(false, 'ad'); ok(e?.code || 'other'); } }); return true; }); if (!go) ok('other'); });
 /** 큰일을 해냈을 때 */ export const cheer = () => quiet(s => s?.game.happytime());

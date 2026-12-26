@@ -1,5 +1,6 @@
 /* 소개와 개인정보처리방침이 함께 쓴다. 색과 글꼴은 게임(style.css)과 같다 */
 :root { --soot: #0a0807; --iron: #17130f; --line: #3a2f22; --bone: #ebdfc4; --dim: #b8aa8d; --brass: #dcb673; --ember: #ff8a3c; --display: "Song Myung", "Noto Serif KR", "Noto Serif CJK KR", "Apple SD Gothic Neo", serif; --text: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", sans-serif; --pad: clamp(20px, 5vw, 64px); }
+:root:lang(en) { --display: Grenze, Georgia, "Noto Serif KR", serif; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { background: var(--soot); color-scheme: dark; -webkit-text-size-adjust: 100%; scroll-padding-top: 20px; }
 body { font: 400 17px/1.75 var(--text); color: var(--bone); word-break: keep-all; overflow-wrap: break-word; }

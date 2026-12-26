@@ -17,6 +17,7 @@ import { createTower } from './ui-tower.js';
 import { createRank } from './ui-rank.js';
 import { createMove } from './ui-move.js';
 import { createNick } from './ui-nick.js';
+import { portal } from './portal.js';
 import { whoami } from './rank.js';
 import { demonOf, voice } from './ui-voice.js';
 import { emitSettings, setSetting, settings } from './ui-settings.js';
@@ -42,7 +43,7 @@ export function createUI(root) {
     title({ slots = [], last } = {}) {
       titleOn = true; clearTimeout(gone); const p = mountTitle(root), hot = lastOf(slots, last); restTitle(false); p.box.classList.remove('out'); told = true; emitSettings(); return new Promise(ok => {
         const end = r => { removeEventListener('keydown', key); if (!titleOn) return; snd('click'); hideTitle(r.go !== 'continue'); ok(r); }, main = () => end(hot ? { go: 'continue', slot: hot.slot } : { go: 'new' }), key = e => { if (e.code === 'Enter' && document.activeElement?.tagName !== 'BUTTON') main(); };
-        p.menu.replaceChildren(...(hot ? [el('button.plaque.wax', { tap: main }, tr('이어하기'), el('span.t-info', { text: tr`${whoami().nick ? whoami().nick + ', ' : ''}${CLASSES[hot.cls]?.name}, 레벨 ${hot.level}, ${whoami().nick ? where(hot).split(', ').pop() : where(hot)}${hot.diff ? `, ${DIFFS[hot.diff]?.name}` : ''}` })), el('div.t-row', null, el('button.plaque.iron', { tap: () => end({ go: 'chars' }) }, tr('캐릭터')), el('button.plaque.iron', { tap: () => end({ go: 'tower' }) }, tr('무한의 탑')), el('button.plaque.iron', { 'aria-label': whoami().nick ? tr('닉네임 바꾸기') : tr('닉네임 정하기'), tap: () => end({ go: 'nick' }) }, tr('닉네임')))] : [el('button.plaque.wax', { tap: main }, tr('모험 시작하기')), el('button.plaque.iron.small', { tap: () => end({ go: 'move' }) }, tr('캐릭터 가져오기'))])); addEventListener('keydown', key); p.box.classList.add('ready');
+        p.menu.replaceChildren(...(hot ? [el('button.plaque.wax', { tap: main }, tr('이어하기'), el('span.t-info', { text: tr`${whoami().nick ? whoami().nick + ', ' : ''}${CLASSES[hot.cls]?.name}, 레벨 ${hot.level}, ${whoami().nick ? where(hot).split(', ').pop() : where(hot)}${hot.diff ? `, ${DIFFS[hot.diff]?.name}` : ''}` })), el('div.t-row', null, el('button.plaque.iron', { tap: () => end({ go: 'chars' }) }, tr('캐릭터')), el('button.plaque.iron', { tap: () => end({ go: 'tower' }) }, tr('무한의 탑')), el('button.plaque.iron', { 'aria-label': whoami().nick ? tr('닉네임 바꾸기') : tr('닉네임 정하기'), tap: () => end({ go: 'nick' }) }, tr('닉네임')))] : [el('button.plaque.wax', { tap: main }, tr('모험 시작하기')), portal ? '' : el('button.plaque.iron.small', { tap: () => end({ go: 'move' }) }, tr('캐릭터 가져오기'))])); addEventListener('keydown', key); p.box.classList.add('ready');
       });
     },
     /** 캐릭터 화면. del(slot)은 지운 뒤의 새 slots를 돌려준다 */

@@ -167,7 +167,8 @@ function lettersEn(g) {
   put(EN.devil, 0, EY, 1.47); put(EN.the, 1010, EY - 830, .74); put(EN.carry, 420, EY + 730, .9);
   slash(g, [[250, EY - 830], [20, EY - 1010], [130, EY - 1360]], [190, 110, 0]); slash(g, [[700, EY - 850], [960, EY - 1010], [850, EY - 1370]], [190, 110, 0]);
 }
-function teethEn(g) { }
+/** D의 뱃속이 입이다 */
+function teethEn(g) { for (const [x, y, l, w] of [[440, 500, 230, 52], [545, 495, 130, 40], [640, 505, 215, 50]]) { g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x - w * .3, y + l * .5, x + 4, y + l); g.quadraticCurveTo(x + w * .5, y + l * .5, x + w, y); g.fill(); } for (const [x, y, l, w] of [[470, 1330, 175, 44], [590, 1320, 150, 42]]) { g.beginPath(); g.moveTo(x - w, y); g.lineTo(x, y - l); g.lineTo(x + w, y); g.fill(); } }
 /** 언어마다 다른 제목. line: 둘째 줄이 시작하는 높이(색이 줄마다 위에서 아래로 뜨거워진다) */
 const LOGO = KO ? { w: 3420, h: 2370, line: LINE, ink: letters, teeth: mawTeeth } : { w: 3420, h: 2360, line: 0, ink: lettersEn, teeth: teethEn };
 function paintLogo(cv, cssW) {
@@ -219,7 +220,7 @@ let box = null, parts = null;
 export function mountTitle(root = document.getElementById('ui')) {
   if (box) { if (root && box.parentNode !== root) root.append(box); return parts; }
   const other = Object.keys(LANGS).find(l => l !== lang); skin(); fonts(); root.querySelector('.boot')?.remove(); const cv = el('canvas.t-art'), lg = el('canvas.logo', { 'aria-hidden': 'true' }), menu = el('div.t-menu'), bar = el('i'), text = el('p.t-text', { text: tr('불러오는 중') }), load = el('div.t-load', { role: 'progressbar', 'aria-label': tr('불러오는 중') }, el('div.t-bar', null, bar), text);
-  box = el('div.title', null, cv, el('div.t-stack', null, el('h1.t-logo', { 'aria-label': tr('악마를 삼킨 자') }, lg), el('p.t-sub', { text: tr('베어도 죽지 않는다. 흡수해야 끝난다.') }), load, menu), el('nav.t-links', { 'aria-label': tr('안내') }, el('button', { lang: other, tap: () => setLang(other) }, LANGS[other]), el('a', { href: KO ? 'about.html' : 'about-en.html' }, tr('게임 소개')), el('a', { href: KO ? 'privacy.html' : 'privacy-en.html' }, tr('개인정보처리방침')))); try { if (Object.keys(localStorage).some(k => /^abyss-bell/.test(k) && !/setting/.test(k))) box.classList.add('has-save'); } catch { /* 저장소 없음 */ } root.append(box);
+  box = el('div.title', null, cv, el('div.t-stack', null, el('h1.t-logo', { 'aria-label': tr('악마를 삼킨 자') }, lg), el('p.t-sub', { text: tr('베어도 죽지 않는다. 흡수해야 끝난다.') }), load, menu), el('nav.t-links', { 'aria-label': tr('안내') }, el('button', { lang: other, tap: () => setLang(other) }, LANGS[other]), globalThis.ABYSS_PORTAL ? null : el('a', { href: KO ? 'about.html' : 'about-en.html' }, tr('게임 소개')), globalThis.ABYSS_PORTAL ? null : el('a', { href: KO ? 'privacy.html' : 'privacy-en.html' }, tr('개인정보처리방침')))); try { if (Object.keys(localStorage).some(k => /^abyss-bell/.test(k) && !/setting/.test(k))) box.classList.add('has-save'); } catch { /* 저장소 없음 */ } root.append(box);
   parts = { box, menu, load, bar, text, k: 0 }; art = startArt(cv, lg);
   // 본 게임 파일을 못 받으면 멈춘 화면 대신 이유와 할 일을 보여 준다
   const main = document.querySelector('script[data-main]'); main?.addEventListener('error', () => fail()); return parts;
