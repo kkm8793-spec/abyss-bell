@@ -1,6 +1,6 @@
 // 탑 순위의 계산과 온라인 연결. 화면은 ui-rank.js, 서버 쪽은 server/rank.sql
 // key는 공개용 열쇠라 코드에 있어도 된다. 표에는 직접 닿을 수 없고 함수 셋만 부를 수 있다
-import { box } from './portal.js';
+import { box } from './box.js';
 import { tr } from './lang.js';
 export const NET = { url: 'https://keuumdrslbnaiacrrfgj.supabase.co', key: 'sb_publishable_33zHOuZkv4ZBTcD6Pup6Bw_c90WlehB' }, NICK = 10;
 /** Claude 안에서 열면 바깥 서버로 가는 길이 막혀 있다. 그때는 온라인 순위를 보이지 않는다 */

@@ -16,7 +16,8 @@ import { createDemon } from './demon.js';
 import { createInput } from './input.js';
 import { settings } from './ui-settings.js';
 import { between, reward, startAds } from './ads.js';
-import { box, cheer, portal, settled, watchPlay } from './portal.js';
+import { box, portal, settled } from './box.js';
+import { cheer, watchPlay } from './portal.js';
 import { clearLoot, dropGold, dropItem, dropOrb, rollLoot, sweepLoot, updateLoot, weakSlot } from './loot.js';
 
 const root = document.getElementById('ui'), canvas = document.getElementById('c'), TEST = new URLSearchParams(location.search).has('test');

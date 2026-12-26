@@ -1,6 +1,6 @@
 // 설정 값. 이 기기에만 저장하고, 바뀔 때마다 G.emit('setting', {key, value})로 알린다.
 import { G } from './core.js';
-import { box } from './portal.js';
+import { box } from './box.js';
 const KEY = 'abyss-bell-settings';
 export const DEFAULTS = { music: .7, sfx: .9, quality: 'auto', vibration: true, shake: true, size: 'normal', swap: false };
 const OK = { music: v => typeof v === 'number' && v >= 0 && v <= 1, quality: v => ['auto', 'low', 'mid', 'high'].includes(v), size: v => ['small', 'normal', 'large'].includes(v) }; OK.sfx = OK.music; OK.vibration = OK.shake = OK.swap = v => typeof v === 'boolean';

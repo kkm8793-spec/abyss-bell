@@ -2,7 +2,8 @@
 // 켜기: 애드센스와 H5 게임 광고가 모두 승인된 뒤 client에 'ca-pub-…'를 넣고, 사이트 맨 위(/ads.txt)에 ads.txt를 둔다. 자동 광고는 애드센스에서 꺼 둘 것(게임 화면 위에 뜬다)
 // 자리는 둘뿐이다. 싸우는 중에는 나오지 않는다: 장을 마치고 야영지로 갈 때(between), 쓰러졌을 때 보고 일어나기(reward)
 import { G } from './core.js';
-import { portal, portalAd } from './portal.js';
+import { portal } from './box.js';
+import { portalAd } from './portal.js';
 export const ADS = { client: '' };
 const on = () => !!ADS.client && typeof document !== 'undefined' && !/claude|anthropic/.test(location.hostname);
 let ready = false, started = false; const push = o => (window.adsbygoogle ||= []).push(o), quiet = v => G.audio?.hold?.(v, 'ad');

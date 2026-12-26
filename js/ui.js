@@ -17,7 +17,7 @@ import { createTower } from './ui-tower.js';
 import { createRank } from './ui-rank.js';
 import { createMove } from './ui-move.js';
 import { createNick } from './ui-nick.js';
-import { portal } from './portal.js';
+import { portal } from './box.js';
 import { whoami } from './rank.js';
 import { demonOf, voice } from './ui-voice.js';
 import { emitSettings, setSetting, settings } from './ui-settings.js';

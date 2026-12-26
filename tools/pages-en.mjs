@@ -84,7 +84,7 @@ export function make({ R, CLASSES, CLASS_ORDER, CHAPTERS, AREAS, DEMONS }) {
 <section>
   <div class="wrap">
     <h2>They get up again by morning</h2>
-    <p>A month ago the ground opened under the camp. Cut a demon down and it's walking again the next morning. It only stops when a living person takes it into their own body.</p>
+    <p>Last autumn the ground opened under the camp. Cut a demon down and it's walking again the next morning. It only stops when a living person takes it into their own body.</p>
     <p>In winter Morvan, a giant of a man, went down to take in the lord at the bottom. He said he'd fix Sister Elise's door when he got back. He didn't get back. You're next. There's already one inside you, and it talks the whole way down.</p>
   </div>
 </section>

@@ -6,7 +6,7 @@
 //   decal의 size는 원이면 반지름, 선이면 w 폭·h 길이. set({x,z,y,yaw,size,w,h,arc,color,intensity,progress})
 //   prop: yaw 0이면 +z를 향한다. pitch가 양수면 코가 아래로. sword의 원점은 칼끝, bell(쇠우리 속 심장)·gravehand·icespike의 원점은 바닥.
 //   prop('chain')은 1m짜리 사슬 토막. p.span(ax,ay,az, bx,by,bz)를 부르면 a(던진 쪽)에서 b(갈고리)까지 이어진다(최대 9m).
-import { SOFT } from './portal.js';
+import { SOFT } from './box.js';
 import * as T from 'three';
 import { loadTex } from './tex.js';
 import { G, clamp } from './core.js';

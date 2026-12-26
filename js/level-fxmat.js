@@ -1,5 +1,5 @@
 // 지역 전용 셰이더: 불꽃 카드, 빛줄기, 안개, 바닥 얼룩(곱하기 데칼), 빛나는 문양. 얼룩 그림도 여기서 그린다.
-import { SOFT } from './portal.js';
+import { SOFT } from './box.js';
 import * as T from 'three';
 import { GLSL, sharedU, uber } from './gfx.js';
 const F = GLSL.fn, U = GLSL.uniforms, ADD = { transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendEquation: T.AddEquation, toneMapped: false };
