@@ -4,14 +4,14 @@ import { tr } from './lang.js';
 import * as T from 'three';
 import { G, V, clamp, damp, lerp, rand, wrap, yawTo } from './core.js';
 import { ELEM, addStatus, corpses, corpsesIn, foesIn, healHero } from './combat.js';
-import { cutLine, during, flashLight, halo, landing, later, live, pickFoe, propFx, puff, seen, shoot, smash, snd, strike } from './player-common.js';
+import { cutLine, during, flashLight, halo, landing, later, live, pickFoe, propFx, puff, seen, shoot, shut, smash, snd, strike } from './player-common.js';
 import * as MODEL from './model.js';
 
 const VIO = '#a94dff', DEEP = '#6420d8', SOUL = '#cf96ff', PALE = '#f1dcff', WHITE = '#ffffff', ROT = '#7f9a3a', GORE = '#ff4d8a', BONE = '#d8ccb0', DUST = '#5a5060';
 ELEM.soul ??= '#d3a2ff';   // 피해 숫자 색
 const TAU = Math.PI * 2, HIT = { atk: .5, atk2: .5, shoot: .7 }, KEEP = 9, FOCUS = 3;
-const O = { x: 0, z: 0 }, FL = { x: 0, z: 0 }, TIP = V(), HEAD = V(), DS = {}, POSE = { x: 0, z: 0, y: 0, yaw: 0, vx: 0, vz: 0, look: null }, LOOK = { x: 0, y: 1.3, z: 0 };
-const W = h => h.necro ||= { marks: new Map(), seen: new WeakSet(), allies: [], giant: null, focus: null, focusT: 0, taunt: 2.5, souls: 0, fy: h.yaw, orb: 0 };
+const O = { x: 0, z: 0 }, O2 = { x: 0, z: 0 }, FL = { x: 0, z: 0 }, TIP = V(), HEAD = V(), DS = {}, POSE = { x: 0, z: 0, y: 0, yaw: 0, vx: 0, vz: 0, look: null }, LOOK = { x: 0, y: 1.3, z: 0 };
+const W = h => h.necro ||= { marks: new Map(), seen: new WeakSet(), allies: [], giant: null, knight: null, focus: null, focusT: 0, taunt: 2.5, souls: 0, fy: h.yaw, orb: 0 };
 const staff = h => { const o = TIP; h.rig.tip(o); if (!Number.isFinite(o.x) || Math.hypot(o.x - h.x, o.z - h.z) > 3) { o.x = h.x + Math.sin(h.yaw) * .7; o.y = 1.5; o.z = h.z + Math.cos(h.yaw) * .7; } return o; };
 const sees = (x0, z0, x1, z1) => !G.level || G.level.los(x0, z0, x1, z1);
 /** 십자 섬광(공용 star보다 덜 하얗게: 뼈가 빛에 묻히지 않도록) */
@@ -151,7 +151,7 @@ function walk(h, a, tx, tz, v, dt) {
   let dx = tx - a.x, dz = tz - a.z; const d = Math.hypot(dx, dz); if (d > .05) { dx /= d; dz /= d; } else dx = dz = 0;
   const L = G.level; if (L && d > 1 && L.blocked(a.x + dx * .8, a.z + dz * .8, a.r * .9)) for (const q of [.6, -.6, 1.15, -1.15, 1.7, -1.7]) { const s = Math.sin(q * a.side), c = Math.cos(q * a.side), x = dx * c + dz * s, z = dz * c - dx * s; if (!L.blocked(a.x + x * .8, a.z + z * .8, a.r * .9)) { dx = x; dz = z; break; } }
   const k = damp(9, dt); a.vx += (dx * v - a.vx) * k; a.vz += (dz * v - a.vz) * k; let px = 0, pz = 0; const off = (x, z, r, g) => { const ex = a.x - x, ez = a.z - z, e = Math.hypot(ex, ez) || .01; if (e < r) { px += ex / e * (r - e) * g; pz += ez / e * (r - e) * g; } };
-  off(h.x, h.z, a.r + .62, 7); for (const b of W(h).allies) if (b !== a) off(b.x, b.z, a.r + b.r + .25, 5); const g = W(h).giant; if (g && g !== a) off(g.x, g.z, a.r + g.r + .2, 6); for (const f of G.foes) if (live(f)) off(f.x, f.z, a.r + f.r, 8);
+  off(h.x, h.z, a.r + .62, 7); for (const b of W(h).allies) if (b !== a) off(b.x, b.z, a.r + b.r + .25, 5); for (const g of [W(h).giant, W(h).knight]) if (g && g !== a) off(g.x, g.z, a.r + g.r + .2, 6); for (const f of G.foes) if (live(f)) off(f.x, f.z, a.r + f.r, 8);
   const x0 = a.x, z0 = a.z, mx = (a.vx + px) * dt, mz = (a.vz + pz) * dt; if (L) L.move(a, mx, mz, a.r); else { a.x += mx; a.z += mz; } if (!Number.isFinite(a.x) || !Number.isFinite(a.z)) { a.x = h.x; a.z = h.z; } const want = v * dt; return want > 1e-5 && d > .6 ? Math.hypot(a.x - x0, a.z - z0) / want : 1;
 }
 function face(a, yaw, rate, dt) { a.yaw = wrap(a.yaw + wrap(yaw - a.yaw) * damp(rate, dt)); }
@@ -165,7 +165,7 @@ function chooseFoe(h, a, reach) {
   } return best;
 }
 /** 적의 눈을 잠깐 자기에게 돌린다 */
-function taunt(a, t) { const L = G.lure; if (L && L.until > G.time && !L.bone) return; G.lure = a.lure = { x: a.x, z: a.z, until: G.time + t, bone: true }; puff('flare', a.x, a.big ? 4 : 2.1, a.z, 0, .4, 0, .35, a.big ? 2.4 : 1.2, .1, SOUL, 4, 0, 0); }
+function taunt(a, t) { const L = G.lure; if (L && L.until > G.time && !L.bone) return; G.lure = a.lure = { x: a.x, z: a.z, until: G.time + t, bone: true }; puff('flare', a.x, a.big ? 4 : a.tall ? 3.2 : 2.1, a.z, 0, .4, 0, .35, a.big ? 2.4 : a.tall ? 1.7 : 1.2, .1, SOUL, 4, 0, 0); }
 const lureTick = a => { if (!a.lure) return; if (G.lure !== a.lure) { a.lure = null; return; } if (G.time >= a.lure.until) { G.lure = a.lure = null; return; } a.lure.x = a.x; a.lure.z = a.z; };
 const unlure = a => { if (a.lure && G.lure === a.lure) G.lure = null; a.lure = null; };
 export function skeleton(h, x, z, strong, ranged) {
@@ -209,9 +209,9 @@ function blow(h, a, f, S) {
   const s = Math.sin(a.yaw), c = Math.cos(a.yaw); smash(a.x + s, a.z + c, .9); G.fx.slash({ x: a.x, y: 1.05, z: a.z, yaw: a.yaw, radius: 1.45, arc: 1.9, tilt: a.alt ? .5 : -.3, reverse: !a.alt, color: VIO, color2: PALE, dur: .16, width: .5, intensity: a.strong ? 2.6 : 1.7, sparks: 2 }); if (!live(f) || Math.hypot(f.x - a.x, f.z - a.z) > f.r + 1.65) return;
   strike(h, [f], { sneak: true, minor: true, mul: S.mul * power(a), element: 'soul', skill: true, knock: a.strong ? 2 : 1.2, stagger: 0, noProc: true, ox: a.x, oz: a.z, fx: 'swordHit', fxScale: .35, color: SOUL, sound: 'hitBone', vol: .3 });
 }
-function arrow(h, a, f, S) {
+function arrow(h, a, f, S, k = power(a), y = 1.25, scale = 1) {
   const s = Math.sin(a.yaw), c = Math.cos(a.yaw), yaw = live(f) ? yawTo(a.x, a.z, f.x, f.z) : a.yaw; snd('bow', a.x, a.z, .35, 1.15);
-  shoot(h, { x: a.x + s * .4, z: a.z + c * .4, y: 1.25, yaw, speed: 19, range: 10, r: .3, prop: 'arrow', propOpt: { color: SOUL }, homing: 2, target: live(f) ? f : null, onHit(g, p) { strike(h, [g], { sneak: true, mul: S.mul * power(a), element: 'soul', skill: true, knock: 1.5, stagger: 0, noProc: true, dirX: Math.sin(p.yaw), dirZ: Math.cos(p.yaw), fx: 'swordHit', fxScale: .35, color: SOUL, sound: 'arrowHit', vol: .35 }); return true; }, trail(x, y, z) { puff('glow', x, y, z, 0, 0, 0, .26, .2, .02, VIO, 3, 0, 0); }, onEnd: (x, y, z) => puff('flare', x, y, z, 0, 0, 0, .14, .8, .1, SOUL, 3, 0, 0) });
+  shoot(h, { x: a.x + s * .4, z: a.z + c * .4, y, yaw, speed: 19, range: 10, r: .3 * scale, prop: 'arrow', propOpt: { color: SOUL }, scale, homing: 2, target: live(f) ? f : null, onHit(g, p) { strike(h, [g], { sneak: true, mul: S.mul * k, element: 'soul', skill: true, knock: 1.5, stagger: 0, noProc: true, dirX: Math.sin(p.yaw), dirZ: Math.cos(p.yaw), fx: 'swordHit', fxScale: .35, color: SOUL, sound: 'arrowHit', vol: .35 }); return true; }, trail(x, y, z) { puff('glow', x, y, z, 0, 0, 0, .26, .2, .02, VIO, 3, 0, 0); }, onEnd: (x, y, z) => puff('flare', x, y, z, 0, 0, 0, .14, .8, .1, SOUL, 3, 0, 0) });
 }
 
 // ───────────── 망자 소환 ─────────────
@@ -222,12 +222,76 @@ function raise(h) {
   h.start({ id: 'raise', clip: 'raise', dur: .62, slot: 1, cancelSkill: .37, cancelDodge: .32, cancelAtk: .4, cancelMove: .4, move: .2, turn: false,
     up(a) { if (a.t < .31) for (const s of ['L', 'R']) { h.rig.hand(TIP, s); if (Number.isFinite(TIP.x) && Math.hypot(TIP.x - h.x, TIP.z - h.z) < 3) puff('flame', TIP.x, TIP.y, TIP.z, 0, 1.2, 0, .3, .5, .06, VIO, 2.6, 0, 1); } },
     ev: [[.31, () => {
-      const C = sites(), front = w.focus && live(w.focus) ? yawTo(h.x, h.z, w.focus.x, w.focus.z) : h.yaw; while (w.allies.length + n > cap) w.allies[0].fall(true); snd('skelRise', h.x, h.z, .9, .9); snd('dig', h.x, h.z, .5, .8); G.shake(.34); G.input?.vibrate?.(24);
+      const C = sites(), front = w.focus && live(w.focus) ? yawTo(h.x, h.z, w.focus.x, w.focus.z) : h.yaw; if (!h.leg('boneknight')) while (w.allies.length + n > cap) w.allies[0].fall(true); snd('skelRise', h.x, h.z, .9, .9); snd('dig', h.x, h.z, .5, .8); G.shake(.34); G.input?.vibrate?.(24); if (h.leg('boneknight')) { muster(h, S, C, n, cap, front); return; }
       for (let i = 0; i < n; i++) {
         const c = C[i]; let x, z; if (c) { c.used = true; x = c.x; z = c.z; } else { const y = front + (i - (n - 1) / 2) * .95, p = landing(h, h.x + Math.sin(y) * 2, h.z + Math.cos(y) * 2); x = p.x; z = p.z; } const p = G.level?.clamp(x, z, h.x, h.z, .34); if (p && Number.isFinite(p.x) && G.level.blocked(x, z, .34)) { x = p.x; z = p.z; }
-        later(h, i * .07, () => { if (h.dead) return; skeleton(h, x, z, !!c, h.tal('raiseMage') && i === n - 1); fx.burst('boneRise', x, 0, z, { color: VIO, scale: c ? 1.15 : .85 }); fx.beam(x, z, { color: c ? SOUL : VIO, height: c ? 5.5 : 3.4, width: c ? .8 : .5, life: .55 }); erupt(h, crown(x, z, c ? 6 : 4, c ? .85 : .65, { s: c ? .62 : .42, lean: .42, jit: .06 }), c ? .75 : .55, 1.6); flashLight(x, 1.2, z, VIO, c ? 34 : 20, 6, .4); halo('streak', c ? 12 : 6, x, .3, z, .5, 2, .45, .1, 0, SOUL, 4, 6, .6, 2); if (c) { smash(x, z, 1.4); glint(x, 1, z, 1.3); strike(h, foesIn(x, z, 1.4), { sneak: true, mul: S.mul, element: 'soul', skill: true, knock: 4, ox: x, oz: z, noProc: true, sound: null, color: SOUL }); } if (i === 0) smash(x, z, 1.2); });
+        later(h, i * .07, () => { if (h.dead) return; skeleton(h, x, z, !!c, h.tal('raiseMage') && i === n - 1).raised = true; fx.burst('boneRise', x, 0, z, { color: VIO, scale: c ? 1.15 : .85 }); fx.beam(x, z, { color: c ? SOUL : VIO, height: c ? 5.5 : 3.4, width: c ? .8 : .5, life: .55 }); erupt(h, crown(x, z, c ? 6 : 4, c ? .85 : .65, { s: c ? .62 : .42, lean: .42, jit: .06 }), c ? .75 : .55, 1.6); flashLight(x, 1.2, z, VIO, c ? 34 : 20, 6, .4); halo('streak', c ? 12 : 6, x, .3, z, .5, 2, .45, .1, 0, SOUL, 4, 6, .6, 2); if (c) { smash(x, z, 1.4); glint(x, 1, z, 1.3); strike(h, foesIn(x, z, 1.4), { sneak: true, mul: S.mul, element: 'soul', skill: true, knock: 4, ox: x, oz: z, noProc: true, sound: null, color: SOUL }); } if (i === 0) smash(x, z, 1.2); });
       }
     }]] });
+}
+
+// ───────────── 전설 '혼자 걷는 기사' ─────────────
+/** 무리 하나(4명, 늘어나는 무리면 6명)를 한 몸에 담은 해골 기사. mul: 해골 하나치에 곱하는 한 번의 무게(노린 적), side: 함께 베인 적의 몫 */
+const KN = { scale: 1.6, life: 22, reach: 2.75, half: 1.2, dur: 1.3, mul: 1.35, side: .3, arrow: 1.6 };
+/** 시체의 혼과 먼저 일어난 해골을 모아 기사 하나를 일으킨다. 기사가 서 있으면 힘을 되찾아 준다 */
+function muster(h, S, C, n, cap, front) {
+  const w = W(h), fx = G.fx, k0 = w.knight, c0 = C[0]; let x, z; if (k0) { x = k0.x; z = k0.z; } else { const p = c0 || landing(h, h.x + Math.sin(front) * 2.2, h.z + Math.cos(front) * 2.2); x = p.x; z = p.z; const q = G.level?.clamp(x, z, h.x, h.z, .5); if (q && Number.isFinite(q.x) && G.level.blocked(x, z, .5)) { x = q.x; z = q.z; } }
+  const gift = (gx, gz) => { cutLine(gx, .6, gz, x, 1.4, z, VIO, .16, .24); cutLine(gx, .6, gz, x, 1.4, z, PALE, .05, .18); };
+  for (const c of C) { c.used = true; gift(c.x, c.z); fx.burst('boneRise', c.x, 0, c.z, { color: VIO, scale: .8 }); smash(c.x, c.z, 1.4); strike(h, foesIn(c.x, c.z, 1.4), { sneak: true, mul: S.mul, element: 'soul', skill: true, knock: 4, ox: c.x, oz: c.z, noProc: true, sound: null, color: SOUL }); }
+  for (const a of [...w.allies]) if (a.raised) { gift(a.x, a.z); a.fall(true); }   // 흩어진 해골은 기사에게 뼈를 내준다
+  const strong = C.length / n; if (k0) { k0.mend(strong, n); return; }
+  later(h, .08, () => { if (h.dead || w.knight) return; boneKnight(h, S, x, z, strong, n, cap); fx.burst('boneRise', x, 0, z, { color: VIO, scale: 1.7 }); fx.beam(x, z, { color: SOUL, height: 7, width: 1.1, life: .6 }); fx.shock(x, .5, z, { radius: 3.4, strength: .45, life: .35 }); fx.decal('crack', x, z, { size: 1.7, color: VIO, intensity: 2.8, life: 2.4 }); erupt(h, crown(x, z, 9, 1.15, { s: .8, lean: .45, jit: .08 }), .85, 1.7); flashLight(x, 1.4, z, VIO, 36, 8, .45); halo('streak', 14, x, .3, z, .7, 2.4, .5, .11, 0, SOUL, 4, 7, .6, 2.2); smash(x, z, 1.6); });
+}
+/** 커다란 해골 기사 하나. 느리고 무겁게 휘둘러 앞의 적을 함께 벤다. 시체 폭발의 제물이 되지 않도록 allies와 따로 둔다(w.knight) */
+function boneKnight(h, S, x, z, strong, n, cap) {
+  const w = W(h), fx = G.fx, rig = MODEL.createRig('skel', { scale: KN.scale * (cap > 4 ? 1.08 : 1), tint: '#cfc6e6' }), horns = [-1, 1].map(q => [bone('rib', 1.5), q]).filter(q => q[0]), yaw = w.focus && live(w.focus) ? yawTo(x, z, w.focus.x, w.focus.z) : h.yaw;
+  const a = { rig, tall: true, x, z, y: 0, yaw: Number.isFinite(yaw) ? yaw : 0, r: .5, vx: 0, vz: 0, t: 0, life: KN.life, rise: 1.05, pow: 1 + .5 * strong, fury: 0, target: null, pickT: 0, act: null, cd: .1, shot: 1.2, stuck: 0, side: 1, gone: 0, lure: null, alt: false, stepT: 0 };
+  rig.aura('#a94dff', .95); rig.glow('#b45cff', 2.2); rig.object.castShadow = false; G.scene?.add(rig.object); rig.play('rise', { dur: a.rise }); const sh = fx.decal('shadow', x, z, { size: .9, color: '#000000', intensity: .85 });
+  /** 투구 양옆의 뿔 */
+  const hornsAt = (k, fade) => { rig.head(HEAD); const s = Math.sin(a.yaw), c = Math.cos(a.yaw), ok = Number.isFinite(HEAD.x) && Math.hypot(HEAD.x - a.x, HEAD.z - a.z) < 3; for (const [b, q] of horns) { b.set((ok ? HEAD.x : a.x) + c * q * .2 - s * .06, (ok ? HEAD.y : 2.5) + .08, (ok ? HEAD.z : a.z) - s * q * .2 - c * .06, a.yaw + q * 1.75, .5, 0, .3 * k); b.look(1.3 + a.fury * 1.2, fade); } };
+  const blast = r => { boomFx(h, a.x, a.z, r / 3.2, 0); smash(a.x, a.z, r); strike(h, foesIn(a.x, a.z, r), { sneak: true, mul: S.mul * 2.4 * n, element: 'soul', skill: true, knock: 6, ox: a.x, oz: a.z, noProc: true, stop: .03, sound: 'hitHeavy', vol: .55, color: SOUL }); };
+  a.fall = (burst, dx = Math.sin(a.yaw), dz = Math.cos(a.yaw), force = 3.5) => {
+    if (a.gone) return; a.gone = 1e-4; a.act = a.target = null; unlure(a); if (w.knight === a) w.knight = null; sh?.kill(); rig.tint('#8a3dff', .45); rig.die(dx, dz, force); fx.burst('bone', a.x, 1.5, a.z, { color: BONE, scale: 1.4 }); fx.burst('souls', a.x, 1, a.z, { color: SOUL, scale: .9 }); snd('hitBone', a.x, a.z, .7, .6); snd('foeDie2', a.x, a.z, .4, .8); if (burst && h.tal('raiseBurst') && !h.dead) blast(3.2);
+  };
+  /** 다시 부르면: 시간이 처음으로 돌아가고 시체만큼 더 강해진다. '마지막 충성'이면 낡은 뼈를 터뜨려 벗는다 */
+  a.mend = (k, m) => { n = m; a.life = KN.life; a.pow = Math.max(a.pow, 1 + .5 * k); a.fury = 1; if (!a.act) rig.play('roar', { dur: .6 }); if (a.rise <= 0) taunt(a, 2); fx.burst('boneRise', a.x, 0, a.z, { color: VIO, scale: 1.3 }); fx.decal('ring', a.x, a.z, { size: 2, color: SOUL, intensity: 2, life: .4 }); fx.beam(a.x, a.z, { color: SOUL, height: 5, width: .8, life: .45 }); halo('glow', 14, a.x, .4, a.z, 1.8, -5, .35, .22, .03, SOUL, 4, 3, 0); flashLight(a.x, 1.6, a.z, VIO, 26, 7, .35); if (h.tal('raiseBurst')) blast(3.2); };
+  /** '다시 일어난 것들': 터진 시체의 혼을 먹는다. 6초 더 버티고 다음 한 번이 1.5배 */
+  a.feed = (gx, gz) => { a.life = Math.min(KN.life, a.life + 6); a.fury = 1; cutLine(gx, .6, gz, a.x, 1.6, a.z, VIO, .16, .26); cutLine(gx, .6, gz, a.x, 1.6, a.z, PALE, .05, .2); fx.decal('ring', a.x, a.z, { size: 1.5, color: SOUL, intensity: 1.8, life: .35 }); halo('glow', 9, a.x, .5, a.z, 1.5, -5, .3, .2, .03, SOUL, 4, 2.6, 0); snd('orbHit', a.x, a.z, .4, .8); };
+  a.up = dt => {
+    a.t += dt; lureTick(a); if (h.dead && !a.gone) a.fall(false);
+    if (a.gone) { a.gone += dt; a.vx = a.vz = 0; draw(h, a, dt); hornsAt(1, Math.min(1, a.gone / .4)); rig.object.castShadow = false; if (a.gone > .55) rig.dissolve(Math.min(1, (a.gone - .55) / .6), VIO); return a.gone > 1.15; }
+    if (a.rise > 0) { a.rise -= dt; a.life -= dt; if (dt > 0 && Math.random() < dt * 30) puff('flame', a.x + rand(-.7, .7), .1, a.z + rand(-.7, .7), 0, rand(1, 3), 0, .5, .7, .06, VIO, 2, 0, .5); draw(h, a, dt); hornsAt(clamp(1 - a.rise / .5, .001, 1), 0); if (a.rise <= 0) { rig.play('roar', { dur: .55 }); snd('skelRise', a.x, a.z, .5, .6); taunt(a, 1.8); } return false; }
+    if ((a.life -= dt) <= 0) { a.fall(true); return false; } if (a.cd > 0) a.cd -= dt; if (a.shot > 0) a.shot -= dt; const hd = Math.hypot(h.x - a.x, h.z - a.z);
+    if (hd > 17) rejoin(h, a); if ((a.pickT -= dt) <= 0 || a.target && !live(a.target)) { a.pickT = .22; if (!h.leg('boneknight')) { a.fall(false); return false; } a.target = a.act ? a.act.f : hd > 13.5 ? null : chooseFoe(h, a, 12); }
+    const f = a.target;
+    if (a.act) { // 크게 휘두르는 중: 닿기 직전에 한 걸음 내딛는다
+      const c = a.act; c.t += dt; if (live(c.f) && c.t < c.at) face(a, yawTo(a.x, a.z, c.f.x, c.f.z), 8, dt); const step = c.t > c.at - .2 && c.t < c.at && live(c.f) && Math.hypot(c.f.x - a.x, c.f.z - a.z) > c.f.r + 1.3; walk(h, a, a.x + Math.sin(a.yaw) * 2, a.z + Math.cos(a.yaw) * 2, step ? 5 : 0, dt); if (!c.hit && c.t >= c.at) { c.hit = true; cleave(h, a, c.f, S, cap); } if (c.t >= c.dur) { a.act = null; a.cd = .3; }
+    } else if (f) {
+      const d = Math.hypot(f.x - a.x, f.z - a.z) - f.r; if (h.tal('raiseMage') && a.shot <= 0 && d > .4 && d < 9) { a.shot = 2.4; puff('flare', a.x, 2.6, a.z, 0, 0, 0, .18, 1.3, .1, SOUL, 4, 0, 0); arrow(h, a, f, S, KN.arrow * a.pow, 2.3, 1.7); }   // 해골 술사: 걷거나 숨을 고르는 사이 뼈 화살을 던진다
+      if (d < 1.6) { face(a, yawTo(a.x, a.z, f.x, f.z), 11, dt); walk(h, a, a.x, a.z, 0, dt); if (a.cd <= 0) { a.alt = !a.alt; a.act = { f, t: 0, dur: KN.dur, at: KN.dur * HIT.atk, hit: false }; rig.play('atk', { dur: KN.dur }); snd('swing2', a.x, a.z, .3, .62); } }
+      else { const m = walk(h, a, f.x, f.z, 5, dt); face(a, Math.atan2(a.vx, a.vz), 10, dt); a.stuck = m < .25 ? a.stuck + dt : Math.max(0, a.stuck - dt * 2); if (a.stuck > .7) { a.stuck = 0; a.side = -a.side; a.target = null; a.pickT = .6; } }
+    } else { // 무녀의 한 걸음 앞을 지킨다
+      const q = w.fy + .35; let tx = h.x + Math.sin(q) * 2.5, tz = h.z + Math.cos(q) * 2.5; const clear = hd < 2.8 || sees(a.x, a.z, h.x, h.z); if (!clear && G.level?.flow) { G.level.flow(a.x, a.z, FL); if (Number.isFinite(FL.x) && (FL.x || FL.z)) { tx = a.x + FL.x * 3; tz = a.z + FL.z * 3; } } else if (G.level?.blocked(tx, tz, .45)) { tx = h.x; tz = h.z; }
+      const d = Math.hypot(tx - a.x, tz - a.z), m = walk(h, a, tx, tz, d < .4 ? 0 : Math.min(hd > 6 ? 8 : 6, .6 + d * 3), dt); if (Math.hypot(a.vx, a.vz) > .7) face(a, Math.atan2(a.vx, a.vz), 9, dt); else face(a, w.fy, 4, dt); a.stuck = m < .25 && hd > 3.4 ? a.stuck + dt : 0; if (a.stuck > 1.3) rejoin(h, a);
+    }
+    const v = Math.hypot(a.vx, a.vz); if (v > .8 && (a.stepT -= dt * v) <= 0) { a.stepT = 1.5; snd('slam', a.x, a.z, .08, 1.6); puff('smoke', a.x, .1, a.z, rand(-.4, .4), .4, rand(-.4, .4), .6, .4, 1.1, DUST, 1, 0, 1.5, 0); }
+    if (dt > 0 && Math.random() < dt * (12 + a.fury * 16)) puff('flame', a.x + rand(-.4, .4), rand(.7, 2.6), a.z + rand(-.4, .4), 0, rand(.6, 1.4), 0, .5, .48, .05, a.fury ? SOUL : VIO, 1.8, 0, .5);
+    if (a.life < 1.6 && Math.random() < dt * 26) puff('glow', a.x + rand(-.5, .5), rand(.3, 2.6), a.z + rand(-.5, .5), 0, 1.8, 0, .5, .16, .02, SOUL, 3, 0, 0); if (sh) { DS.x = a.x; DS.z = a.z; DS.size = .9; DS.color = '#000000'; DS.intensity = .85; sh.set(DS); } draw(h, a, dt, f); hornsAt(1, 0); return false;
+  };
+  a.end = () => { unlure(a); sh?.kill(); if (w.knight === a) w.knight = null; for (const [b] of horns) b.kill(); rig.object.parent?.remove(rig.object); rig.dispose(); };
+  w.knight = a; h.add(a); return a;
+}
+/** 기사의 한 번: 노린 적은 온전히, 함께 베인 적은 일부 */
+function cleave(h, a, f, S, cap) {
+  const s = Math.sin(a.yaw), c = Math.cos(a.yaw), x = a.x + s * 1.3, z = a.z + c * 1.3, k = S.mul * cap * KN.mul * a.pow * (a.fury ? 1.5 : 1), fx = G.fx; a.fury = 0;
+  fx.slash({ x: a.x, y: 1.35, z: a.z, yaw: a.yaw, radius: 2.7, arc: 2.5, tilt: -.45, color: VIO, color2: PALE, dur: .24, width: 1, intensity: 2.4, sparks: 5 }); fx.decal('crack', x + s * .5, z + c * .5, { size: 1.25, yaw: a.yaw, color: VIO, intensity: 2.2, life: 1.3 }); fx.burst('dust', x, .1, z, { scale: .8 }); snd('heavy', a.x, a.z, .4, .72); snd('slam', x, z, .32, 1.15); smash(x, z, 1.7);
+  const L = foesIn(a.x, a.z, KN.reach).filter(q => { const d = Math.hypot(q.x - a.x, q.z - a.z); return (d < q.r + .9 || Math.abs(wrap(Math.atan2(q.x - a.x, q.z - a.z) - a.yaw)) < KN.half) && sees(a.x, a.z, q.x, q.z); }); if (!L.length) return; let main = L.includes(f) ? f : L[0]; for (const q of L) if (main !== f && Math.hypot(q.x - a.x, q.z - a.z) < Math.hypot(main.x - a.x, main.z - a.z)) main = q;
+  const o = { sneak: true, minor: true, element: 'soul', skill: true, stagger: 0, noProc: true, ox: a.x, oz: a.z, fx: 'swordHit', color: SOUL }; strike(h, [main], { ...o, mul: k, knock: 3.5, fxScale: .75, stop: .02, shake: .14, sound: 'hitHeavy', vol: .5 }); if (L.length > 1) strike(h, L.filter(q => q !== main), { ...o, mul: k * KN.side, knock: 2.5, fxScale: .45, sound: null });
+}
+/** 전설 '다시 일어난 것들': 터진 시체 자리에서 해골 전사 하나가 일어난다. 거느릴 수 있는 수를 넘으면 가장 오래된 해골이 무너진다. 기사가 있으면 기사가 혼을 먹는다 */
+function riseAgain(h, x, z) {
+  if (h.dead) return; const w = W(h), A = w.allies, cap = h.tal('raise3') ? 6 : 4; if (w.knight) { w.knight.feed(x, z); return; } while (A.length >= cap) { let o = A[0]; for (const a of A) if (a.strong === o.strong ? a.life < o.life : !a.strong) o = a; const n = A.length; o.fall(true); if (A.length >= n) break; }
+  const p = G.level?.blocked(x, z, .34) ? G.level.clamp(x, z, h.x, h.z, .34) : null; if (p && Number.isFinite(p.x)) { x = p.x; z = p.z; } skeleton(h, x, z, true, false).raised = true; G.fx.burst('boneRise', x, 0, z, { color: VIO, scale: .9 }); G.fx.decal('rune', x, z, { size: 1, color: SOUL, intensity: 2, life: .6 }); G.fx.beam(x, z, { color: SOUL, height: 4.5, width: .6, life: .5 }); erupt(h, crown(x, z, 5, .7, { s: .5, lean: .42, jit: .06 }), .65, 1.6); snd('skelRise', x, z, .6, 1.05);
 }
 
 // ───────────── 뼈창 ─────────────
@@ -237,11 +301,12 @@ function spear(h, aim) {
   const x = h.x - s * 1.1, z = h.z - c * 1.1; fx.burst('boneRise', x, 0, z, { color: VIO, scale: .75 }); const b = bone('lance', 1.3); if (b) during(h, .2, k => { const e = 1 - (1 - k) ** 2; b.set(lerp(x - s * .4, h.x + s * .9, e), lerp(-1.1, 1.55, e), lerp(z - c * .4, h.z + c * .9, e), yaw, lerp(-1.15, 0, e), k * 5, lerp(.45, 1, e)); }, null, () => b.kill()); halo('glow', 12, h.x + s * .5, 1.4, h.z + c * .5, 1.6, -8, .2, .2, .03, SOUL, 4, 0, 0);
   h.start({ id: 'spear', clip: 'spear', dur: .5, slot: 2, cancelSkill: .27, cancelDodge: .22, cancelAtk: .31, cancelMove: .32, move: .15, turn: false, ev: [[.2, () => {
     const got = new Set(); snd('heavy', h.x, h.z, .9, .85); snd('sword', h.x, h.z, .5, .7); G.shake(.42); h.push(-s * 3, -c * 3); G.input?.vibrate?.(26); fx.shock(h.x + s, 1.2, h.z + c, { radius: 2.6, strength: .6, life: .28 }); flashLight(h.x + s, 1.4, h.z + c, VIO, 20, 8, .2); glint(h.x + s * 1.2, 1.4, h.z + c * 1.2, 1); halo('streak', 16, h.x + s, 1.3, h.z + c, .3, 8, .24, .12, 0, SOUL, 5, .5, 1, 2);
-    throwLance(h, S, yaw, 1, got); if (three) { throwLance(h, S, yaw + .3, .5, got); throwLance(h, S, yaw - .3, .5, got); }
+    const back = h.leg('returnspear') ? three ? RET.three : RET.one : 0; throwLance(h, S, yaw, 1, got, back); if (three) { throwLance(h, S, yaw + .3, .5, got, back); throwLance(h, S, yaw - .3, .5, got, back); }
   }]] });
 }
-function throwLance(h, S, yaw, k, got) {
-  const s = Math.sin(yaw), c = Math.cos(yaw), fx = G.fx, sc = k < 1 ? .72 : 1.12, b = bone('lance', 1); let run = 0, side = 1, n = 0;
+/** back: 전설 '돌아오는 뼈'로 되돌아올 때의 피해 몫. 0이면 끝에서 부서진다 */
+function throwLance(h, S, yaw, k, got, back = 0) {
+  const x0 = h.x, z0 = h.z, s = Math.sin(yaw), c = Math.cos(yaw), fx = G.fx, sc = k < 1 ? .72 : 1.12, b = bone('lance', 1); let run = 0, side = 1, n = 0;
   const e = shoot(h, { x: h.x + s * .7, z: h.z + c * .7, y: 1.25, yaw, speed: 31, range: S.range, r: k < 1 ? .4 : .62, pierce: true,
     onHit(f, p) {
       const x = f.x, z = f.z, y = Math.min(f.h ?? 1.8, 2.6) * .55; strike(h, [f], { mul: S.mul * k, element: 'soul', skill: true, knock: h.tal('spearWall') ? 1 : 6 * k, dirX: s, dirZ: c, stop: p.hit.size < 4 ? .045 * k : .015, shake: .24, color: SOUL, sound: 'hitHeavy', vol: .6 }); fx.burst('bone', x, y, z, { color: BONE, scale: .8, dirX: s, dirZ: c }); if (p.hit.size < 4) glint(x, y, z, .9 * k + .3); puff('ring', x, y, z, 0, 0, 0, .2, .4, 2 * k, SOUL, 1.6, 0, 0); for (let i = 0; i < 6; i++) puff('streak', x, y, z, s * rand(6, 14) + rand(-3, 3), rand(-1, 4), c * rand(6, 14) + rand(-3, 3), .26, .12, 0, i % 2 ? PALE : VIO, 5, -6, 1, 1, 2);
@@ -251,11 +316,30 @@ function throwLance(h, S, yaw, k, got) {
       b?.set(x, y, z, yaw, 0, p.t * 17, sc * Math.min(1, .7 + p.t * 5)); const d = 31 * dt; for (let i = 0; i < 4; i++) { const q = rand(TAU), r = rand(.2, .5) * sc, l = rand(-3, .2); puff(i === 3 ? 'flame' : 'streak', x + s * l + c * Math.sin(q) * r, y + Math.cos(q) * r, z + c * l - s * Math.sin(q) * r, s * 5, rand(-.2, .6), c * 5, rand(.22, .42), i === 3 ? .5 * sc : rand(.07, .13), .02, i === 3 ? DEEP : i ? VIO : PALE, i === 3 ? 1.6 : 3.4, 0, 3, 1, i === 3 ? 0 : 3); }
       for (run += d; run > 1.05; run -= 1.05) { side = -side; n++; const w = (.42 + rand(.12)) * side, px = x - s * run + c * w, pz = z - c * run - s * w; if (n > 1) erupt(h, [{ x: px, z: pz, yaw: yaw + side * 1.1, pitch: .3, s: rand(.55, .8) * sc }], .62, 1.6); if (n % 2) fx.decal('crack', x - s * run, z - c * run, { size: .95 * sc, color: VIO, intensity: 2, life: 1.4 }); smash(x - s * run, z - c * run, 1); }
     },
-    onEnd(x, y, z, wall) { // 끝에서 산산이 부서진다
-      const R = k < 1 ? 1.7 : 2.3; snd('shatter', x, z, .8 * k + .2, .8); snd('hitBone', x, z, .8, .7); if (k === 1) G.shake(.4); fx.burst('bone', x, 1.1, z, { color: BONE, scale: 1.7 * k + .3 }); fx.burst('arcane', x, 1.1, z, { color: VIO, scale: .8 * k + .2 }); fx.decal('ring', x, z, { size: R, color: SOUL, intensity: 1.8, life: .3 }); flashLight(x, 1.2, z, VIO, 24 * k, 8, .3); if (wall) fx.burst('dust', x, 1, z, { scale: 1.2 }); glint(x, 1.2, z, 1.1 * k);
-      shrapnel(h, x, 1.2, z, k < 1 ? 5 : 11, 7, wall ? { yaw: yaw + Math.PI, arc: 1.5, s: 1.4 } : { yaw, arc: 2.2, s: 1.4 }); smash(x, z, R); strike(h, foesIn(x, z, R), { mul: S.mul * .3 * k, element: 'soul', skill: true, knock: 3, ox: x, oz: z, noProc: true, sound: null, color: SOUL, fx: 'swordHit', fxScale: .4 });
+    onEnd(x, y, z, wall) { // 끝에서 산산이 부서진다(되돌아올 창이면 파편만 털고 몸을 돌린다)
+      const R = k < 1 ? 1.7 : 2.3; if (back) turnBack(h, S, x, z, yaw, k, got, back, x0, z0); else snd('shatter', x, z, .8 * k + .2, .8); snd('hitBone', x, z, .8, .7); if (k === 1) G.shake(.4); fx.burst('bone', x, 1.1, z, { color: BONE, scale: (1.7 * k + .3) * (back ? .5 : 1) }); fx.burst('arcane', x, 1.1, z, { color: VIO, scale: .8 * k + .2 }); fx.decal('ring', x, z, { size: R, color: SOUL, intensity: 1.8, life: .3 }); flashLight(x, 1.2, z, VIO, 24 * k, 8, .3); if (wall) fx.burst('dust', x, 1, z, { scale: 1.2 }); glint(x, 1.2, z, 1.1 * k);
+      shrapnel(h, x, 1.2, z, back ? 3 : k < 1 ? 5 : 11, 7, wall ? { yaw: yaw + Math.PI, arc: 1.5, s: 1.4 } : { yaw, arc: 2.2, s: 1.4 }); smash(x, z, R); strike(h, foesIn(x, z, R), { mul: S.mul * .3 * k, element: 'soul', skill: true, knock: 3, ox: x, oz: z, noProc: true, sound: null, color: SOUL, fx: 'swordHit', fxScale: .4 });
     } });
   const e0 = e.end; e.end = () => { e0.call(e); b?.kill(); };
+}
+/** 되돌아오는 창의 피해 몫. 세 갈래면 셋이 무녀 앞에서 모이므로 낮춘다 */
+const RET = { one: 1, three: .65 };
+/** 돌아오는 창: 끝에서 떠올라 몸을 돌리고, 무녀에게 날아오며 한 번 더 꿰뚫는다. 무녀가 벽에 가려 안 보이면 던진 자리까지만 온다. 묶기·영혼은 한 번 던질 때 적마다 한 번(got) */
+function turnBack(h, S, x, z, yaw, k, got, back, x0, z0) {
+  const b = bone('lance', 1.8), hit = new Set(), sc = k < 1 ? .72 : 1.12, fx = G.fx, TURN = .17, to = O2; let t = 0, y = 1.25, cy = yaw; snd('swing2', x, z, .6 * k + .15, .8); snd('wail', x, z, .16 * k, 1.7); puff('ring', x, 1.4, z, 0, 0, 0, .24, .4, 2.4 * sc, SOUL, 2.2, 0, 0);
+  const crumble = () => { snd('shatter', x, z, .5 * k + .15, .95); fx.burst('bone', x, y, z, { color: BONE, scale: 1.1 * k + .2 }); shrapnel(h, x, y, z, k < 1 ? 3 : 6, 5, { s: 1.2 }); return true; };
+  h.add({ up(dt) {
+    if (dt <= 0) return false; t += dt; if (h.dead || t > 1.9) return crumble();
+    if (t < TURN) { const q = t / TURN, e = q * q * (3 - 2 * q), u = Math.sin(q * Math.PI); y = 1.25 + u * .8; cy = yaw + Math.PI * e; b?.set(x, y, z, cy, -u * .7, t * 20, sc); for (let i = 0; i < 2; i++) { const a = rand(TAU), r = rand(.7, 1.5) * sc; puff('glow', x + Math.sin(a) * r, y + rand(-.4, .4), z + Math.cos(a) * r, -Math.sin(a) * r * 6, 0, -Math.cos(a) * r * 6, .15, .22, .04, i ? SOUL : PALE, 4, 0, 0); } return false; }
+    const home = sees(x, z, h.x, h.z); to.x = home ? h.x : x0; to.z = home ? h.z : z0; const D = Math.hypot(to.x - x, to.z - z), go = Math.min(D, 30 * dt); cy = yawTo(x, z, to.x, to.z); if (D < .01) return home ? true : crumble(); const s = Math.sin(cy), c = Math.cos(cy), n = Math.max(1, Math.ceil(go / .35)); y += (1.2 - y) * damp(10, dt);
+    for (let i = 0; i < n; i++) {
+      x += s * go / n; z += c * go / n; if (shut(x, z, .1)) { smash(x, z, .5); x -= s * go / n; z -= c * go / n; return crumble(); }
+      for (const f of G.foes) { if (!live(f) || hit.has(f) || Math.hypot(f.x - x, f.z - z) > (k < 1 ? .4 : .62) + f.r) continue; hit.add(f); const fx0 = f.x, fz0 = f.z, fy = Math.min(f.h ?? 1.8, 2.6) * .55; strike(h, [f], { mul: S.mul * k * back, element: 'soul', skill: true, knock: 1, dirX: s, dirZ: c, noProc: true, stop: hit.size < 3 ? .02 * k : 0, shake: .14, color: SOUL, sound: 'hitHeavy', vol: .45, fx: 'bone', fxScale: .5 }); puff('ring', fx0, fy, fz0, 0, 0, 0, .2, .4, 1.7 * sc, PALE, 1.8, 0, 0); for (let j = 0; j < 4; j++) puff('streak', fx0, fy, fz0, s * rand(5, 11) + rand(-3, 3), rand(-1, 4), c * rand(5, 11) + rand(-3, 3), .24, .11, 0, j % 2 ? PALE : SOUL, 5, -6, 1, 1, 2); if (!got.has(f)) { if (h.tal('spearWall') && live(f)) cage(h, f); if (h.tal('spearSoul')) wisp(h, fx0, 1, fz0, { gain: 7, size: .32 }); got.add(f); } }
+    }
+    smash(x, z, .8); b?.set(x, y, z, cy, 0, t * 24, sc); for (let i = 0; i < 3; i++) { const q = rand(TAU), r = rand(.15, .4) * sc, l = rand(-2.6, .2); puff(i ? 'streak' : 'flame', x + s * l + c * Math.sin(q) * r, y + Math.cos(q) * r, z + c * l - s * Math.sin(q) * r, -s * 3, rand(-.1, .5), -c * 3, rand(.2, .36), i ? rand(.08, .14) : .5 * sc, .02, i === 1 ? PALE : i ? SOUL : VIO, i ? 3.8 : 1.8, 0, 2, 1, i ? 3 : 0); }
+    if (!home || Math.hypot(h.x - x, h.z - z) > 1) return home || Math.hypot(x0 - x, z0 - z) > .3 ? false : crumble();
+    fx.burst('souls', h.x, 1.2, h.z, { color: SOUL, scale: .6 * k + .15 }); puff('ring', h.x, 1.2, h.z, 0, 0, 0, .24, 2.2 * sc, .5, SOUL, 2, 0, 0); halo('glow', k < 1 ? 5 : 9, h.x, 1.2, h.z, 1.1, -5, .2, .2, .03, SOUL, 4, 0, 0); snd('orbHit', h.x, h.z, .3 * k + .1, .7); return true;   // 손안에서 혼으로 흩어진다
+  }, end() { b?.kill(); } });
 }
 /** 뼈의 벽: 갈비뼈가 적을 움켜쥔다 */
 function cage(h, f) {
@@ -282,6 +366,7 @@ function corpse(h, aim) {
   for (const c of list || [A.ally]) { cutLine(o.x, o.y, o.z, c.x, .5, c.z, VIO, .16, .22); cutLine(o.x, o.y, o.z, c.x, .5, c.z, PALE, .05, .16); fx.decal('rune', c.x, c.z, { size: 1.1, color: SOUL, intensity: 2.6, life: .5 }); halo('glow', 10, c.x, .6, c.z, 1.5, -7, .2, .24, .04, SOUL, 5, 0, 0); halo('flame', 6, c.x, .2, c.z, .2, .6, .4, .7, .1, VIO, 2.6, 2.4, 0); }
   h.start({ id: 'corpse', clip: 'grasp', dur: .44, slot: 3, cancelSkill: .24, cancelDodge: .19, cancelAtk: .27, cancelMove: .28, move: .4, turn: false, ev: [[.176, () => {
     G.input?.vibrate?.(20); if (list) list.forEach((c, i) => i ? later(h, i * .085, () => { if (!h.dead) detonate(h, S, c, ctx); }) : detonate(h, S, c, ctx)); else sacrifice(h, S, A, ctx);
+    if (list && h.leg('riseagain')) later(h, .26, () => riseAgain(h, c0.x, c0.z));
   }]] });
 }
 function detonate(h, S, c, ctx) { ctx.n++; const big = c.r > .55 ? 1.18 : 1; if (h.tal('corpseHeal')) wisp(h, c.x, .8, c.z, { heal: h.stats.maxHp * .04, size: .34, color: GORE }); blast(h, S, c.x, c.z, big, ctx); }
@@ -380,7 +465,7 @@ export const witch = {
   hurt() {},
   tick(h, dt) {
     const w = W(h); w.fy = wrap(w.fy + wrap(h.yaw - w.fy) * damp(3, dt)); if (w.focusT > 0) w.focusT -= dt; if (w.focus && !live(w.focus)) w.focus = null; w.guard ||= h.add({ up() { if (!h.dead) return false; for (const m of w.marks.values()) m.kill(); w.marks.clear(); w.guard = null; return true; } }); corpseMarks(h, dt);
-    if (w.allies.length && (w.taunt -= dt) <= 0) { const L = w.allies.filter(a => a.rise <= 0 && !a.gone && a.target && Math.hypot(a.target.x - a.x, a.target.z - a.z) < 3); if (L.length && !(G.lure && G.lure.until > G.time)) { taunt(L[Math.random() * L.length | 0], 1.5); w.taunt = rand(4.5, 6.5); } else w.taunt = .6; }
+    if ((w.allies.length || w.knight) && (w.taunt -= dt) <= 0) { const L = (w.knight ? [w.knight] : w.allies).filter(a => a.rise <= 0 && !a.gone && a.target && Math.hypot(a.target.x - a.x, a.target.z - a.z) < 3); if (L.length && !(G.lure && G.lure.until > G.time)) { taunt(L[Math.random() * L.length | 0], w.knight ? 2 : 1.5); w.taunt = rand(4.5, 6.5); } else w.taunt = .6; }
     // 모은 영혼이 몸 둘레를 돈다(25마다 하나)
     if (dt > 0 && (w.orb += dt) > .016) { w.orb = 0; const n = Math.floor(h.res / 25); for (let i = 0; i < n; i++) { const a = -G.time * 2.2 + i / n * TAU; puff('glow', h.x + Math.sin(a) * .8, h.y + .95 + Math.sin(G.time * 2.6 + i * 1.9) * .25, h.z + Math.cos(a) * .8, 0, .1, 0, .26, .19, .02, i % 2 ? SOUL : VIO, 3.4, 0, 0); } }
   },

@@ -1,5 +1,5 @@
 // 원소술사: 원소 화살 3연발, 유성, 연쇄 번개, 서릿발, 별의 종말, 점멸
-import { G, V, clamp, rand, yawTo } from './core.js';
+import { G, V, clamp, rand, wrap, yawTo } from './core.js';
 import { addStatus, foesIn } from './combat.js';
 import { bestSpot, cutLine, during, flashLight, halo, landing, later, live, pickFoe, propFx, puff, shoot, smash, snd, star as sparkle, strike } from './player-common.js';
 
@@ -72,7 +72,7 @@ function drop(h, x, z, R, mul, sc, t, sigil, main) {
     fx.decal('scorch', x, z, { size: R * .95, life: 7 }); fx.decal('ring', x, z, { size: R * 1.35, color: '#ffa050', intensity: 1.8, life: .34 }); fx.decal('crack', x, z, { size: R * .8, yaw: rand(6), color: FLAME, intensity: 3, life: 3 });
     halo('streak', main ? 20 : 10, x, .3, z, .4, 9, .5, .14, 0, GOLD, 6, 8, 1.2, 1.8, -20); halo('shard', main ? 10 : 5, x, .3, z, .3, 5, .8, .2, .05, '#4a3a34', .7, 8, 1, 0, -18);
     strike(h, foesIn(x, z, R), { mul, element: 'fire', skill: true, knock: main ? 7 : 4, ox: x, oz: z, stop: main ? .07 : .03, sound: 'hitHeavy', vol: .6, each: f => addStatus(f, 'burn', 3, { dps: h.stats.atk * .45 }) });
-    if (main) lava(h, x, z);
+    if (main) lava(h, x, z); if (main && h.leg('stormcloud')) cloud(h, x, z);
   }, () => { p?.kill(); light?.kill(); sigil?.kill(); });
 }
 function lava(h, x, z) {
@@ -82,6 +82,27 @@ function lava(h, x, z) {
     if (Math.random() < dt * (big ? 34 : 20)) { const a = rand(6.283), r = R * Math.sqrt(Math.random()) * .9; puff('flame', x + Math.sin(a) * r, .1, z + Math.cos(a) * r, 0, rand(1, 2.4), 0, rand(.35, .7), rand(.4, .9), .08, Math.random() < .5 ? FLAME : FIRE, 2.2, 0, .5); }
     return this.t >= T;
   }, end() { d?.kill(); lp?.stop(); } });
+}
+/** 먹구름 지팡이: 큰 유성이 떨어진 자리 위에 작은 비구름이 3초 떠서 0.5초마다 가까운 적 하나나 둘을 친다 */
+function cloud(h, x, z) {
+  const fx = G.fx, R = 4, Y = 3.3, T = 3, light = fx.light(x, Y - .8, z, { color: LIGHT, intensity: 7, dist: 7 }), shade = fx.decal('shadow', x, z, { size: 2, intensity: .55, fadeIn: .3 }); let tick = .4, mist = 0, spark = .15, a = null, b = null; snd('thunder', x, z, .35, .75);
+  h.add({ t: 0, up(dt) {
+    this.t += dt; const k = this.t / T;
+    if ((mist -= dt) <= 0 && k < .86) { mist = .062; const q = rand(6.283), r = 1.05 * Math.sqrt(Math.random()), c = Math.random(); puff('smoke', x + Math.sin(q) * r, Y + rand(0, .45) - r * .25, z + Math.cos(q) * r, rand(-.2, .2), rand(-.05, .1), rand(-.2, .2), rand(.7, 1), rand(.75, 1), rand(1.2, 1.55), c < .45 ? '#4a4664' : c < .8 ? '#312f46' : '#625d80', 1.05, 0, .4, 0); }
+    if (Math.random() < dt * 16) { const q = rand(6.283), r = rand(1.1); puff('streak', x + Math.sin(q) * r, Y - .5, z + Math.cos(q) * r, 0, -11, 0, .26, .05, .02, PALE, 2.2, 0, 0, 1, 2.4); }
+    if ((spark -= dt) <= 0) { spark = rand(.12, .3); const q = rand(6.283), s = Math.sin(q), c = Math.cos(q); fx.lightning({ x: x - s, y: Y + rand(-.2, .2), z: z - c }, { x: x + s, y: Y + rand(-.2, .2), z: z + c }, { color: LIGHT, width: .05, life: .12, jag: .6, branches: 0 }); puff('glow', x + s * .4, Y, z + c * .4, 0, 0, 0, .14, 1.5, .9, LIGHT, 1.6, 0, 0); }
+    if ((tick -= dt) <= 0) {
+      tick += .5; let f = null, g = null, fs = 9, gs = 9;   // 방금 친 적은 뒤로 미루고 아무나 둘까지
+      for (const e of G.foes) { if (!live(e) || Math.hypot(e.x - x, e.z - z) > R + e.r || G.level && !G.level.los(x, z, e.x, e.z)) continue; const s = Math.random() + (e === a || e === b ? 1 : 0); if (s < fs) { g = f; gs = fs; f = e; fs = s; } else if (s < gs) { g = e; gs = s; } }
+      a = f; b = g; if (f) { flashLight(x, Y - 1, z, LIGHT, 30, 8, .18); puff('flare', x, Y - .1, z, 0, 0, 0, .13, 2.4, .5, PALE, 4, 0, 0); snd('zap', x, z, .5, rand(.8, .95)); hurl(h, x, Y - .25, z, f); if (g) hurl(h, x, Y - .25, z, g); }
+    }
+    return this.t >= T;
+  }, end() { light?.kill(); shade?.kill(); } });
+}
+function hurl(h, x, y, z, f) {
+  const fx = G.fx, ex = f.x, ez = f.z, ey = Math.min(f.h ?? 1.8, 2.6) * .5, p = { x: x + rand(-.6, .6), y, z: z + rand(-.6, .6) }, q = { x: ex, y: ey, z: ez };
+  fx.lightning(p, q, { color: LIGHT, width: .2, life: .22, jag: .45, branches: 2 }); fx.lightning(p, q, { color: PALE, width: .07, life: .15, jag: .4, branches: 0 }); fx.burst('lightHit', ex, ey, ez, { color: LIGHT, scale: .65 }); smash(ex, ez, .9);
+  strike(h, [f], { mul: .8, element: 'light', skill: true, noProc: true, knock: 1, ox: x, oz: z, shake: .08, sound: null });
 }
 
 // ── 연쇄 번개 ──
@@ -117,25 +138,37 @@ function jag(x0, y0, z0, x1, y1, z1, k = 1) {
 function nova(h) {
   const S = h.C.skills[3]; resonate(h, 'ice'); snd('freeze', h.x, h.z, .5, 1.3); h.inv = Math.max(h.inv, .24); halo('glow', 18, h.x, .5, h.z, 3.2, -14, .22, .22, .04, ICE, 4, .4, 0); halo('smoke', 8, h.x, .3, h.z, 2.6, -7, .3, .5, .2, '#bfe6ff', 1, 0, 0);
   h.start({ id: 'nova', clip: 'nova', dur: .56, slot: 3, cancelSkill: .29, cancelDodge: .235, cancelAtk: .34, cancelMove: .34, move: .1, turn: false, ev: [[.224, () => {
-    const x = h.x, z = h.z, fx = G.fx, R = S.range; smash(x, z, R); snd('nova', x, z); snd('freeze', x, z, .9); G.shake(.55); G.input?.vibrate?.(30);
+    const x = h.x, z = h.z, fx = G.fx, R = S.range; smash(x, z, R); snd('nova', x, z); snd('freeze', x, z, .9); const struck = h.leg('icestrike') ? [] : null; G.shake(.55); G.input?.vibrate?.(30);
     fx.burst('iceBurst', x, .3, z, { color: DEEPICE, scale: .62 }); fx.shock(x, .5, z, { radius: R * 1.3, strength: .6, life: .42 }); flashLight(x, 1.6, z, ICE, 13, 12, .5); fx.decal('frost', x, z, { size: R * 1.05, color: ICE, intensity: 1.6, life: 4.5 }); fx.decal('ring', x, z, { size: R * 1.15, color: ICE, intensity: 1.1, life: .4 }); fx.decal('ring', x, z, { size: R * 1.2, color: DEEPICE, intensity: .8, life: .6 });
     halo('smoke', 16, x, .25, z, .8, 8, .8, .7, 1.8, '#8fc4e6', .4, .2, 2.2); halo('shard', 22, x, .3, z, .6, 9, .6, .16, 0, ICE, 4, 4, 1.4, 0, -12);
     // 바깥으로 번지며 솟는 얼음 기둥 두 겹
     const a0 = rand(6.28); for (let i = 0; i < 16; i++) { const outer = i >= 6, a = a0 + (outer ? (i - 6) / 10 : i / 6 + .08) * 6.283 + rand(-.1, .1), r = (outer ? 3.9 : 2) + rand(-.25, .25), sx = x + Math.sin(a) * r, sz = z + Math.cos(a) * r, sc = (outer ? 1.15 : .8) * rand(.8, 1.2); if (G.level?.blocked(sx, sz, .1)) continue; later(h, outer ? .07 : .015, () => propFx(h, 'icespike', { color: ICE, scale: sc }, rand(1.05, 1.35), (p, k) => { const up = Math.min(1, k * 11), dn = k > .88 ? (k - .88) / .12 : 0; p.set(sx, -1.2 * sc * (1 - up) - dn * .8, sz, a, .38); p.alpha(1 - dn); }, () => { if (Math.random() < .5) fx.burst('iceShatter', sx, .5, sz, { color: ICE, scale: .4 }); })); }
     later(h, 1.05, () => snd('shatter', x, z, .5, 1.15));
-    strike(h, foesIn(x, z, R), { mul: S.mul, element: 'ice', skill: true, knock: 2.5, ox: x, oz: z, stop: .06, sound: 'hit2', vol: .5, each: f => { addStatus(f, 'freeze', 2); addStatus(f, 'chill', 3.5, { slow: .55 }); } });
+    strike(h, foesIn(x, z, R), { mul: S.mul, element: 'ice', skill: true, knock: 2.5, ox: x, oz: z, stop: .06, sound: 'hit2', vol: .5, each: f => { addStatus(f, 'freeze', 2); addStatus(f, 'chill', 3.5, { slow: .55 }); struck?.push(f); } });
+    if (struck) skyfall(h, x, z, struck);
     if (h.tal('novaShield')) { h.shield = Math.max(h.shield, h.stats.maxHp * .25); h.shieldT = 8; fx.burst('shield', x, 1, z, { color: ICE, scale: 1.1 }); }
     if (h.tal('novaSpike')) for (let i = 0; i < 12; i++) { const yw = a0 + i / 12 * 6.283, s = Math.sin(yw), c = Math.cos(yw); later(h, .1, () => shoot(h, { x: x + s, z: z + c, y: .8, yaw: yw, speed: 17, range: 8.5, r: .4, pierce: true, prop: 'icebolt', propOpt: { color: ICE }, scale: 1.4, onHit: f => { strike(h, [f], { mul: S.mul * .5, element: 'ice', skill: true, knock: 2, dirX: s, dirZ: c, fx: 'iceShatter', fxScale: .5, vol: .4 }); return false; }, trail: (px, py, pz) => puff('glow', px, py, pz, 0, 0, 0, .26, .3, .02, ICE, 3), onEnd: (px, py, pz) => fx.burst('iceShatter', px, py, pz, { color: ICE, scale: .45 }) })); }
   }]] });
 }
+/** 얼음에 내린 벼락: 서릿발에 맞은 적(L)을 한 바퀴 돌며 차례로 친다. 얼음을 버틴 보스도 맞는다 */
+function skyfall(h, x, z, L) {
+  if (!L.length) return; const y0 = h.yaw, turn = f => { const a = wrap(Math.atan2(f.x - x, f.z - z) - y0); return a < 0 ? a + 6.283 : a; }, gap = Math.min(.09, .72 / L.length);
+  L.sort((a, b) => turn(a) - turn(b)); L.forEach((f, i) => later(h, .16 + i * gap, () => {
+    if (!live(f)) return; const fx = G.fx, x = f.x, z = f.z, y = Math.min(f.h ?? 1.8, 2.6) * .5, a = { x: x + rand(.2, 1), y: 9, z: z - rand(.2, 1) }, b = { x, y: .1, z };
+    fx.lightning(a, b, { color: LIGHT, width: .22, life: .24, jag: .4, branches: 2 }); fx.lightning(a, b, { color: PALE, width: .08, life: .17, jag: .35, branches: 0 }); fx.burst('lightHit', x, y, z, { color: '#c4d8ff', scale: .7 }); fx.decal('ring', x, z, { size: 1.7, color: ICE, intensity: 1.8, life: .3 }); if (i % 2 === 0) flashLight(x, 1.8, z, LIGHT, 34, 8, .2);
+    for (let j = 0; j < 6; j++) puff('shard', x + rand(-.3, .3), y, z + rand(-.3, .3), rand(-4, 4), rand(1, 5), rand(-4, 4), rand(.4, .7), .17, .05, j % 2 ? ICE : WHITE, 2.4, -14, .8);
+    snd(i % 3 ? 'zap' : 'thunder', x, z, i % 3 ? .45 : .6, 1 + i * .05); G.shake(.24); smash(x, z, .9);
+    strike(h, [f], { mul: 3.5 / (f.st.freeze ? 1.5 : 1) /* 언 적에게 번개 스킬은 1.5배라, 그만큼 덜어 350%로 맞춘다 */, element: 'light', skill: true, noProc: true, knock: 2, ox: x + .3, oz: z - .3, stop: i ? 0 : .04, sound: null });
+  }));
+}
 
 // ── 별의 종말 ── 0.55초 떠올라 별을 띄움 → 1.9초 빨아들임 → 0.22초 정적 → 초신성
 function star(h, aim) {
-  const S = h.C.skills[4], p = spot(h, aim, S), x = p.x, z = p.z, fx = G.fx; let cast = false; resonate(h, 'star'); h.inv = Math.max(h.inv, .9); h.zoomTo(1.2, 3.4); snd('castDark', h.x, h.z, .7, .8); snd('blackhole', x, z, .5);
+  const S = h.C.skills[4], p = spot(h, aim, S), x = p.x, z = p.z, fx = G.fx; let cast = false; resonate(h, 'star'); const more = h.leg('secondstar') ? .5 : 0; h.inv = Math.max(h.inv, .9); h.zoomTo(1.2, 3.4 + more); snd('castDark', h.x, h.z, .7, .8); snd('blackhole', x, z, .5);
   const rune = fx.decal('rune', x, z, { size: S.radius, color: ARC, intensity: .6, fadeIn: .3 }); halo('glow', 20, h.x, .3, h.z, 2.6, -4, .6, .16, .03, ARC, 5, 2.4, 0);
   h.start({ id: 'star', clip: 'channel', clipDur: 1.2, loop: true, dur: 1, slot: 4, cancelSkill: .72, cancelDodge: .56, cancelAtk: .76, cancelMove: .76, move: 0, turn: false,
     up(a) { h.y = Math.sin(Math.min(1, a.t / .5) * Math.PI / 2) * .55 * (a.t > .75 ? Math.max(0, 1 - (a.t - .75) / .25) : 1); if (Math.random() < .6) { const t = rand(6.28); puff('streak', h.x + Math.sin(t), h.y + .1, h.z + Math.cos(t), 0, rand(3, 7), 0, .35, .07, 0, Math.random() < .5 ? ARC : PALE, 4, 0, 0, 1, 1.8); } },
-    ev: [[.5, () => { cast = true; const o = staff(h); h.look2((h.x + x) / 2, (h.z + z) / 2, 2.6); cutLine(o.x, o.y, o.z, x, 2.3, z, PALE, .16, .3); G.shake(.4); hole(h, S, x, z, rune); }]],
+    ev: [[.5, () => { cast = true; const o = staff(h); h.look2((h.x + x) / 2, (h.z + z) / 2, 2.6 + more * 2.2); cutLine(o.x, o.y, o.z, x, 2.3, z, PALE, .16, .3); G.shake(.4); hole(h, S, x, z, rune); }]],
     end() { h.y = 0; if (!cast) rune?.kill(); } });
 }
 function hole(h, S, x, z, rune) {
@@ -161,6 +194,25 @@ function boom(h, S, x, z, H) {
   for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + rand(-.2, .2), l = R * rand(.9, 1.4); cutLine(x, H * .7, z, x + Math.sin(a) * l, rand(.1, 3.5), z + Math.cos(a) * l, C3[i % 3], .2, .34); }
   halo('streak', 40, x, H * .6, z, .6, 19, .7, .18, 0, WHITE, 6, 3, 1.4, 2.4, -5); halo('glow', 26, x, H * .5, z, 1, 7, 1.7, .22, .02, ARC, 5, 3.5, 1.4, 0, -2.4); halo('glow', 16, x, H * .5, z, 1, 5, 2, .18, .02, GOLD, 5, 4, 1.4, 0, -2.2);
   strike(h, foesIn(x, z, R), { mul: S.mul, element: 'light', skill: true, knock: 13, ox: x, oz: z, sound: 'hitHeavy', fx: 'lightHit', fxScale: 1, color: LIGHT });
+  if (h.leg('secondstar')) second(h, S, x, z);
+}
+/** 두 번째 별: 초신성이 걷힌 자리에서 작은 별이 태어나, 밀려난 적이 가장 많은 곳으로 날아가 터진다 */
+function second(h, S, x0, z0) {
+  const R = S.radius * .62, T = .6, fx = G.fx;
+  later(h, .3, () => {
+    let x = x0, z = z0, bs = 0;
+    for (const f of G.foes) { if (!live(f) || Math.hypot(f.x - x0, f.z - z0) > S.radius + 2.5 || G.level && !G.level.los(x0, z0, f.x, f.z)) continue; let s = 0; for (const g of G.foes) if (live(g) && Math.hypot(g.x - f.x, g.z - f.z) < R * .85 + g.r) s += g.boss ? 4 : g.elite?.length ? 2 : 1; if (s > bs) { bs = s; x = f.x; z = f.z; } }
+    const p = fx.prop('blackhole', { color: ARC, scale: .05 }), light = fx.light(x0, 2, z0, { color: '#8fb4ff', intensity: 20, dist: 8 }), rune = fx.decal('rune', x, z, { size: R, color: ARC, intensity: .7, fadeIn: .15 }); snd('blackhole', x0, z0, .5, 1.7);
+    during(h, T, (k, dt) => {
+      const m = Math.min(1, k / .7), e = m * m * (3 - 2 * m), px = x0 + (x - x0) * e, pz = z0 + (z - z0) * e, py = 1.5 + Math.sin(e * Math.PI) * .9, sc = k < .8 ? .35 + k * .75 : .95 * (1 - (k - .8) / .2) ** 2 + .05; p?.scale(sc); p?.set(px, py, pz, k * 9); light?.set(px, py, pz);
+      if (dt > 0) for (let i = 0; i < 2; i++) { const a = rand(6.283), r = rand(.8, 1.7), s = Math.sin(a), c = Math.cos(a); puff('streak', px + s * r, py + rand(-.5, .5), pz + c * r, -s * r * 4, 0, -c * r * 4, .24, .08, .02, i ? PALE : ARC, 5, 0, 0, 1, 2); }
+    }, () => {
+      const C2 = [ICE, ARC, LIGHT]; smash(x, z, R); snd('supernova', x, z, .55, 1.5); snd('boom', x, z, .5, 1.3); G.shake(.7); G.input?.vibrate?.(40); flashLight(x, 2.4, z, '#8fb4ff', 60, 13, .5); fx.shock(x, 1.2, z, { radius: R * 1.4, strength: .8, life: .4 });
+      fx.burst('lightHit', x, 1.4, z, { color: ARC, scale: 2 }); puff('flare', x, 1.4, z, 0, 0, 0, .22, 5.5, .8, ARC, 7, 0, 0); for (let i = 0; i < 2; i++) fx.decal('ring', x, z, { size: R * (1 + i * .22), color: i ? LIGHT : ARC, intensity: 2 - i * .6, life: .4 + i * .14, delay: i * .06 }); fx.decal('scorch', x, z, { size: R * .6, life: 5 });
+      for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + rand(-.2, .2), l = R * rand(.8, 1.15); cutLine(x, 1.4, z, x + Math.sin(a) * l, rand(.1, 2.4), z + Math.cos(a) * l, C2[i % 3], .15, .26); } halo('streak', 18, x, 1.3, z, .4, 13, .5, .14, 0, WHITE, 6, 2, 1.6, 2.2, -5); halo('glow', 12, x, 1, z, .6, 5, 1.1, .16, .02, ARC, 5, 2.6, 1.4, 0, -2.2);
+      strike(h, foesIn(x, z, R), { mul: S.mul * .9, element: 'light', skill: true, noProc: true, knock: 7, ox: x, oz: z, stop: .05, sound: 'hitHeavy', vol: .7, fx: 'lightHit', fxScale: .6, color: LIGHT });
+    }, () => { p?.kill(); light?.kill(); rune?.kill(); });
+  });
 }
 
 // ── 점멸 ──

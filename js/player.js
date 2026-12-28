@@ -28,7 +28,7 @@ export function createHero(cls, save = {}) {
     dodgeN: DODGE.charges, dodgeMax: DODGE.charges, dodgeCd: 0, buff: { insight: 0, resonance: 0, iron: 0 }, combo: 0, comboT: 0, camZoom: 1,
     /** 카메라가 볼 곳. null이면 영웅 자리 */ focus: null, act: null, ents: [], rig: null, target: null, stickOn: false, stickYaw: 0, fightT: 0,
   };
-  h.equip = mendEquip(save.equip, h.souls); const costOf = i => i > 4 ? 0 : K.costOf(h, i);
+  h.equip = mendEquip(save.equip, h.souls); const costOf = i => i > 4 ? 0 : K.costOf(h, i); h.costOf = costOf; /* 버튼 흐림(ui-hud)도 지금 값으로 본다: 전설이 공짜로 만드는 때가 있다 */
   let buf = null, dodgeBuf = 0, atkBuf = 0, atkI = 0, atkT = 0, trails = [], zoomT = 0, alpha = 1, stepT = 0, skullT = 3, potT = 0, potN = 0, denyT = 0, lowT = 0, low = null, mark = null, markF = null, aim = null, chaseT = 0, lastInsight = 0, auraOn = null, prevX = 0, prevZ = 0, broken = false, seenAt = 0, way = null;
   const offs = [];
 
@@ -148,20 +148,20 @@ export function createHero(cls, save = {}) {
   // ── 조준 표시 ──
   function aimFx() {
     const A = G.input?.aiming, i = A?.slot; if (!A || h.dead || !(i > 0) || !skillOf(h, i)) { if (aim) { for (const d of aim.d) d.kill(); aim = null; } return; }
-    const S = skillOf(h, i), T = i > 4 ? { kind: S.aim === 'point' ? 'circle' : S.aim === 'dir' ? 'line' : 'self', w: (S.radius || 1) * 2 } : K.aim[i] || { kind: 'self' }, bad = A.cancel || h.res < costOf(i), AC = i > 4 ? S.color : K.aimColor || K.color, col = A.cancel ? '#5a6068' : bad ? '#9a8f86' : AC, F = G.fx, rad = S.radius || 1;
-    if (!aim || aim.i !== i) {
-      if (aim) for (const d of aim.d) d.kill(); const R = F.decal('range', h.x, h.z, { size: S.range, color: AC, intensity: .8 }), d = [R]; let m = null, m2 = null;
-      if (T.kind === 'line') { m = F.decal('aimLine', h.x, h.z, { w: T.w, h: S.range, yaw: A.yaw, size: S.range, color: AC, intensity: 1.5 }); if (T.spot) m2 = F.decal('aimCircle', h.x, h.z, { size: T.spot, color: AC, intensity: 1.5 }); }
-      else if (T.kind === 'cone') m = F.decal('aimCone', h.x, h.z, { size: S.range, arc: T.arc(h), yaw: A.yaw, color: AC, intensity: 1.5 });
+    const S = skillOf(h, i), T = i > 4 ? { kind: S.aim === 'point' ? 'circle' : S.aim === 'dir' ? 'line' : 'self', w: (S.radius || 1) * 2 } : K.aim[i] || { kind: 'self' }, bad = A.cancel || h.res < costOf(i), AC = i > 4 ? S.color : K.aimColor || K.color, col = A.cancel ? '#5a6068' : bad ? '#9a8f86' : AC, F = G.fx, rad = S.radius || 1, far = i > 4 ? S.range : K.aimFar?.(h, i) ?? S.range; /* 전설로 닿는 거리가 달라진다. 0이면 겨눌 것이 없다 */ if (!far) { if (aim) { for (const d of aim.d) d.kill(); aim = null; } return; }
+    if (!aim || aim.i !== i || aim.far !== far) {
+      if (aim) for (const d of aim.d) d.kill(); const R = F.decal('range', h.x, h.z, { size: far, color: AC, intensity: .8 }), d = [R]; let m = null, m2 = null;
+      if (T.kind === 'line') { m = F.decal('aimLine', h.x, h.z, { w: T.w, h: far, yaw: A.yaw, size: far, color: AC, intensity: 1.5 }); if (T.spot) m2 = F.decal('aimCircle', h.x, h.z, { size: T.spot, color: AC, intensity: 1.5 }); }
+      else if (T.kind === 'cone') m = F.decal('aimCone', h.x, h.z, { size: far, arc: T.arc(h), yaw: A.yaw, color: AC, intensity: 1.5 });
       else if (T.kind === 'circle') m = F.decal('aimCircle', h.x, h.z, { size: rad, color: AC, intensity: 1.7 });
       else if (T.kind === 'foe') { m = F.decal('target', h.x, h.z, { size: 1, color: AC, intensity: 2.2 }); m2 = F.decal('aimCircle', h.x, h.z, { size: .7, color: AC, intensity: 1.2 }); }
-      else m = F.decal('aimCircle', h.x, h.z, { size: S.range, color: AC, intensity: 1.2 });
-      if (m) d.push(m); if (m2) d.push(m2); aim = { i, d, R, m, m2, T };
+      else m = F.decal('aimCircle', h.x, h.z, { size: far, color: AC, intensity: 1.2 });
+      if (m) d.push(m); if (m2) d.push(m2); aim = { i, d, R, m, m2, T, far };
     }
     const set = (d, x, z, yaw, size) => { if (!d) return; DS.x = x; DS.z = z; DS.yaw = yaw; DS.color = col; if (size) DS.size = size; else delete DS.size; d.set(DS); }, yaw = Number.isFinite(A.yaw) ? A.yaw : h.yaw, k = clamp(A.k ?? 1, 0, 1); set(aim.R, h.x, h.z, 0);
-    if (T.kind === 'line' || T.kind === 'cone') { set(aim.m, h.x, h.z, yaw); if (aim.m2) { const d = S.range * clamp(k, .4, 1), p = landing(h, h.x + Math.sin(yaw) * d, h.z + Math.cos(yaw) * d, P2); set(aim.m2, p.x, p.z, yaw); } }
-    else if (T.kind === 'circle') { const d = S.range * k, p = landing(h, h.x + Math.sin(yaw) * d, h.z + Math.cos(yaw) * d, P2); set(aim.m, p.x, p.z, 0); }
-    else if (T.kind === 'foe') { const f = A.cancel ? null : stepTarget(h, { yaw, k }), d = S.range * clamp(k, .25, 1), p = landing(h, h.x + Math.sin(yaw) * d, h.z + Math.cos(yaw) * d, P2), px = p.x, pz = p.z; set(aim.m, f ? f.x : px, f ? f.z : pz, G.time * 2, f ? f.r + .7 : .01); set(aim.m2, px, pz, 0); }
+    if (T.kind === 'line' || T.kind === 'cone') { set(aim.m, h.x, h.z, yaw); if (aim.m2) { const d = far * clamp(k, .4, 1), p = landing(h, h.x + Math.sin(yaw) * d, h.z + Math.cos(yaw) * d, P2); set(aim.m2, p.x, p.z, yaw); } }
+    else if (T.kind === 'circle') { const d = far * k, p = landing(h, h.x + Math.sin(yaw) * d, h.z + Math.cos(yaw) * d, P2); set(aim.m, p.x, p.z, 0); }
+    else if (T.kind === 'foe') { const f = A.cancel ? null : stepTarget(h, { yaw, k }), d = far * clamp(k, .25, 1), p = landing(h, h.x + Math.sin(yaw) * d, h.z + Math.cos(yaw) * d, P2), px = p.x, pz = p.z; set(aim.m, f ? f.x : px, f ? f.z : pz, G.time * 2, f ? f.r + .7 : .01); set(aim.m2, px, pz, 0); }
     else set(aim.m, h.x, h.z, 0);
   }
   /** 마우스로 할 때: 발밑에서 포인터 쪽으로 펼친 작은 부채꼴. 포인터를 보지 않아도 어디를 칠지 안다 */

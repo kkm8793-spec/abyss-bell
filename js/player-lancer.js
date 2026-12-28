@@ -1,8 +1,8 @@
 // 월식창: 창끝 거리의 4연무, 3단 찌르기, 받아치기, 초승달 낙하, 개기월식
 import { tr } from './lang.js';
 import { G, V, clamp, damp, rand, yawTo } from './core.js';
-import { ELEM, addStatus, foesIn, foesInCone, foesInLine, healHero } from './combat.js';
-import { bestSpot, cutLine, flashLight, halo, landing, later, live, pickFoe, propFx, puff, shoot, smash, smashCone, snd, strike } from './player-common.js';
+import { ELEM, addStatus, foesIn, foesInCone, foesInLine, healHero, nearestFoe } from './combat.js';
+import { bestSpot, cutLine, flashLight, halo, landing, later, live, pickFoe, propFx, puff, seen, shoot, smash, smashCone, snd, strike } from './player-common.js';
 
 // 은백 + 짙은 남색. 더운 색(CORONA)은 월식의 코로나에만 쓴다
 const SILVER = '#c6d3ff', MOON = '#8ea3ff', INDIGO = '#3850cc', WHITE = '#dfe7ff', CORONA = '#ffa258';
@@ -56,14 +56,18 @@ const WINDOW = 2, STAGE = [
   { clip: 'thrust2', dur: .36, hit: .35, pre: .02, go: 3.5, poke: 2.4, mul: 1.3, w: .85, knock: 3.5, stop: .05, shake: .26 },
   { clip: 'thrust3', dur: .54, hit: .4, pre: .07, go: 4.7, poke: 3, mul: 1.8, w: 1.2, knock: 9, stop: .1, shake: .62 },
 ];
-const chain = h => h.thr ||= { on: false, left: 3, t: 0, renew: false };
+/** 전설 '네 번째 걸음': 셋째가 이어지는 찌르기가 되고, 마지막은 닿는 거리가 두 배(7.7 → 15.4m). v: 연출의 크기(0~2) */
+const FOUR = [STAGE[0], STAGE[1], { clip: 'thrust1', dur: .4, hit: .35, pre: .02, go: 4, poke: 2.7, mul: 1.9, w: 1, knock: 4, stop: .06, shake: .34, v: 1 }, { ...STAGE[2], dur: .6, pre: .08, go: 6.6, poke: 8.8, mul: 3, w: 1.3, v: 2, long: true }];
+const chain = h => h.thr ||= { on: false, left: 3, max: 3, t: 0, renew: false };
+/** 여러 칸짜리 충전은 대기시간이 끝날 때 한꺼번에 찬다. 장비를 갈아 끼워 칸만 늘어난 것은 채우지 않는다 */
+const refill = (h, i) => { if (!(h.charges[i] > 0 && h.charges[i] < h.chargeMax[i])) return; if (h.cds[i] <= 0 || h.cds[i] >= h.cdMax[i] - .001) { h.charges[i] = h.chargeMax[i]; h.cds[i] = 0; } else h.charges[i] = 0; };
 function rearm(h) { const c = chain(h); c.on = c.renew = false; h.charges[1] = h.chargeMax[1]; h.cds[1] = 0; if (h.dead) return; say(h, tr('연격 재개')); snd('perfect', h.x, h.z, .35, 1.5); G.fx.decal('ring', h.x, h.z, { size: 1.7, color: SILVER, intensity: 2.2, life: .35 }); }
 function endChain(h) { const c = chain(h); if (c.renew) { rearm(h); return; } c.on = false; h.charges[1] = 0; h.cds[1] = h.cdMax[1]; }
 function thrust(h, aim) {
-  const S = h.C.skills[1], c = chain(h), before = c.on ? c.left : 3, st = clamp(3 - before, 0, 2), Q = STAGE[st], reach = Q.go + Q.poke, T = Q.dur * Q.hit, fx = G.fx; let yaw, d;
+  const S = h.C.skills[1], c = chain(h); if (!c.on) c.max = h.chargeMax[1]; const before = c.on ? c.left : c.max, L = c.max > 3 ? FOUR : STAGE, i = clamp(c.max - before, 0, L.length - 1), Q = L[i], st = Q.v ?? i, reach = Q.go + Q.poke, T = Q.dur * Q.hit, fx = G.fx; let yaw, d;
   if (!c.on) c.renew = false; c.left = h.charges[1]; c.on = true; c.t = WINDOW + T;   // '쌍둥이' 전설이면 충전이 줄지 않아 같은 단을 한 번 더 찌른다
   if (aim) { yaw = aim.yaw; d = Q.go * clamp(aim.k ?? 1, .35, 1); }
-  else { const f = h.stickOn ? pickFoe(h, reach + 1, h.stickYaw, .8) : pickFoe(h, reach + 1.5, h.yaw, Math.PI, .7); if (f) { const D = Math.hypot(f.x - h.x, f.z - h.z); yaw = yawTo(h.x, h.z, f.x, f.z); d = st === 2 ? clamp(D + f.r + .9, 2.2, Q.go) : clamp(D - f.r - TIP + .1, .35, Q.go); } else { yaw = h.stickOn ? h.stickYaw : h.yaw; d = Q.go; } }
+  else { const aimAt = r => h.stickOn ? pickFoe(h, r + 1, h.stickYaw, .8) : pickFoe(h, r + 1.5, h.yaw, Math.PI, .7); let f = aimAt(Math.min(reach, 7.7)); if (!f && Q.long) { f = aimAt(reach - 1.5); if (f && !seen(f.x, f.z)) f = null; } if (f) { const D = Math.hypot(f.x - h.x, f.z - h.z); yaw = yawTo(h.x, h.z, f.x, f.z); d = st === 2 ? clamp(D + f.r + .9, 2.2, Q.go) : clamp(D - f.r - TIP + .1, .35, Q.go); } else { yaw = h.stickOn ? h.stickYaw : h.yaw; d = Q.go; } }
   if (!Number.isFinite(yaw)) yaw = h.yaw; const s = Math.sin(yaw), co = Math.cos(yaw), x0 = h.x, z0 = h.z; let gone = 0, ghost = 0; h.yaw = yaw; if (st === 2) h.inv = Math.max(h.inv, T + .05);
   fx.burst('dust', x0, .1, z0, { scale: .6 + st * .3, dirX: -s, dirZ: -co }); snd('dash', x0, z0, .5 + st * .15, 1.35 - st * .12); h.rig.afterimage(INDIGO, .2 + st * .07); h.weaponTrail(st === 2 ? SILVER : MOON, Q.dur * .8, .16 + st * .05, 2.4);
   if (st === 2) { fx.decal('rune', x0, z0, { size: 1.5, color: INDIGO, intensity: 1.2, life: .4 }); halo('streak', 14, x0, 1, z0, 2.4, -14, .16, .09, .02, SILVER, 4, 0, 0, 2.4); snd('castDark', x0, z0, .35, 1.6); }
@@ -79,7 +83,7 @@ function thrust(h, aim) {
 }
 /** 창끝이 닿는 순간. 지나온 길과 창이 뻗은 길 위의 적을 모두 꿰뚫는다 */
 function pierce(h, S, Q, st, x0, z0, yaw) {
-  const s = Math.sin(yaw), c = Math.cos(yaw), hx = h.x, hz = h.z, p = landing(h, hx + s * Q.poke, hz + c * Q.poke), x = p.x, z = p.z, y = 1.08, fx = G.fx; h.vx = s * 2; h.vz = c * 2; smash((hx + x) / 2, (hz + z) / 2, Q.poke * .55 + .3); smash(x, z, .7);
+  const s = Math.sin(yaw), c = Math.cos(yaw), hx = h.x, hz = h.z, p = landing(h, hx + s * Q.poke, hz + c * Q.poke), x = p.x, z = p.z, y = 1.08, fx = G.fx; h.vx = s * 2; h.vz = c * 2; if (Q.long) for (let d = 1; d < Math.hypot(x - hx, z - hz); d += 1.6) smash(hx + s * d, hz + c * d, 1); else smash((hx + x) / 2, (hz + z) / 2, Q.poke * .55 + .3); smash(x, z, .7);
   const r = strike(h, clear(hx, hz, foesInLine(x0 + s * .3, z0 + c * .3, x, z, Q.w)), { mul: S.mul * Q.mul, element: 'moon', skill: true, knock: Q.knock, dirX: s, dirZ: c, ...HIT, fxScale: .5, stop: Q.stop, shake: Q.shake, sound: st === 2 ? 'hitHeavy' : 'hit2', each: f => { if (h.tal('thrustBleed')) addStatus(f, 'bleed', 4, { dps: h.stats.atk * .4 }); } }); thrustHit(h, r);
   // 길: 남색 겉빛 → 은빛 → 흰 심
   const bx = x0 + s * .5, bz = z0 + c * .5, ex = x + s * (.5 + st * .35), ez = z + c * (.5 + st * .35); cutLine(bx, y, bz, ex, y, ez, INDIGO, .26 + st * .1, .26 + st * .05); cutLine(hx + s * .5, y + .02, hz + c * .5, ex, y + .02, ez, MOON, .1 + st * .04, .22 + st * .04); cutLine(hx + s * .7, y + .04, hz + c * .7, ex, y + .04, ez, WHITE, .05 + st * .035, .18 + st * .05);
@@ -91,8 +95,16 @@ function pierce(h, S, Q, st, x0, z0, yaw) {
   const L = Math.hypot(ex - x0, ez - z0); G.shake(r.n ? .62 : .38); G.input?.vibrate?.(30); snd('boom', x, z, .45, 1.5); snd('clang', x, z, .3, 1.9); fx.shock(x, y, z, { radius: 4, strength: .7, life: .36 }); flashLight(x, 1.4, z, INDIGO, 13, 7, .3); fx.decal('crack', (hx + x) / 2, (hz + z) / 2, { size: 1.7, yaw, color: MOON, intensity: 2.2, life: 1.6 });
   for (const q of [-1, 1]) later(h, .035, () => { const ox = c * q * .55, oz = -s * q * .55; cutLine(x0 + ox * 1.6, y, z0 + oz * 1.6, ex + ox * .2 + s * .5, y, ez + oz * .2 + c * .5, INDIGO, .3, .26); cutLine(x0 + ox * 1.6, y + .02, z0 + oz * 1.6, ex + ox * .2 + s * .5, y + .02, ez + oz * .2 + c * .5, SILVER, .07, .24); });
   slash({ x: ex - s * 3.1, y: 1, z: ez - c * 3.1, yaw, radius: 3.4, arc: 2.3, color: INDIGO, color2: WHITE, dur: .34, width: 1.5, intensity: 3, sparks: 12 });
-  for (let i = 0; i < 4; i++) later(h, .02 + i * .028, () => { const k = (i + 1) / 4.4, px = x0 + s * L * k, pz = z0 + c * L * k; puff('ring', px, y, pz, 0, 0, 0, .26, .4, 2.1 + i * .3, i % 2 ? INDIGO : SILVER, 2.4); for (const q of [-1, 1]) for (let j = 0; j < 3; j++) puff('streak', px, y, pz, c * q * rand(4, 9) + s * 3, rand(-1, 3), -s * q * rand(4, 9) + c * 3, .26, .1, 0, j ? MOON : WHITE, 4, -4, 2, 1, 2.4); });
+  if (Q.long) farMoon(h, hx, hz, x, z, yaw);
+  const rings = Q.long ? clamp(Math.round(L / 2.1), 4, 7) : 4; for (let i = 0; i < rings; i++) later(h, .02 + i * (Q.long ? .02 : .028), () => { const k = (i + 1) / (rings + .4), px = x0 + s * L * k, pz = z0 + c * L * k; puff('ring', px, y, pz, 0, 0, 0, .26, .4, 2.1 + i * .3, i % 2 ? INDIGO : SILVER, 2.4); for (const q of [-1, 1]) for (let j = 0; j < 3; j++) puff('streak', px, y, pz, c * q * rand(4, 9) + s * 3, rand(-1, 3), -s * q * rand(4, 9) + c * 3, .26, .1, 0, j ? MOON : WHITE, 4, -4, 2, 1, 2.4); });
   if (h.tal('thrustWave')) spearWave(h, S, x0, z0, yaw);
+}
+/** 두 배로 뻗은 찌르기: 창끝에서 자라난 달빛 창대가 길 끝까지 꽂히고, 지난 자리마다 초승달이 벌어진다 */
+function farMoon(h, x0, z0, x1, z1, yaw) {
+  const s = Math.sin(yaw), c = Math.cos(yaw), D = Math.hypot(x1 - x0, z1 - z0), y = 1.08, fx = G.fx; if (D < 3.2) return; snd('swing2', x1, z1, .7, .7); snd('nova', x1, z1, .3, 1.6);
+  for (const [q, w, col, l] of [[0, .5, INDIGO, .34], [0, .15, MOON, .3], [.01, .06, WHITE, .24]]) cutLine(x0 + s * .6, y + q, z0 + c * .6, x1 + s * .5, y + q, z1 + c * .5, col, w, l);
+  for (let d = 2.4, j = 0; d < D; d += 2.3, j++) { const px = x0 + s * d, pz = z0 + c * d; later(h, .02 + d * .008, () => { slash({ x: px - s * 1.5, y: .95, z: pz - c * 1.5, yaw, radius: 1.9, arc: 2, tilt: j % 2 ? .8 : -.8, reverse: j % 2 === 0, color: j % 2 ? INDIGO : MOON, color2: WHITE, dur: .26, width: .9, intensity: 2.6, sparks: 2 }); if (j % 2) fx.decal('crack', px, pz, { size: 1.2, yaw, color: MOON, intensity: 1.8, life: 1.3 }); }); }
+  later(h, .02 + D * .008, () => { puff('ring', x1, y, z1, 0, 0, 0, .3, .4, 3.2, SILVER, 2.2); glint(x1, y, z1, 1.5); fx.decal('ring', x1, z1, { size: 1.8, color: MOON, intensity: 1.5, life: .35 }); halo('streak', 10, x1, y, z1, .2, 8, .26, .1, 0, SILVER, 4.4, .6, 2, 2.2); flashLight(x1, 1.4, z1, INDIGO, 14, 7, .3); });
 }
 function thrustHit(h, r) { if (r.n) h.gain(2 * Math.min(3, r.n)); if (!r.kills || !h.tal('thrustReset')) return; const c = chain(h); if (c.on) { if (!c.renew) { c.renew = true; snd('perfect', h.x, h.z, .25, 1.8); } } else if (h.charges[1] <= 0) rearm(h); }
 /** 특성 '창기': 창 모양 달빛이 뻗어 나간다 */
@@ -131,7 +143,25 @@ export function riposte(h, S, o = {}) {
   for (let i = 0; i < 12; i++) { const q = yaw + rand(-1.2, 1.2); puff('streak', px, 1.2, pz, Math.sin(q) * rand(5, 12), rand(-1, 5), Math.cos(q) * rand(5, 12), rand(.2, .4), .09, 0, i % 3 ? SILVER : MOON, 5, -8, 1.5, 1, 2.6); }
   if (h.tal('parryHeal')) { healHero(h.stats.maxHp * .12); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; puff('glow', h.x + Math.sin(a) * 1.6, .3, h.z + Math.cos(a) * 1.6, -Math.sin(a) * 2.6, 1.5, -Math.cos(a) * 2.6, .5, .2, .03, i % 2 ? '#b9ffd8' : SILVER, 3.4, 0, 0); } fx.decal('ring', h.x, h.z, { size: 1.8, color: '#b9ffd8', intensity: 1.6, life: .5 }); }
   h.weaponTrail(SILVER, .4, .2, 2.6);
-  h.start({ id: 'counter', clip: 'counter', dur: .46, slot: 2, move: .35, turn: false, cancelDodge: .05, cancelSkill: .15, cancelAtk: .2, cancelMove: .24, ev: [[.115, () => counter(h, S, yaw, D)]] });
+  h.start({ id: 'counter', clip: 'counter', dur: .46, slot: 2, move: .35, turn: false, cancelDodge: .05, cancelSkill: .15, cancelAtk: .2, cancelMove: .24, ev: [[.115, () => counter(h, S, yaw, D)]] }); if (h.leg('moonfall')) moonfall(h, o);
+}
+/** 전설 '떨어지는 초승달': 받아친 지 .35초 뒤, 때린 적(없으면 가까운 적) 위로 초승달이 떨어진다 */
+const MF = { t: .35, R: 2.6, mul: 3 };
+function moonfall(h, o) {
+  const fx = G.fx, see = f => f && (!G.level || G.level.los(h.x, h.z, f.x, f.z)) ? f : null, f = Number.isFinite(o.x) && Number.isFinite(o.z) && see(nearestFoe(o.x, o.z, 2.5, { los: false })) || pickFoe(h, 12); let x, z, t = 0, drop = null, px = 0, py = 0, pz = 0; if (f) { x = f.x; z = f.z; } else { const p = landing(h, h.x + Math.sin(h.yaw) * 2, h.z + Math.cos(h.yaw) * 2); x = p.x; z = p.z; }
+  const mark = fx.decal('aimCircle', x, z, { size: MF.R, color: MOON, intensity: 1 }), at = v => { const e = 1 - v; return [x - 2.6 * e, .9 + 11 * e, z + 1.2 * e]; }; snd('castDark', x, z, .3, 1.7); halo('streak', 12, x, .4, z, MF.R + .8, -9, .3, .09, .02, SILVER, 4, .8, 0, 2.4);
+  h.add({ up(dt) {
+    if (h.dead) return true; t += dt; if (f && live(f) && t < MF.t - .06) { x = f.x; z = f.z; } DS2.x = x; DS2.z = z; mark?.set(DS2); const v = clamp((t - .13) / (MF.t - .13), 0, 1);
+    if (v > 0) { const [a, b, c] = at(v * v); if (!drop) { drop = fx.prop('wave', { color: MOON, intensity: .62 }); px = a; py = b; pz = c; } drop?.set(a, b, c, SIDE, 0, Math.PI / 2 - .3); drop?.scale(1.1 + v * .9); if (dt > 0) { cutLine(px, py, pz, a, b, c, INDIGO, .6, .22); cutLine(px, py, pz, a, b, c, SILVER, .16, .18); for (let i = 0; i < 2; i++) puff('streak', a + rand(-.6, .6), b + rand(-.5, .9), c + rand(-.6, .6), -2, rand(4, 8), 1, .3, .1, 0, i ? SILVER : MOON, 4, 0, 0, 1, 2.6); } px = a; py = b; pz = c; }
+    if (t < MF.t) return false; moonHit(h, x, z); return true;
+  }, end() { mark?.kill(); drop?.kill(); } });
+}
+const DS2 = { x: 0, z: 0 };
+function moonHit(h, x, z) {
+  const fx = G.fx, R = MF.R; smash(x, z, R); G.shake(.5); G.input?.vibrate?.(26); snd('slam', x, z, .6, 1.3); snd('sword', x, z, .6, .8); snd('nova', x, z, .35, 1.7);
+  strike(h, clear(x, z, foesIn(x, z, R)), { mul: MF.mul, element: 'moon', noProc: true, knock: 5, ox: x, oz: z, ...HIT, fxScale: .55, stop: .05, shake: .3, sound: 'hitHeavy', vol: .7 });
+  crescents(x, .7, z, R * .95, 3, { arc: 1.7, tilt: .1, width: 1.1, dur: .32, k: 2.6 }); for (const q of [-1, 1]) slash({ x: x + q * .5, y: .7, z: z - q * .5, yaw: SIDE + (q < 0 ? Math.PI : 0), radius: R * .85, arc: 1.7, tilt: Math.PI / 2 - .3, reverse: q < 0, color: q < 0 ? INDIGO : MOON, color2: WHITE, dur: .34, width: 1, intensity: 2.2, sparks: 4 });
+  fx.decal('ring', x, z, { size: R, color: SILVER, intensity: 1, life: .34 }); fx.decal('crack', x, z, { size: R * .75, color: INDIGO, intensity: 2.6, life: 2 }); fx.decal('aura', x, z, { size: R * .8, color: INDIGO, intensity: .6, life: 1.2 }); fx.shock(x, .8, z, { radius: 4.2, strength: .45, life: .35 }); fx.burst('dust', x, .1, z, { scale: 1 }); flashLight(x, 1.6, z, INDIGO, 20, 8, .4); halo('streak', 14, x, .4, z, .5, 9, .34, .12, 0, SILVER, 4.5, 4, 1.4, 2.3, -12); motes(9, x, z, R * .8);
 }
 function counter(h, S, yaw, D) {
   const x = h.x, z = h.z, R = S.range, fx = G.fx; smash(x, z, R); snd('heavy', x, z, .9, 1.15); snd('nova', x, z, .35, 1.5); snd('swing2', x, z, .8, .8);
@@ -149,12 +179,12 @@ function counter(h, S, yaw, D) {
 
 // ── 초승달 낙하 ── 화면 밖으로 솟았다가 은빛 혜성으로 내리꽂힌다
 function vault(h, aim) {
-  const S = h.C.skills[3];
+  const S = h.C.skills[3], R = way(h); if (R.on) { goBack(h); return; }
   if (aim) { const d = S.range * clamp(aim.k ?? 1, .12, 1); O.x = h.x + Math.sin(aim.yaw) * d; O.z = h.z + Math.cos(aim.yaw) * d; }
   else if (!bestSpot(h, S.range, S.radius, O)) { const y = h.stickOn ? h.stickYaw : h.yaw, d = h.stickOn ? S.range * .75 : 3.5; O.x = h.x + Math.sin(y) * d; O.z = h.z + Math.cos(y) * d; }
   const p = landing(h, O.x, O.z), x0 = h.x, z0 = h.z; G.fx.burst('dust', x0, .1, z0, { scale: 1.2 }); G.fx.decal('ring', x0, z0, { size: 2.2, color: MOON, intensity: 2, life: .32 }); G.fx.shock(x0, .6, z0, { radius: 2.4, strength: .25, life: .25 }); snd('leap', x0, z0, 1, 1.15); snd('swing2', x0, z0, .5, .7); h.rig.afterimage(SILVER, .55);
   cutLine(x0, .3, z0, x0, 12, z0, INDIGO, .42, .34); cutLine(x0, .3, z0, x0, 12, z0, SILVER, .12, .28); halo('streak', 16, x0, .3, z0, .4, 2.5, .4, .1, 0, SILVER, 4, 10, 1, 2.6);
-  fall(h, S, p.x, p.z, { up: .25, hang: .1, dive: .17, top: 15, mul: 1, R: S.radius });
+  if (h.leg('moonreturn')) { R.x = x0; R.z = z0; R.level = G.level; h.charges[3] = 0; } fall(h, S, p.x, p.z, { up: .25, hang: .1, dive: .17, top: 15, mul: 1, R: S.radius });
 }
 /** 도약 한 번. up초 솟고 hang초 머물고 dive초에 꽂힌다 */
 function fall(h, S, x1, z1, q) {
@@ -162,7 +192,7 @@ function fall(h, S, x1, z1, q) {
   const mark = fx.decal('rune', x1, z1, { size: q.R * .62, color: INDIGO, intensity: .7 }), edge = fx.decal('aimCircle', x1, z1, { size: q.R, color: MOON, intensity: .7 }), light = fx.light(x1, 3, z1, { color: INDIGO, intensity: 5, dist: 7 }); h.weaponTrail(SILVER, dur, .22, 2.6);
   h.start({
     id: 'vault', clip: 'vault', dur, slot: 3, cancelSkill: hit + .07, cancelDodge: hit + .03, cancelAtk: hit + .1, cancelMove: hit + .13, move: 0, turn: false, alpha: () => h.y > 11 ? 0 : 1,
-    ev: [[hit, () => { down = true; h.y = 0; h.setPos(x1, z1); cutLine(lx, ly, lz, x1, .1, z1, MOON, .16, .22); mark?.kill(); edge?.kill(); light?.kill(); crater(h, S, x1, z1, q); if (first && h.tal('vaultTwice')) skip(h, S); }]],
+    ev: [[hit, () => { down = true; h.y = 0; h.setPos(x1, z1); cutLine(lx, ly, lz, x1, .1, z1, MOON, .16, .22); mark?.kill(); edge?.kill(); light?.kill(); crater(h, S, x1, z1, q); if (!(first && h.tal('vaultTwice') && skip(h, S))) openWay(h); }]],
     up(a, dt) {
       if (down) { h.y = 0; return; } const k = clamp(a.t / hit, 0, 1), e = k * k * (3 - 2 * k); h.setPos(x0 + (x1 - x0) * e, z0 + (z1 - z0) * e); h.inv = Math.max(h.inv, .09);   // 공중에서는 무적
       const t = a.t, v = clamp((t - q.up - q.hang) / q.dive, 0, 1); h.y = t < q.up ? q.top * (1 - (1 - t / q.up) ** 2) : q.top * (1 - v * v);
@@ -192,7 +222,43 @@ function crater(h, S, x, z, q) {
   halo('shard', 12, x, .2, z, .6, 6 * k, .7, .15, .04, '#5d6488', .8, 7, 1, 0, -18); motes(big ? 22 : 12, x, z, q.R * .9);
 }
 /** 특성 '물수제비': 가까운 적에게 한 번 더 */
-function skip(h, S) { const f = (h.stickOn && pickFoe(h, 7, h.stickYaw, .9)) || pickFoe(h, 6.5, null, Math.PI, 0, g => Math.hypot(g.x - h.x, g.z - h.z) > 1.6 ? 2 : 0); if (!f) return; const p = landing(h, f.x, f.z); G.fx.decal('ring', h.x, h.z, { size: 1.8, color: SILVER, intensity: 2, life: .3 }); snd('leap', h.x, h.z, .7, 1.4); fall(h, S, p.x, p.z, { up: .17, hang: .05, dive: .13, top: 4.2, mul: .6, R: 2.5 }); }
+function skip(h, S) { const f = (h.stickOn && pickFoe(h, 7, h.stickYaw, .9)) || pickFoe(h, 6.5, null, Math.PI, 0, g => Math.hypot(g.x - h.x, g.z - h.z) > 1.6 ? 2 : 0); if (!f) return false; const p = landing(h, f.x, f.z); G.fx.decal('ring', h.x, h.z, { size: 1.8, color: SILVER, intensity: 2, life: .3 }); snd('leap', h.x, h.z, .7, 1.4); fall(h, S, p.x, p.z, { up: .17, hang: .05, dive: .13, top: 4.2, mul: .6, R: 2.5 }); return true; }
+
+// ── 전설 '달로 돌아가는 길' ── 착지하면 3초 동안 같은 버튼이 뛰어오른 자리로 돌려보낸다. 충전 두 칸 가운데 하나가 돌아갈 몫이고, 그동안 고리는 남은 시간을 보여 준다(찌르기를 이어 누를 때와 같다)
+const BACK = 3, WAY = { x: 0, z: 0, size: 1, intensity: 1 };
+/** cd: 처음 뛸 때부터 흐르는 진짜 대기시간, show: 지난번에 고리에 넣은 값 */
+const way = h => h.way ||= { on: false, x: 0, z: 0, t: 0, cd: 0, show: 0, chk: 0, level: null, mark: null, rim: null };
+/** 뛰어오른 자리로 걸어서도 갈 수 있는가. 그사이 닫힌 문 너머면 돌아가지 않는다. fresh: 길 지도를 지금 자리로 새로 잰다(아니면 main이 .22초마다 재어 둔 것을 본다) */
+function homeward(h, R, fresh) {
+  const L = G.level; if (R.level !== L) return false; if (!L?.pathLen) return true; if (fresh) L.updateFlow?.(h.x, h.z); if (L.blocked(R.x, R.z, h.r - .02)) return false;
+  for (const r of [0, .6, 1.1]) for (let i = 0; i < (r ? 8 : 1); i++) { const a = i * .785, x = R.x + Math.sin(a) * r, z = R.z + Math.cos(a) * r; if (L.pathLen(x, z) < 1e6 && (!r || L.los(R.x, R.z, x, z))) return true; } return false;
+}
+function openWay(h) {
+  const R = way(h); if (R.on || !R.level || h.dead || !h.leg('moonreturn')) return; if (!homeward(h, R, true)) { R.level = null; return; } R.on = true; R.t = BACK; R.chk = .25; R.cd = h.cds[3]; h.charges[3] = 1; h.cds[3] = R.show = h.cdMax[3];
+  const o = { color: MOON, intensity: 1, fadeIn: .15 }; R.mark = G.fx.decal('rune', R.x, R.z, { size: 1.15, ...o }); R.rim = G.fx.decal('aimCircle', R.x, R.z, { size: 1.5, ...o }); snd('perfect', h.x, h.z, .22, 1.7); halo('streak', 8, R.x, .2, R.z, .9, .4, .5, .08, 0, SILVER, 3.6, 4, 1, 2);
+}
+function closeWay(h) { const R = way(h); R.level = null; if (!R.on) return; R.on = false; R.mark?.kill(); R.rim?.kill(); R.mark = R.rim = null; h.cds[3] = Math.min(R.cd, h.cdMax[3]); h.charges[3] = h.cds[3] > 0 ? 0 : h.chargeMax[3]; }
+function tickWay(h, dt) {
+  const R = way(h); if (!R.on) { refill(h, 3); return; } const cut = R.show - dt - h.cds[3]; R.cd = h.cds[3] <= 0 && R.show > dt + .05 ? 0 : Math.max(0, R.cd - dt - (cut > .02 ? cut : 0));   // 간파나 제단이 대기시간을 깎으면 진짜 대기시간에서도 깎는다
+  R.t -= dt; if ((R.chk -= dt) <= 0) { R.chk = .25; if (!homeward(h, R)) R.t = 0; } if (R.t <= 0 || !h.leg('moonreturn')) { closeWay(h); return; } const k = R.t / BACK; h.charges[3] = 1; h.cds[3] = R.show = h.cdMax[3] * clamp(k, .001, 1);
+  const dim = R.t < .8 ? .45 + .4 * Math.sin(R.t * 22) : 1; WAY.x = R.x; WAY.z = R.z; WAY.size = 1.15; WAY.intensity = dim; R.mark?.set(WAY); WAY.size = .5 + k; WAY.intensity = 1.4 * dim; R.rim?.set(WAY); if (dt > 0 && Math.random() < dt * 16) { const a = rand(6.283); puff(Math.random() < .3 ? 'flare' : 'streak', R.x + Math.sin(a) * .8, .1, R.z + Math.cos(a) * .8, 0, rand(1.4, 3), 0, .7, .1, .01, Math.random() < .5 ? SILVER : MOON, 3.6, 0, .2, 1, 1.6); }
+}
+/** 떠난 자리와 돌아온 자리를 한 번씩 베는 초승달 고리 */
+const RING = { R: 2.8, mul: 2.5 };
+function moonRing(h, x, z, back) {
+  const R = RING.R, fx = G.fx, a = back ? .5 : 0; smash(x, z, R); snd(back ? 'swing' : 'swing2', x, z, .7, back ? 1.25 : 1); snd('sword', x, z, .4, back ? 1.8 : 1.5); G.input?.vibrate?.(16);
+  crescents(x, .95, z, R * .98, 3, { yaw: SIDE + a, arc: 1.75, tilt: back ? -.08 : .08, width: 1.15, dur: .26, k: 2.5, reverse: back, sparks: 3 }); slash({ x, y: 1.15, z, yaw: SIDE + a, radius: R, arc: 5.6, tilt: back ? .1 : -.1, reverse: back, color: SILVER, dur: .22, width: .4, intensity: 2.6, sparks: 4 });
+  fx.decal('ring', x, z, { size: R, color: MOON, intensity: 1.2, life: .3 }); fx.decal('crack', x, z, { size: R * .6, color: INDIGO, intensity: 2, life: 1.1 }); fx.shock(x, .9, z, { radius: R + .8, strength: .3, life: .28 }); halo('streak', 10, x, .7, z, 1, 9, .24, .1, 0, SILVER, 4.2, .8, 2, 2.2);
+  strike(h, clear(x, z, foesIn(x, z, R)), { mul: RING.mul, element: 'moon', noProc: true, knock: 4, ox: x, oz: z, ...HIT, fxScale: .5, stop: .03, shake: .2, sound: 'hitHeavy', vol: .6 });
+}
+/** 달빛으로 솟아 사라졌다가 뛰어오른 자리에 내려선다. 벽을 지나는 순간이 없도록 꼭대기에서 자리를 옮긴다 */
+function goBack(h) {
+  const R = way(h), x0 = h.x, z0 = h.z, x1 = R.x, z1 = R.z, fx = G.fx, UP = .14, HIT_T = .3; closeWay(h); let moved = false; h.inv = Math.max(h.inv, .1); h.rig.afterimage(SILVER, .6); snd('leap', x0, z0, .8, 1.5); snd('swing2', x0, z0, .45, 1.3); moonRing(h, x0, z0, false); cutLine(x0, .3, z0, x0, 10, z0, INDIGO, .36, .3); cutLine(x0, .3, z0, x0, 10, z0, SILVER, .1, .24); if (!G.level || G.level.los(x0, z0, x1, z1)) { cutLine(x0, 1.1, z0, x1, 1.1, z1, INDIGO, .3, .4); cutLine(x0, 1.1, z0, x1, 1.1, z1, SILVER, .08, .34); }
+  h.start({ id: 'moonway', clip: 'vault', dur: .44, slot: 3, cancelSkill: .34, cancelDodge: .32, cancelAtk: .35, cancelMove: .37, move: 0, turn: false, alpha: () => h.y > 8 ? 0 : 1,
+    up(a) { if (a.t >= HIT_T) { h.y = 0; return; } h.inv = Math.max(h.inv, .09); if (a.t < UP) h.y = 12 * (1 - (1 - a.t / UP) ** 2); else { if (!moved) { moved = true; h.setPos(x1, z1); if (Math.hypot(x0 - x1, z0 - z1) > .3) h.yaw = yawTo(x1, z1, x0, z0); h.vx = h.vz = 0; } const v = (a.t - UP) / (HIT_T - UP); h.y = 12 * (1 - v * v); } },
+    ev: [[HIT_T, () => { h.y = 0; if (!moved) { moved = true; h.setPos(x1, z1); } snd('step', x1, z1, .8, 1.1); snd('sword', x1, z1, .35, 1.9); cutLine(x1, .2, z1, x1, 10, z1, INDIGO, .42, .32); cutLine(x1, .2, z1, x1, 10, z1, SILVER, .12, .26); fx.decal('aura', x1, z1, { size: 1.5, color: INDIGO, intensity: .7, life: .8 }); moonRing(h, x1, z1, true); motes(8, x1, z1, 1.3); flashLight(x1, 1.6, z1, INDIGO, 14, 6, .35); }]],
+    end() { h.y = 0; } });
+}
 
 // ── 개기월식 ── 창을 하늘로 → 검은 달이 뜨고 3초 동안 초승달이 돌며 뻗어 나감(춤추는 동안 무적, 언제든 끊고 싸울 수 있다) → 달이 떨어진다
 function eclipse(h) {
@@ -265,15 +331,16 @@ const dodge = {
 
 export const lancer = {
   color: SILVER, trail: MOON, atk, skills: [null, thrust, parry, vault, eclipse], dodge, reach: 3.4, seek: 6, step: .3,
-  charges: () => [1, 3, 1, 1, 1], costOf: (h, i) => h.C.skills[i].cost, cdOf: (h, i) => h.C.skills[i].cd,
+  charges: h => [1, h.leg('fourthstep') ? 4 : 3, 1, h.leg('moonreturn') ? 2 : 1, 1], costOf: (h, i) => i === 3 && h.way?.on ? 0 : h.C.skills[i].cost, /** 끌어서 겨눌 때 보여 줄 거리. 0이면 겨누지 않는다 */ aimFar: (h, i) => i === 1 && h.thr?.on && h.thr.max > 3 && h.thr.left === 1 ? 15.4 : i === 3 && h.way?.on ? 0 : undefined, cdOf: (h, i) => h.C.skills[i].cd,
   aim: { 1: { kind: 'line', w: 1.7, spot: .9 }, 3: { kind: 'circle' } },
+  can: (h, i) => i === 3 && h.way?.on && !homeward(h, h.way, true) ? tr('지금은 돌아갈 수 없어요') : null,
   hurt() { },
   tick(h, dt) {
-    if (h.parry > 0) h.parry = Math.max(0, h.parry - dt); const c = chain(h);
+    if (h.parry > 0) h.parry = Math.max(0, h.parry - dt); tickWay(h, dt); const c = chain(h);
     if (c.on) {
       if ((c.t -= dt) <= 0) { endChain(h); return; } h.charges[1] = c.left; h.cds[1] = h.cdMax[1] * clamp(c.t / WINDOW, .001, 1);
-      if (dt > 0 && h.act?.id !== 'vault') { h.rig.tip(TIPV); if (Number.isFinite(TIPV.x)) { const st = 3 - c.left; puff('glow', TIPV.x, TIPV.y, TIPV.z, 0, .3, 0, .22, .16 + st * .1, .02, MOON, 2.6, 0, 0); if (Math.random() < dt * 14 * st) puff('flare', TIPV.x, TIPV.y, TIPV.z, 0, 0, 0, .16, .3 + st * .2, .05, SILVER, 3.6); } }   // 이어 찌를 수 있으면 창끝이 빛난다
-    } else if (h.charges[1] > 0 && h.charges[1] < h.chargeMax[1]) { h.charges[1] = h.chargeMax[1]; h.cds[1] = 0; }
+      if (dt > 0 && h.act?.id !== 'vault') { h.rig.tip(TIPV); if (Number.isFinite(TIPV.x)) { const st = c.max - c.left; puff('glow', TIPV.x, TIPV.y, TIPV.z, 0, .3, 0, .22, .16 + st * .1, .02, MOON, 2.6, 0, 0); if (Math.random() < dt * 14 * st) puff('flare', TIPV.x, TIPV.y, TIPV.z, 0, 0, 0, .16, .3 + st * .2, .05, SILVER, 3.6); } }   // 이어 찌를 수 있으면 창끝이 빛난다
+    } else refill(h, 1);
   },
-  reset(h) { h.parry = h.braced = 0; const c = chain(h); if (c.on) { c.on = c.renew = false; h.charges[1] = 0; h.cds[1] = h.cdMax[1]; } h.tipAt = -9; },
+  reset(h) { h.parry = h.braced = 0; closeWay(h); const c = chain(h); if (c.on) { c.on = c.renew = false; h.charges[1] = 0; h.cds[1] = h.cdMax[1]; } h.tipAt = -9; },
 };

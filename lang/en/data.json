@@ -488,13 +488,13 @@
 "다섯 번째 상처": "Fifth Wound",
 "표식이 5개 모이면 저절로 터진다.": "Marks burst on their own once an enemy has 5.",
 "안개 외투": "Mist Cloak",
-"연막이 나를 따라다닌다.": "Your smoke follows you.",
+"연막이 나를 따라다닌다. 이때 연막의 회복은 절반이고, 계속 숨어 있으면 5초마다 잠깐 모습이 드러난다.": "Your smoke follows you. It heals half as much, and staying hidden reveals you briefly every 5 seconds.",
 "뒤따르는 칼날": "Trailing Blades",
 "그림자 걸음으로 적을 처치하면 칼날 부채가 저절로 나간다.": "Killing an enemy with Stolen Step throws a Fan of Blades for free.",
 "두 번째 총성": "Second Report",
 "관통탄이 벽에 맞으면 한 번 튕겨 더 날아간다.": "Piercing Shot bounces off a wall once and keeps flying.",
 "잠들지 않는 덫": "Sleepless Trap",
-"덫이 터지기 전까지 가까운 적을 스스로 쏜다.": "Until it goes off, your trap shoots at nearby enemies.",
+"덫이 터지기 전까지 가까이 깨어 있는 적을 스스로 쏜다.": "Until it goes off, your trap shoots at nearby awake enemies.",
 "물러서며 한 발": "Parting Shot",
 "산탄 도약을 쓴 뒤 3초 안의 다음 관통탄은 기다림과 화약 없이 나간다.": "After Scatter Leap, your next Piercing Shot within 3 seconds has no cooldown and no cost.",
 "돌아오는 뼈": "Returning Bone",
@@ -508,5 +508,5 @@
 "네 번째 걸음": "Fourth Step",
 "월광 찌르기를 4단까지 잇는다. 마지막 찌르기는 두 배 멀리 뻗는다.": "Moonlight Thrust chains up to 4 times. The last thrust reaches twice as far.",
 "달로 돌아가는 길": "The Way Back",
-"초승달 낙하 뒤 3초 안에 다시 누르면 뛰어오른 자리로 돌아간다. 떠날 때와 돌아올 때 주변에 150% 피해를 준다.": "Press Crescent Fall again within 3 seconds to return to where you leapt from. Leaving and arriving each deal 150% damage around you."
+"초승달 낙하 뒤 3초 안에 다시 누르면 뛰어오른 자리로 돌아간다. 떠날 때와 돌아올 때 주변에 250% 피해를 준다.": "Press Crescent Fall again within 3 seconds to return to where you leapt from. Leaving and arriving each deal 250% damage around you."
 }

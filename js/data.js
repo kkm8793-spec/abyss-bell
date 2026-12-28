@@ -182,17 +182,17 @@ export const LEGENDS = [
   { id: 'icestrike', slot: 'armor', cls: 'mage', name: tr('얼음에 내린 벼락'), desc: tr('서릿발에 맞은 적마다 벼락이 떨어져 350% 피해를 준다.') },
   { id: 'secondstar', slot: 'charm', cls: 'mage', name: tr('두 번째 별'), desc: tr('별의 종말이 끝나면 작은 별이 하나 더 터진다.') },
   { id: 'fifthmark', slot: 'weapon', cls: 'rogue', name: tr('다섯 번째 상처'), desc: tr('표식이 5개 모이면 저절로 터진다.') },
-  { id: 'mistcloak', slot: 'armor', cls: 'rogue', name: tr('안개 외투'), desc: tr('연막이 나를 따라다닌다.') },
+  { id: 'mistcloak', slot: 'armor', cls: 'rogue', name: tr('안개 외투'), desc: tr('연막이 나를 따라다닌다. 이때 연막의 회복은 절반이고, 계속 숨어 있으면 5초마다 잠깐 모습이 드러난다.') },
   { id: 'killfan', slot: 'boots', cls: 'rogue', name: tr('뒤따르는 칼날'), desc: tr('그림자 걸음으로 적을 처치하면 칼날 부채가 저절로 나간다.') },
   { id: 'ricochet', slot: 'weapon', cls: 'gunner', name: tr('두 번째 총성'), desc: tr('관통탄이 벽에 맞으면 한 번 튕겨 더 날아간다.') },
-  { id: 'sentry', slot: 'armor', cls: 'gunner', name: tr('잠들지 않는 덫'), desc: tr('덫이 터지기 전까지 가까운 적을 스스로 쏜다.') },
+  { id: 'sentry', slot: 'armor', cls: 'gunner', name: tr('잠들지 않는 덫'), desc: tr('덫이 터지기 전까지 가까이 깨어 있는 적을 스스로 쏜다.') },
   { id: 'partingshot', slot: 'boots', cls: 'gunner', name: tr('물러서며 한 발'), desc: tr('산탄 도약을 쓴 뒤 3초 안의 다음 관통탄은 기다림과 화약 없이 나간다.') },
   { id: 'returnspear', slot: 'weapon', cls: 'witch', name: tr('돌아오는 뼈'), desc: tr('뼈창이 끝까지 날아갔다가 되돌아오며 한 번 더 꿰뚫는다.') },
   { id: 'boneknight', slot: 'armor', cls: 'witch', name: tr('혼자 걷는 기사'), desc: tr('망자 소환이 해골 여럿 대신 커다란 해골 기사 하나를 일으킨다.') },
   { id: 'riseagain', slot: 'charm', cls: 'witch', name: tr('다시 일어난 것들'), desc: tr('시체 폭발로 시체를 터뜨리면 그 자리에서 해골 전사 하나가 일어난다.') },
   { id: 'moonfall', slot: 'weapon', cls: 'lancer', name: tr('떨어지는 초승달'), desc: tr('받아치면 때린 적에게 초승달이 떨어져 그 주변에 300% 피해를 준다.') },
   { id: 'fourthstep', slot: 'boots', cls: 'lancer', name: tr('네 번째 걸음'), desc: tr('월광 찌르기를 4단까지 잇는다. 마지막 찌르기는 두 배 멀리 뻗는다.') },
-  { id: 'moonreturn', slot: 'armor', cls: 'lancer', name: tr('달로 돌아가는 길'), desc: tr('초승달 낙하 뒤 3초 안에 다시 누르면 뛰어오른 자리로 돌아간다. 떠날 때와 돌아올 때 주변에 150% 피해를 준다.') },
+  { id: 'moonreturn', slot: 'armor', cls: 'lancer', name: tr('달로 돌아가는 길'), desc: tr('초승달 낙하 뒤 3초 안에 다시 누르면 뛰어오른 자리로 돌아간다. 떠날 때와 돌아올 때 주변에 250% 피해를 준다.') },
 ];
 /** hp: 투구·갑옷·장화를 한 단계 강화할 때마다 늘어나는 최대 체력. 방어력만으로는 강화한 티가 거의 안 난다 */
 export const UPGRADE = { max: 5, perLevel: .12, hp: .03, cost: (ilvl, up) => Math.round((25 + ilvl * 14) * (1 + up * .9)) };

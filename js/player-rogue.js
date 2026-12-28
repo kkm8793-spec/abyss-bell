@@ -1,6 +1,6 @@
 // 그림자 칼잡이: 쌍검 난격, 되돌아오는 칼날 부채, 그림자 걸음, 연막, 무영난무
 import { tr } from './lang.js';
-import { G, V, clamp, lerp, rand, wrap, yawTo } from './core.js';
+import { G, V, clamp, lerp, rand, smooth, wrap, yawTo } from './core.js';
 import { addStatus, foesIn, foesInCone, healHero } from './combat.js';
 import { behind, bestSpot, cutLine, during, flashLight, halo, landing, later, live, pickFoe, puff, shut, smash, smashCone, snd, star, strike } from './player-common.js';
 
@@ -32,13 +32,23 @@ const knifeRig = h => h.weaponTrail(TEAL, .3, .13, 4, true);
 // ── 칼날 부채 ── 나갈 때 한 번, 돌아올 때 한 번. 한 적은 나갈 때 3개, 돌아올 때 2개까지만 맞는다
 function fan(h, aim) {
   const S = h.C.skills[1]; let yaw = aim ? aim.yaw : null; if (yaw === null) { const f = h.stickOn ? pickFoe(h, S.range, h.stickYaw, .8) || pickFoe(h, S.range) : pickFoe(h, S.range, h.yaw, Math.PI, .8); yaw = f ? yawTo(h.x, h.z, f.x, f.z) : h.stickOn ? h.stickYaw : h.yaw; }
-  h.yaw = yaw; const n = h.tal('fan12') ? 12 : 7, spread = h.tal('fan12') ? 1.5 : 1.05;
-  h.start({ id: 'fan', clip: 'throw', dur: .36, slot: 1, cancelSkill: .2, cancelDodge: .145, cancelAtk: .23, cancelMove: .23, move: .5, turn: false, ev: [[.144, () => {
-    const s = Math.sin(yaw), c = Math.cos(yaw), out = new Map(), back = new Map(), fx = G.fx; snd('knife', h.x, h.z, 1); snd('swing', h.x, h.z, .6, 1.5); G.shake(.12); fx.slash({ x: h.x, y: 1.15, z: h.z, yaw, radius: 1.9, arc: spread * 2 + .5, color: TEAL, color2: WHITE, dur: .2, width: .7, intensity: 4 }); halo('streak', 8, h.x + s * .6, 1.1, h.z + c * .6, .2, 6, .16, .07, 0, AQUA, 4, 0, 1, 1.6); h.push(-s * 2.2, -c * 2.2);
-    for (let i = 0; i < n; i++) knife(h, S, yaw + (n > 1 ? (i / (n - 1) - .5) * spread : 0), out, back, n, i);
-  }]] });
+  h.yaw = yaw;
+  h.start({ id: 'fan', clip: 'throw', dur: .36, slot: 1, cancelSkill: .2, cancelDodge: .145, cancelAtk: .23, cancelMove: .23, move: .5, turn: false, ev: [[.144, () => { spray(h, S, yaw); h.push(-Math.sin(yaw) * 2.2, -Math.cos(yaw) * 2.2); }]] });
 }
-function knife(h, S, yaw, out, back, n, i) {
+const fanN = h => h.tal('fan12') ? 12 : 7, fanArc = h => h.tal('fan12') ? 1.5 : 1.05;
+/** 단검을 부채꼴로 뿌린다. free: '뒤따르는 칼날'이 저절로 던진 것 */
+function spray(h, S, yaw, free = false) {
+  const n = fanN(h), spread = fanArc(h), s = Math.sin(yaw), c = Math.cos(yaw), out = new Map(), back = new Map(), fx = G.fx; snd('knife', h.x, h.z, free ? .8 : 1); snd('swing', h.x, h.z, .6, 1.5); G.shake(.12); fx.slash({ x: h.x, y: 1.15, z: h.z, yaw, radius: 1.9, arc: spread * 2 + .5, color: free ? VIO : TEAL, color2: free ? AQUA : WHITE, dur: .2, width: .7, intensity: 4 }); halo('streak', 8, h.x + s * .6, 1.1, h.z + c * .6, .2, 6, .16, .07, 0, AQUA, 4, 0, 1, 1.6);
+  for (let i = 0; i < n; i++) knife(h, S, yaw + (n > 1 ? (i / (n - 1) - .5) * spread : 0), out, back, n, i, free);
+}
+/** '뒤따르는 칼날'이 볼 곳: 가장 가까운 적. 그 곁에 적이 더 있으면 부채를 그쪽으로 조금 튼다. 아무도 없으면 앞 */
+function nearYaw(h, R) {
+  const a = pickFoe(h, R); if (!a) return h.yaw; const y = yawTo(h.x, h.z, a.x, a.z), arc = fanArc(h); let sum = 0, w = 0;
+  for (const f of G.foes) { if (!live(f) || f.awake === false) continue; const d = Math.hypot(f.x - h.x, f.z - h.z), q = wrap(yawTo(h.x, h.z, f.x, f.z) - y); if (d - f.r > R || Math.abs(q) > arc * .75) continue; const k = 1 / (1 + d); sum += q * k; w += k; }
+  return y + (w ? clamp(sum / w, -arc * .3, arc * .3) : 0);
+}
+function chase(h) { if (h.dead) return; const S = h.C.skills[1], yaw = nearYaw(h, S.range); h.rig.afterimage(VIO, .45); G.fx.burst('shadowPuff', h.x, 1, h.z, { color: NIGHT, scale: .7 }); spray(h, S, yaw, true); }
+function knife(h, S, yaw, out, back, n, i, free) {
   const fx = G.fx, venom = h.tal('fanVenom'), col = venom ? VENOM : TEAL, p = fx.prop('knife', { color: col, scale: 1.25 }), set = new Set(), capO = n > 7 ? 4 : 3, capB = n > 7 ? 3 : 2, s0 = Math.sin(yaw), c0 = Math.cos(yaw), OUT = .3, HANG = .07 + (i % 3) * .02; let gone = 0;
   h.add({ x: h.x + s0 * .5, z: h.z + c0 * .5, t: 0, st: 0, v: 9, up(dt) {
     if (dt <= 0) return false; this.t += dt; const px = this.x, pz = this.z; let dx, dz;
@@ -53,7 +63,7 @@ function knife(h, S, yaw, out, back, n, i) {
     if (this.st !== 1) {
       const mp = this.st === 0 ? out : back, cap = this.st === 0 ? capO : capB; smash(this.x, this.z, .5);
       for (const f of G.foes) { if (!live(f) || set.has(f)) continue; const lx = this.x - px, lz = this.z - pz, l2 = lx * lx + lz * lz || 1e-6, t = clamp(((f.x - px) * lx + (f.z - pz) * lz) / l2, 0, 1); if (Math.hypot(f.x - px - lx * t, f.z - pz - lz * t) > f.r + .3) continue; set.add(f); const c = mp.get(f) || 0; if (c >= cap) continue; mp.set(f, c + 1);
-        strike(h, [f], { sneak: this.st === 2, mul: S.mul, element: 'shadow', skill: true, knock: this.st === 0 ? 1.4 : -1.2, dirX: s0, dirZ: c0, fx: 'swordHit', fxScale: .5, color: venom ? VENOM : AQUA, stop: c ? 0 : .02, shake: .06, vol: .5, each: g => { addStatus(g, 'mark', 8, { n: 1 }); if (venom) addStatus(g, 'poison', 4, { dps: h.stats.atk * .32 }); } }); }
+        strike(h, [f], { sneak: free || this.st === 2, noProc: free, mul: S.mul, element: 'shadow', skill: true, knock: this.st === 0 ? 1.4 : -1.2, dirX: s0, dirZ: c0, fx: 'swordHit', fxScale: .5, color: venom ? VENOM : AQUA, stop: c ? 0 : .02, shake: .06, vol: .5, each: g => { addStatus(g, 'mark', 8, { n: 1 }); if (venom) addStatus(g, 'poison', 4, { dps: h.stats.atk * .32 }); } }); }
     }
     p?.set(this.x, 1.1, this.z, Math.atan2(dx, dz), 0, this.t * 26);
     puff('streak', this.x, 1.1, this.z, -dx * 2, 0, -dz * 2, .16, .13, 0, col, 4.5, 0, 0, 1, 2.2); if (Math.random() < .4) puff('glow', this.x, 1.1, this.z, 0, 0, 0, .2, .2, .02, WHITE, 3);
@@ -84,13 +94,24 @@ function stab(h, S, f) {
   const list = f && live(f) && Math.hypot(f.x - h.x, f.z - h.z) < 2.6 + f.r ? [f] : foesInCone(h.x, h.z, h.yaw, 2, .7).slice(0, 1); if (!list.length) return;
   const g = list[0], n = g.st?.mark?.n || 0, gx = g.x, gz = g.z, gy = Math.min(g.h ?? 1.8, 2.8) * .55; if (n) delete g.st.mark;
   const r = strike(h, list, { mul: S.mul + n * .7, element: 'shadow', skill: true, knock: 3 + n, crit: true, fx: 'swordHit', fxScale: .9, color: AQUA, stop: .06 + n * .008, shake: .26 + n * .07, sound: 'crit', vol: .7 });
-  if (n) { // 표식 폭발: 표식 수만큼 꽃잎처럼 터진다
-    snd('shatter', gx, gz, .5, 1.3); fx.shock(gx, gy, gz, { radius: 1.6 + n * .4, strength: .4 + n * .1, life: .35 }); flashLight(gx, gy, gz, TEAL, 18 + n * 9, 5 + n, .28); fx.decal('ring', gx, gz, { size: 1 + n * .4, color: TEAL, intensity: 3, life: .35 });
-    for (let i = 0; i < n; i++) { const a = h.yaw + i / n * 6.283, sx = Math.sin(a), sz = Math.cos(a); later(h, i * .022, () => { cutLine(gx - sx * .3, gy, gz - sz * .3, gx + sx * (1.5 + n * .22), gy + rand(-.3, .8), gz + sz * (1.5 + n * .22), i % 2 ? AQUA : TEAL, .16, .2); for (let j = 0; j < 4; j++) puff('shard', gx, gy, gz, sx * rand(3, 8) + rand(-1, 1), rand(1, 5), sz * rand(3, 8) + rand(-1, 1), .45, .14, 0, AQUA, 4, -10, 1); }); }
-  }
+  let fell = r.kills; if (n) bloom(h, gx, gy, gz, n, h.yaw);
   for (let i = 0; i < 7; i++) puff('streak', hx, 1.1, hz, s * rand(4, 11) + rand(-2, 2), rand(-1, 3), c * rand(4, 11) + rand(-2, 2), .24, .1, 0, i % 2 ? WHITE : TEAL, 5, -6, 1, 1, 2);
   if (r.kills) { h.cds[2] = 0; h.charges[2] = h.chargeMax[2]; h.gain(5); G.ui?.number(h.x, 2.5, h.z, tr('걸음 초기화'), 'info'); snd('perfect', h.x, h.z, .35, 1.4); fx.decal('ring', h.x, h.z, { size: 1.6, color: TEAL, intensity: 2.6, life: .35 }); }
-  if (h.tal('stepNova')) { smash(gx, gz, 3); fx.burst('shadowPuff', gx, .8, gz, { color: TEAL, scale: 1.4 }); fx.decal('ring', gx, gz, { size: 3.3, color: TEAL, intensity: 2.8, life: .32 }); halo('streak', 16, gx, .8, gz, .4, 11, .26, .12, 0, TEAL, 5, 1, 1, 2.2); strike(h, foesIn(gx, gz, 3).filter(q => q !== g), { mul: S.mul * .6, element: 'shadow', skill: true, knock: 4, ox: gx, oz: gz, fx: 'swordHit', fxScale: .8, color: AQUA, sound: 'hit2', vol: .6 }); }
+  if (h.tal('stepNova')) { smash(gx, gz, 3); fx.burst('shadowPuff', gx, .8, gz, { color: TEAL, scale: 1.4 }); fx.decal('ring', gx, gz, { size: 3.3, color: TEAL, intensity: 2.8, life: .32 }); halo('streak', 16, gx, .8, gz, .4, 11, .26, .12, 0, TEAL, 5, 1, 1, 2.2); fell += strike(h, foesIn(gx, gz, 3).filter(q => q !== g), { mul: S.mul * .6, element: 'shadow', skill: true, knock: 4, ox: gx, oz: gz, fx: 'swordHit', fxScale: .8, color: AQUA, sound: 'hit2', vol: .6 }).kills; }
+  if (fell && h.leg('killfan')) later(h, .06, () => chase(h));   // 몇을 쓰러뜨려도 걸음 한 번에 부채 한 번
+}
+/** 표식이 표식 수만큼 꽃잎처럼 터진다. 걸음과 '다섯 번째 상처'가 함께 쓴다 */
+function bloom(h, x, y, z, n, yaw, lamp = 1) {
+  const fx = G.fx; snd('shatter', x, z, .5, 1.3); fx.shock(x, y, z, { radius: 1.6 + n * .4, strength: .4 + n * .1, life: .35 }); flashLight(x, y, z, TEAL, (18 + n * 9) * lamp, 5 + n, .28); fx.decal('ring', x, z, { size: 1 + n * .4, color: TEAL, intensity: 3, life: .35 });
+  for (let i = 0; i < n; i++) { const a = yaw + i / n * 6.283, sx = Math.sin(a), sz = Math.cos(a); later(h, i * .022, () => { cutLine(x - sx * .3, y, z - sz * .3, x + sx * (1.5 + n * .22), y + rand(-.3, .8), z + sz * (1.5 + n * .22), i % 2 ? AQUA : TEAL, .16, .2); for (let j = 0; j < 4; j++) puff('shard', x, y, z, sx * rand(3, 8) + rand(-1, 1), rand(1, 5), sz * rand(3, 8) + rand(-1, 1), .45, .14, 0, AQUA, 4, -10, 1); }); }
+}
+/** '다섯 번째 상처': 표식 다섯이 차는 순간 저절로 터진다. 세기는 걸음의 폭발(표식마다 0.7, 치명타)에 FIFTH를 곱한다(1이면 전체 피해가 40%까지 늘었다). k: 이번 프레임의 몇 번째인가. 떼로 터지면 뒤엣것은 가볍게 그린다 */
+const FIFTH = .7;
+function fifth(h, f, k) {
+  const x = f.x, z = f.z, y = Math.min(f.h ?? 1.8, 2.8) * .55, a0 = rand(6.283); delete f.st.mark;
+  if (k < 2) bloom(h, x, y, z, 5, a0, .45); else for (let i = 0; i < 5; i++) { const a = a0 + i * 1.2566, s = Math.sin(a), c = Math.cos(a); cutLine(x, y, z, x + s * 2, y + .3, z + c * 2, i % 2 ? AQUA : TEAL, .14, .2); }
+  puff('ring', x, y, z, 0, 0, 0, .3, .5, 3.4, VIO, 3.4, 0, 0); puff('flare', x, y, z, 0, 0, 0, .18, 1.2, .2, AQUA, 4, 0, 0); if (k < 2) snd('stab', x, z, .5, 1.25);
+  strike(h, [f], { sneak: true, noProc: true, mul: 5 * .7 * FIFTH, element: 'shadow', skill: true, crit: true, knock: 3, fx: 'swordHit', fxScale: .55, color: AQUA, stop: k ? 0 : .04, shake: .3, sound: k ? null : 'crit', vol: .6 });
 }
 /** 분신: 2초 동안 적을 끌어들이고 터진다. 적은 G.lure {x,z,until}를 쫓는다(foes.js) */
 export function clone(h, S, x, z, yaw) {
@@ -115,21 +136,28 @@ function smoke(h, aim) {
     during(h, T, k => { const px = lerp(x0, x, k), pz = lerp(z0, z, k), py = lerp(y0, .15, k) + Math.sin(k * Math.PI) * (.4 + d * .16); b?.set(px, py, pz, k * 9, k * 12); puff('glow', px, py, pz, 0, .4, 0, .2, .2, .03, TEAL, 4); }, () => cloud(h, S, x, z), () => b?.kill());
   }]] });
 }
+/** '안개 외투': 따라다니는 연막은 한 번에 하나. 가만히 숨어 있으면 MIST초마다 GAP초쯤 모습이 드러난다(은신이 끝없이 이어지지 않게 h.mistT로 잰다). 치고 빠지는 동안에는 걸리지 않는다 */
+const MIST = 4.5, GAP = 2.5, MV = { x: 0, z: 0, intensity: 1 };
 function cloud(h, S, x, z) {
-  const fx = G.fx, blast = h.tal('smokeBlast'), T = h.tal('smokeLong') ? 9 : 4.5, R = S.radius; let tick = 0, re = 0, heal = 0, in0 = false; smash(x, z, R); snd('smoke', x, z); flashLight(x, 1, z, TEAL, 24, 8, .25); fx.decal('ring', x, z, { size: R, color: TEAL, intensity: 2.6, life: .35 });
+  const fx = G.fx, blast = h.tal('smokeBlast'), T = h.tal('smokeLong') ? 9 : 4.5, R = S.radius, mist = h.leg('mistcloak'); let tick = 0, re = 0, heal = 0, in0 = false, vx = 0, vz = 0, thin = 1; if (h.mist) h.mist.over = true; smash(x, z, R); snd('smoke', x, z); flashLight(x, 1, z, TEAL, 24, 8, .25); fx.decal('ring', x, z, { size: R, color: TEAL, intensity: 2.6, life: .35 });
   if (blast) { snd('boom', x, z, .8); G.shake(.55); fx.burst('explosion', x, .6, z, { color: '#ffb04a', scale: 1.2 }); fx.shock(x, .8, z, { radius: 4.5, strength: .8, life: .4 }); fx.decal('scorch', x, z, { size: R * .8, life: 5 }); flashLight(x, 1.5, z, '#ffb04a', 60, 11, .35); }
   strike(h, foesIn(x, z, R), { sneak: true, mul: S.mul + (blast ? 1.8 : 0), element: blast ? 'fire' : 'shadow', skill: true, knock: blast ? 7 : 1.5, ox: x, oz: z, stop: blast ? .05 : .02, sound: blast ? 'hitHeavy' : 'hit2', vol: .6 });
   const edge = fx.decal('smoke', x, z, { size: R * 1.12, color: '#5f9a95', intensity: 1, life: T }), rim = fx.decal('range', x, z, { size: R, color: TEAL, intensity: 1.1 });
   halo('smoke', 12, x, .5, z, .4, 6.5, 1, .9, 2.2, '#4a7a76', 1, .4, 2.6);
-  h.add({ t: 0, up(dt) {
-    this.t += dt; if (this.t >= T) return true; const inn = !h.dead && Math.hypot(h.x - x, h.z - z) < R;
-    if ((re -= dt) <= 0) { re = 3.4; if (T - this.t > .8) fx.burst('smokeCloud', x, .3, z, { color: '#3d6360', scale: R / 3.7 }); }
-    if (Math.random() < dt * 7) { const a = rand(6.283), r = R * Math.sqrt(Math.random()); puff('smoke', x + Math.sin(a) * r, rand(.2, .9), z + Math.cos(a) * r, Math.cos(a) * .7, .25, -Math.sin(a) * .7, 1.5, .8, 1.9, '#3d6763', 1, 0, .6, 0); } if (Math.random() < dt * 8) { const a = rand(6.283); puff('glow', x + Math.sin(a) * R * .95, .2, z + Math.cos(a) * R * .95, Math.cos(a), rand(.4, 1.1), -Math.sin(a), .9, .12, .02, TEAL, 3.5, 0, .5); }
+  const me = h.add({ t: 0, over: false, up(dt) {
+    this.t += dt; if (this.t >= T || this.over) return true;
+    if (mist && dt > 0) { // 던진 자리에서 스르르 흘러와 영웅을 감싼다. 걸으면 한 걸음 뒤에서 따라온다
+      const k = h.dead ? 0 : 1 - Math.exp(-6.5 * smooth(.05, .6, this.t) * dt), dx = (h.x - x) * k, dz = (h.z - z) * k; x += dx; z += dz; vx = dx / dt; vz = dz / dt; thin += ((h.mistOut > 0 ? .3 : 1) - thin) * (1 - Math.exp(-7 * dt)); MV.x = x; MV.z = z; MV.intensity = 1.1 * thin; rim?.set(MV); MV.intensity = .55 + .45 * thin; edge?.set(MV);
+      for (let q = dt * 15 * (.4 + .6 * thin); q > 0; q--) { if (q < 1 && Math.random() > q) break; const a = rand(6.283), r = R * Math.sqrt(Math.random()) * .95; puff('smoke', x + Math.sin(a) * r, rand(.2, .8), z + Math.cos(a) * r, vx * .8 + Math.cos(a) * .7, .25, vz * .8 - Math.sin(a) * .7, rand(1, 1.5), .9, 2.1, '#3d6763', 1, 0, .5, 0); }
+    }
+    const inn = !h.dead && Math.hypot(h.x - x, h.z - z) < R;
+    if (!mist && (re -= dt) <= 0) { re = 3.4; if (T - this.t > .8) fx.burst('smokeCloud', x, .3, z, { color: '#3d6360', scale: R / 3.7 }); }
+    if (!mist && Math.random() < dt * 7) { const a = rand(6.283), r = R * Math.sqrt(Math.random()); puff('smoke', x + Math.sin(a) * r, rand(.2, .9), z + Math.cos(a) * r, Math.cos(a) * .7, .25, -Math.sin(a) * .7, 1.5, .8, 1.9, '#3d6763', 1, 0, .6, 0); } if (Math.random() < dt * 8) { const a = rand(6.283); puff('glow', x + Math.sin(a) * R * .95, .2, z + Math.cos(a) * R * .95, Math.cos(a), rand(.4, 1.1), -Math.sin(a), .9, .12, .02, TEAL, 3.5, 0, .5); }
     if ((tick -= dt) <= 0) { tick = .2; for (const f of foesIn(x, z, R)) addStatus(f, 'blind', .5); }
-    if (inn && h.lock <= 0) { if (!(h.stealth > 0)) { snd('shadow', h.x, h.z, .5, 1.3); fx.burst('shadowPuff', h.x, 1, h.z, { color: NIGHT, scale: .7 }); } h.stealth = Math.max(h.stealth, in0 ? .3 : .4); }
-    if (inn && h.tal('smokeHeal')) { heal += h.stats.maxHp * .04 * dt; if (heal >= 1) { healHero(heal, true); heal = 0; } if (Math.random() < dt * 9) puff('glow', h.x + rand(-.4, .4), rand(.2, 1), h.z + rand(-.4, .4), 0, 1.4, 0, .6, .13, .02, '#7dff9a', 4); }
+    if (inn && h.lock <= 0 && !(mist && h.mistOut > 0)) { h.mistIn = mist; if (!(h.stealth > 0)) { snd('shadow', h.x, h.z, .5, 1.3); fx.burst('shadowPuff', h.x, 1, h.z, { color: NIGHT, scale: .7 }); } h.stealth = Math.max(h.stealth, in0 ? .3 : .4); }
+    if (inn && h.tal('smokeHeal') && !(mist && h.mistOut > 0)) { heal += h.stats.maxHp * (mist ? .02 : .04) * dt; /* 따라다니는 연막은 거의 늘 안에 있으므로 회복이 절반 */ if (heal >= 1) { healHero(heal, true); heal = 0; } if (Math.random() < dt * 9) puff('glow', h.x + rand(-.4, .4), rand(.2, 1), h.z + rand(-.4, .4), 0, 1.4, 0, .6, .13, .02, '#7dff9a', 4); }
     in0 = inn; return false;
-  }, end() { edge?.kill(); rim?.kill(); } });
+  }, end() { edge?.kill(); rim?.kill(); if (h.mist === this) h.mist = null; } }); h.mist = mist ? me : null;
 }
 
 // ── 무영난무 ── 0.28초 모습을 감춤 → 14번 베기(점점 빨라짐) → 멈춤 → 한꺼번에 터지는 선들
@@ -172,7 +200,10 @@ export const rogue = {
   aim: { 1: { kind: 'cone', arc: h => h.tal('fan12') ? .75 : .53 }, 2: { kind: 'foe' }, 3: { kind: 'circle' } },
   hurt() {},
   tick(h, dt) {
-    if (h.lock > 0) h.lock -= dt; for (const f of G.foes) { const m = f.st?.mark; if (!m || !live(f) || dt <= 0) continue; const y = (f.h ?? 1.8) + .32; for (let i = 0; i < m.n; i++) { const a = G.time * 3 + i / m.n * 6.283; puff('glow', f.x + Math.sin(a) * .34, y, f.z + Math.cos(a) * .34, 0, 0, 0, .12, .2, .06, m.n >= 5 ? WHITE : TEAL, 5, 0, 0); } }
+    if (h.lock > 0) h.lock -= dt; if (dt <= 0) return; if (h.mistOut > 0) h.mistOut -= dt;
+    if (h.mistIn && h.stealth > 0) { if ((h.mistT = (h.mistT || 0) + dt) >= MIST) { h.mistT = 0; h.mistOut = GAP; } } else if (h.mistT > 0) h.mistT = Math.max(0, h.mistT - dt * MIST / 2); h.mistIn = false;
+    const five = h.leg('fifthmark'); let k = 0;
+    for (const f of G.foes) { const m = f.st?.mark; if (!m || !live(f)) continue; if (five && m.n >= 5 && !f.invuln) { fifth(h, f, k++); continue; } const y = (f.h ?? 1.8) + .32; for (let i = 0; i < m.n; i++) { const a = G.time * 3 + i / m.n * 6.283; puff('glow', f.x + Math.sin(a) * .34, y, f.z + Math.cos(a) * .34, 0, 0, 0, .12, .2, .06, m.n >= (five ? 4 : 5) ? WHITE : TEAL, 5, 0, 0); } }
   },
-  reset(h) { h.lock = 0; },
+  reset(h) { h.lock = h.mistT = h.mistOut = 0; h.mistIn = false; h.mist = null; },
 };

@@ -47,6 +47,7 @@ function dash(h, aim) {
     fx.slash({ x: h.x, y: 1.05, z: h.z, yaw, radius: 3, arc: 3.4, tilt: -.12, color: RED, color2: HOT, dur: .28, width: 1.25, intensity: 4 }); halo('streak', 10, h.x, 1, h.z, .4, 6, .26, .09, 0, EMB, 5, 1, 3, 1.5); flashLight(h.x, 1.2, h.z, RED, 24, 7, .25); snd('sword', h.x, h.z, .8);
     smashCone(h, yaw, 2.6); cutThrough(h.x, h.z, h.x + s * 1.4, h.z + c * 1.4);
     if (h.tal('dashWave')) wave(h, x0, z0, yaw);
+    if (h.leg('spindash') && h.act === a && !h.dead) whirl(h, null, false, SPIN);   // 멈추지 않는 발. 다른 동작이 돌진을 끊었으면 돌지 않는다
   };
   const cutThrough = (xa, za, xb, zb) => {
     const list = foesInLine(xa, za, xb, zb, 1.15).filter(f => !hit.has(f)); if (!list.length) return; for (const f of list) hit.add(f);
@@ -74,37 +75,65 @@ function wave(h, x, z, yaw) {
     onEnd: (x, y, z) => halo('streak', 8, x, y, z, .2, 5, .22, .09, 0, RED, 4, 0, 3, 1.4) });
 }
 
-// ── 피의 회오리 ──
-function whirl(h, aim, hold) {
-  const S = h.C.skills[2], fire = h.tal('whirlFire'), fx = G.fx, PER = .38, MIN = .6; let tick = .05, ring = 0, side = 1, sndT = 0, lp = G.audio?.loop?.('whirl') || null, fl = fire ? G.audio?.loop?.('fire') : null;
+// ── 피의 회오리 ── free: 돌진 뒤에 저절로 도는 초. 그동안은 분노를 쓰지 않고, 버튼을 누르고 있으면 끊기지 않고 진짜 회오리로 넘어간다
+const SPIN = 1, HARD = 1.4, FULL = 2.8;   // HARD: 저절로 도는 동안의 피해 배수(그동안 기본 공격을 못 하는 몫). FULL: 붉은 파도가 다 차는 초(타격 정지를 더하면 손으로는 3초쯤)
+function whirl(h, aim, hold, free = 0) {
+  const S = h.C.skills[2], fire = h.tal('whirlFire'), fx = G.fx, PER = .38, MIN = .6; let paid = !free, rest = free || Math.max(0, (h.spinEnd || 0) - G.time), full = false; const surge = h.leg('redtide'), charge = t => clamp((t - MIN) / (FULL - MIN), 0, 1); if (free) h.spinEnd = G.time + free;
+  let tick = .05, ring = 0, side = 1, sndT = 0, lp = G.audio?.loop?.('whirl') || null, fl = fire ? G.audio?.loop?.('fire') : null;
   lp?.vol(.75); fl?.vol(.5); snd('swing', h.x, h.z, .9, .8); h.weaponTrail(fire ? FIRE : RED, 99, .26, 2.2);
   const light = fx.light(h.x, 1.3, h.z, { color: fire ? FIRE : RED, intensity: 13, dist: 7 });
   h.start({
-    id: 'whirl', clip: 'spin', clipDur: PER, loop: true, dur: 30, slot: 2, cancelSkill: .25, cancelDodge: 0, cancelMove: 99, cancelAtk: 99, move: .92, turn: false, hold,
+    id: 'whirl', clip: 'spin', clipDur: PER, loop: true, dur: 30, slot: 2, cancelSkill: free ? .02 : .25, cancelDodge: 0, cancelMove: 99, cancelAtk: 99, move: .92, turn: false, hold,
     up(a, dt) {
-      const heat = Math.min(1, a.t / 1.2); if (h.res > 0) h.res = Math.max(0, h.res - S.drain * dt);
-      if (a.t >= MIN && (h.res <= 0 || !h.held[2])) { h.finish(false); return; }
+      const heat = Math.min(1, a.t / 1.2), k = surge && paid ? charge(a.t) : 0; if (rest > 0) rest -= dt; else if (h.res > 0) h.res = Math.max(0, h.res - S.drain * dt);
+      if (!paid) { if (a.t >= free) { if (!h.held[2] || h.charges[2] <= 0 || h.res < S.cost) { h.finish(false); return; } paid = true; h.res -= S.cost; h.charges[2]--; G.emit('cast', 2); } }
+      else if (a.t >= MIN && (h.res <= 0 || !h.held[2])) { h.finish(false); return; }
+      if (k >= 1 && !full) { full = true; snd('orbHit', h.x, h.z, .7, .7); snd('heart', h.x, h.z, .5, 1.3); fx.decal('ring', h.x, h.z, { size: 5.8, color: RED, intensity: 2, life: .35 }); halo('streak', 14, h.x, .3, h.z, 4.2, -11, .32, .11, .02, RED, 5, .5, 0, 2); flashLight(h.x, 1.3, h.z, RED, 26, 9, .3); }
       light?.set(h.x, 1.2, h.z);
       if ((tick -= dt) <= 0) {
         tick += .2; if (tick < 0) tick = .2; smash(h.x, h.z, S.range);
-        const r = strike(h, foesIn(h.x, h.z, S.range), { mul: S.mul, element: fire ? 'fire' : 'blood', skill: true, knock: h.tal('whirlPull') ? 0 : .9, fx: 'swordHit', fxScale: .8, color: fire ? '#ffb060' : '#ff6a4a', stop: .018, shake: .11, vol: .7, each: f => { if (fire) addStatus(f, 'burn', 3, { dps: h.stats.atk * .3 }); } });
+        const r = strike(h, foesIn(h.x, h.z, S.range), { mul: S.mul * (rest > 0 ? HARD : 1), element: fire ? 'fire' : 'blood', skill: true, noProc: !paid, knock: h.tal('whirlPull') ? 0 : .9, fx: 'swordHit', fxScale: .8, color: fire ? '#ffb060' : '#ff6a4a', stop: .018, shake: .11, vol: .7, each: f => { if (fire) addStatus(f, 'burn', 3, { dps: h.stats.atk * .3 }); } });
         if (r.dmg && h.tal('whirlHeal')) { sap(r.dmg * .06); for (let i = 0; i < Math.min(6, r.n * 2); i++) { const t = rand(6.28); puff('glow', h.x + Math.sin(t) * 2, 1, h.z + Math.cos(t) * 2, -Math.sin(t) * 5, .6, -Math.cos(t) * 5, .38, .2, .04, '#ff3a4a', 4, 0, 0, 1); } }
       }
       if (h.tal('whirlPull') && dt > 0) for (const f of G.foes) { if (!live(f) || f.boss) continue; const dx = h.x - f.x, dz = h.z - f.z, d = Math.hypot(dx, dz); if (d < 6.2 && d > 1.3) { const p = 26 * dt / Math.sqrt(f.mass || 1); f.vx += dx / d * p; f.vz += dz / d * p; } }
-      if ((ring -= dt) <= 0) { ring = PER * .5; side = -side; fx.slash({ x: h.x, y: 1.05 + side * .16, z: h.z, yaw: a.t * 6.283 / PER, radius: S.range + .1, arc: 4.6, tilt: side * .1, color: fire ? '#ff5a14' : RED, color2: fire ? '#ffe08a' : HOT, dur: .27, width: 1 + heat * .35, intensity: 2.6 + heat }); if (heat >= 1 && side > 0) fx.decal('ring', h.x, h.z, { size: S.range + .5, color: fire ? FIRE : DEEP, intensity: .9, life: .34 }); }
+      if ((ring -= dt) <= 0) { ring = PER * .5; side = -side; fx.slash({ x: h.x, y: 1.05 + side * .16, z: h.z, yaw: a.t * 6.283 / PER, radius: S.range + .1, arc: 4.6, tilt: side * .1, color: fire ? '#ff5a14' : RED, color2: fire ? '#ffe08a' : HOT, dur: .27, width: 1 + heat * .35, intensity: 2.6 + heat }); if (heat >= 1 && side > 0) fx.decal('ring', h.x, h.z, { size: S.range + .5 + k * 2, color: k ? RED : fire ? FIRE : DEEP, intensity: .9 + k, life: .34 }); }
       const n = (fire ? 4 : 2) + (heat > .6 ? 1 : 0); for (let i = 0; i < n; i++) { const t = rand(6.283), r = rand(1.6, S.range), s = Math.sin(t), c = Math.cos(t); puff(fire ? 'flame' : 'streak', h.x + s * r, rand(.1, 1.8), h.z + c * r, c * 9, rand(.6, 2.6), -s * 9, rand(.2, .4), fire ? rand(.7, 1.25) : rand(.06, .13), 0, fire ? (i ? '#ff6a1a' : '#ffd070') : i ? RED : HOT, fire ? 2.4 : 4.5, 0, 1, 1, fire ? 0 : 2); }
       if (Math.random() < dt * 14) { const t = rand(6.283); puff('smoke', h.x + Math.sin(t) * 2.4, .15, h.z + Math.cos(t) * 2.4, Math.cos(t) * 4, .5, -Math.sin(t) * 4, .6, .5, 1.2, '#4a4040', 1, 0, 2, 0); }
       if ((sndT -= dt) <= 0) { sndT = PER; snd('swing2', h.x, h.z, .4, .85 + heat * .2); }
       if (fire && Math.random() < dt * 5) { const t = rand(6.283), r = rand(1, 2.6); fx.decal('scorch', h.x + Math.sin(t) * r, h.z + Math.cos(t) * r, { size: .7, life: 2.5 }); }
     },
     end(a, quiet) {
-      lp?.stop(); fl?.stop(); light?.kill(); lp = fl = null; h.startCd(2); h.stopTrail();
-      if (!quiet) { fx.slash({ x: h.x, y: 1, z: h.z, yaw: h.yaw, radius: 3.3, arc: 5.6, color: fire ? '#ff5a14' : RED, color2: HOT, dur: .3, width: 1.2, intensity: 3 }); snd('heavy', h.x, h.z, .5, 1.2); }
+      lp?.stop(); fl?.stop(); light?.kill(); lp = fl = null; if (paid) h.startCd(2); h.stopTrail();
+      if (quiet) return; if (surge && a.t >= .3) tide(h, paid ? charge(a.t) : 0, paid);   // 갓 돌기 시작했으면 파도가 없다
+      else if (paid || a.t >= .3) { fx.slash({ x: h.x, y: 1, z: h.z, yaw: h.yaw, radius: 3.3, arc: 5.6, color: fire ? '#ff5a14' : RED, color2: HOT, dur: .3, width: 1.2, intensity: 3 }); snd('heavy', h.x, h.z, .5, 1.2); }
     },
   });
 }
+/** 붉은 파도: 회오리가 멈춘 자리에서 고리가 퍼지고, 물마루가 닿는 순간에 맞는다. k 0~1 = 150~600%. big이 거짓이면(돌진 뒤의 회오리) 작게 퍼진다 */
+const CREST = [];
+function tide(h, k, big) {
+  const x = h.x, z = h.z, y = h.yaw, R = big ? 4 + 1.8 * k : 3.5, T = .2 + .1 * k, fx = G.fx, hit = new Set(); let r = 1.6, n = 0;
+  G.shake(.22 + .7 * k); snd('heavy', x, z, .8, .8); snd('slam', x, z, .5 + .5 * k, 1.15 - .3 * k); if (k > .6) { snd('boom', x, z, .6 * k, .85); G.input?.vibrate?.(35); }
+  fx.shock(x, .6, z, { radius: R * 1.1, strength: .35 + .6 * k, life: .35 }); flashLight(x, 1.2, z, RED, 16 + 16 * k, R * 2, .3);
+  for (let i = 0; i < 3; i++) fx.decal('ring', x, z, { size: R * (1.02 + i * .1), color: i ? DEEP : RED, intensity: (1.7 - i * .5) * (.75 + .4 * k), life: T * 1.5 + i * .1, delay: i * .05 });
+  if (k > .3) fx.decal('crack', x, z, { size: R * .62, yaw: rand(6.28), color: RED, intensity: 1.2 + 1.6 * k, life: 1.4 + 1.6 * k });
+  h.add({ s: 0, up(dt) {
+    if (dt <= 0) return false; r = Math.min(R, r + (R - 1.6) / T * dt); smash(x, z, r); CREST.length = 0;
+    for (const f of G.foes) { if (!live(f) || hit.has(f)) continue; const d = Math.hypot(f.x - x, f.z - z); if (d > r + f.r || d > 2 && G.level && !G.level.los(x, z, f.x, f.z)) continue; hit.add(f); CREST.push(f); }
+    if (CREST.length) strike(h, CREST, { mul: 1.5 + 4.5 * k, element: 'blood', skill: true, noProc: true, knock: 4 + 5 * k, ox: x, oz: z, fx: 'swordHit', fxScale: .75, color: '#ff5a3a', stop: n++ ? 0 : .035 + .05 * k, sound: k > .5 ? 'hitHeavy' : 'hit2', vol: .7 });
+    // 물마루: 겹겹이 퍼지는 검기와 그 위로 튀는 붉은 빛
+    if ((this.s -= dt) <= 0) { this.s = T / 3; fx.slash({ x, y: .55 + .25 * k, z, yaw: y + r * 2, radius: r + .5, arc: 6, tilt: 0, color: RED, color2: EMB, dur: .2, width: .8 + .4 * k, intensity: 1.9 + .7 * k, sparks: 0 }); }
+    for (let i = 0, m = 5 + Math.round(5 * k); i < m; i++) { const a = rand(6.283), s = Math.sin(a), c = Math.cos(a); puff('streak', x + s * r, rand(.1, .5 + k), z + c * r, s * rand(4, 9), rand(1, 3.5 + 3 * k), c * rand(4, 9), rand(.2, .4), rand(.08, .16), 0, i % 3 ? RED : EMB, 5, -9, 1.5, 1, 2); }
+    return r >= R;
+  } });
+}
 
 // ── 대지 파쇄 ──
+/** 심판을 부르는 갑옷: 맞힌 적마다 검비가 2초 빨라진다. q.n은 이번 도약에 남은 횟수(다섯 번 = 10초). 맞은 적에게서 작은 붉은 검이 하늘로 뽑혀 올라간다(그 검이 검비로 내린다) */
+function summon(h, q, f) {
+  if (q.n <= 0 || !(h.cds[4] > 0)) return; const i = 5 - q.n--, x = f.x, y = Math.min(f.h ?? 1.8, 2.4) * .5, z = f.z, yaw = rand(6.28); h.cds[4] = Math.max(0, h.cds[4] - 2);
+  later(h, .16 + i * .05, () => { snd('sword', x, z, .3, 1.15 + i * .1); puff('flare', x, y, z, 0, 0, 0, .16, 1.5, .2, RED, 5, 0, 0); propFx(h, 'sword', { color: RED, scale: .42 }, .6, (p, k) => { p.set(x, y + 4.4 * k * k, z, yaw + k * 5, 0); p.alpha(k > .75 ? (1 - k) / .25 : 1); if (Math.random() < .4) puff('glow', x + rand(-.15, .15), y + 4.4 * k * k, z + rand(-.15, .15), 0, -1, 0, .3, .1, .02, i % 2 ? GOLD : RED, 5, 0, 1); }); });
+}
 function leap(h, aim) {
   const S = h.C.skills[3];
   if (aim) { const d = S.range * clamp(aim.k ?? 1, .15, 1); O.x = h.x + Math.sin(aim.yaw) * d; O.z = h.z + Math.cos(aim.yaw) * d; }
@@ -124,8 +153,8 @@ function leap(h, aim) {
   });
 }
 function crash(h, x, z) {
-  const S = h.C.skills[3], fx = G.fx; smash(x, z, S.radius);
-  const r = strike(h, foesIn(x, z, S.radius), { mul: S.mul, element: 'phys', skill: true, knock: 9, ox: x, oz: z, fx: 'swordHit', fxScale: .85, color: '#ff9a5a', stop: .09, sound: 'hitHeavy', each: f => addStatus(f, 'stun', 1.3) });
+  const S = h.C.skills[3], fx = G.fx, call = h.leg('quakeult') ? { n: 5 } : null; smash(x, z, S.radius);
+  const r = strike(h, foesIn(x, z, S.radius), { mul: S.mul, element: 'phys', skill: true, knock: 9, ox: x, oz: z, fx: 'swordHit', fxScale: .85, color: '#ff9a5a', stop: .09, sound: 'hitHeavy', each: f => { addStatus(f, 'stun', 1.3); if (call) summon(h, call, f); } });
   if (r.n) rage(h, 4 + Math.min(8, r.n * 2));
   if (r.kills && h.tal('leapReset')) { h.cds[3] *= .3; G.ui?.number(h.x, 2.5, h.z, tr('연속 강하!'), 'info'); snd('sword', x, z, .6, 1.4); }
   if (h.tal('leapArmor')) { h.buff.iron = 4; snd('equip', x, z, .7); fx.burst('shield', x, 1, z, { color: '#ffb27a' }); }
@@ -137,7 +166,7 @@ function crash(h, x, z) {
   halo('shard', 14, x, .2, z, .6, 6, .7, .16, .04, '#5a5048', .6, 7, 1, 0, -18);
   if (h.tal('leapQuake')) for (let i = 1; i <= 2; i++) later(h, .5 * i, () => {
     const R = S.radius + i * .9; smash(x, z, R); snd('slam', x, z, .75, 1 - i * .08); G.shake(.5); fx.burst('slam', x, .05, z, { scale: 1.1 }); fx.decal('ring', x, z, { size: R, color: EMB, intensity: 1.6, life: .4 }); fx.decal('crack', x, z, { size: R, yaw: rand(6.28), color: '#ff5a1c', intensity: 2.6, life: 2 }); halo('streak', 14, x, .1, z, R * .7, 2, .4, .13, 0, EMB, 4, 8, 1, 1.6, -18);
-    const q = strike(h, foesIn(x, z, R), { mul: S.mul * .35, element: 'phys', skill: true, knock: 3, ox: x, oz: z, stop: .03, sound: 'hitHeavy', vol: .7 }); if (q.kills && h.tal('leapReset')) h.cds[3] *= .3;
+    const q = strike(h, foesIn(x, z, R), { mul: S.mul * .35, element: 'phys', skill: true, knock: 3, ox: x, oz: z, stop: .03, sound: 'hitHeavy', vol: .7, each: call ? f => summon(h, call, f) : null }); if (q.kills && h.tal('leapReset')) h.cds[3] *= .3;
   });
 }
 
@@ -197,6 +226,6 @@ export const knight = {
   color: RED, aimColor: GOLD, trail: RED, atk, skills: [null, dash, whirl, leap, judge], dodge, reach: 2.7, seek: 5.2, step: .33,
   charges: h => [1, h.tal('dash2') ? 2 : 1, 1, 1, 1], costOf: (h, i) => h.C.skills[i].cost, cdOf: (h, i) => h.C.skills[i].cd,
   aim: { 1: { kind: 'line', w: 2.3, spot: 1.1 }, 3: { kind: 'circle' } },
-  hurt(h, n) { rage(h, 4 + 70 * n / h.stats.maxHp); },
+  hurt(h, n) { rage(h, 4 + 70 * n / h.stats.maxHp); }, reset(h) { h.spinEnd = 0; },
   tick(h, dt) { if (h.res > 70 && Math.random() < dt * (h.res - 60) * .3) puff('glow', h.x + rand(-.4, .4), rand(.2, 1.4), h.z + rand(-.4, .4), 0, rand(.8, 1.8), 0, .6, .09, 0, RED, 4, 0, 1); },
 };

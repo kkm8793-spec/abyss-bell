@@ -1,5 +1,5 @@
 // 마탄사수: 달아오르는 연발 석궁, 관통탄, 폭렬 덫, 산탄 도약, 일곱 번째 마탄, 구르기
-import { G, V, clamp, lerp, rand, yawTo } from './core.js';
+import { G, V, clamp, lerp, rand, wrap, yawTo } from './core.js';
 import { addStatus, foesIn, foesInCone, foesInLine } from './combat.js';
 import { FOES } from './data.js';
 import { bestSpot, during, flashLight, halo, landing, later, live, pickFoe, puff, seen, shoot, shut, smash, smashCone, snd, strike } from './player-common.js';
@@ -56,30 +56,66 @@ const atk = [beat('atk1'), beat('atk2')];
 
 // ── 관통탄 ── 멀수록 강하다: 4m까지 1배, 12m에서 1.5배
 const farK = d => 1 + .5 * clamp((d - 4) / 8, 0, 1);
+// '두 번째 총성': 벽에 맞은 탄이 한 번 튕긴다. 지형은 막혔는지만 알려 주므로 벽까지의 거리를 반씩 좁혀 재고, 거리가 가장 빨리 늘어나는 쪽을 벽이 보는 쪽으로 친다
+const REB = { x0: 0, z0: 0, x1: 0, z1: 0, s: 0, c: 1, L: 0, wall: false }, ECHO = .8, MORE = 10, BANK = [0, .35, -.35, .7, -.7, 1, -1];   // 튕긴 탄의 세기, 튕긴 뒤 적어도 날아가는 거리, 저절로 겨눌 때 견줘 보는 각
+const room = (x, z) => { let a = 0, b = .4; if (!shut(x, z, b)) return b; for (let i = 0; i < 10; i++) { const m = (a + b) / 2; if (shut(x, z, m)) b = m; else a = m; } return a; };
+/** 곧게 나아가다 막히기 전의 자리. o.x, o.z에 쓰고 막혔으면 true. pot: 지나는 자리의 항아리를 부순다 */
+function trace(x, z, s, c, R, o, pot) { let wall = false; for (let d = 0; d < R; d += .3) { const nx = x + s * .3, nz = z + c * .3; if (pot) smash(nx, nz, .75); if (shut(nx, nz, .08)) { wall = true; break; } x = nx; z = nz; } o.x = x; o.z = z; return wall; }
+/** (x, z)에서 (s, c)로 날아와 벽에 막힌 탄의 둘째 길을 REB에 쓴다. 안쪽 모서리에서는 온 길로 되돌아간다 */
+function rebound(x, z, s, c, R) {
+  let a = 0, b = .3; for (let i = 0; i < 6; i++) { const m = (a + b) / 2; if (shut(x + s * m, z + c * m, .08)) b = m; else a = m; } x += s * a; z += c * a;
+  const e = .04, nx = room(x + e, z) - room(x - e, z), nz = room(x, z + e) - room(x, z - e), l = Math.hypot(nx, nz), d = l > 1e-4 ? (s * nx + c * nz) / l : 0; let u = -s, w = -c;
+  if (d < -.01) { u = s - 2 * d * nx / l; w = c - 2 * d * nz / l; if (shut(x + u * .3, z + w * .3, .08)) { u = -s; w = -c; } }
+  REB.x0 = x; REB.z0 = z; REB.s = u; REB.c = w; REB.wall = trace(x, z, u, w, R, O); REB.x1 = O.x; REB.z1 = O.z; REB.L = Math.hypot(O.x - x, O.z - z); return REB;
+}
+/** 튕긴 길에 꿰이는 적. 닫힌 문이나 벽 바로 뒤에 선 적은 뺀다 */
+const onLeg = q => foesInLine(q.x0, q.z0, q.x1, q.z1, .6).filter(f => { const t = clamp((f.x - q.x0) * q.s + (f.z - q.z0) * q.c, 0, q.L), px = q.x0 + q.s * t, pz = q.z0 + q.c * t; return !G.level || Math.hypot(f.x - px, f.z - pz) < f.r + .05 || G.level.los(px, pz, f.x, f.z); });
+const worth = g => g.boss ? 4 : g.elite?.length ? 2 : 1;
+/** 저절로 겨눌 때: 노린 적(f)은 그대로 꿰면서, 튕긴 탄이 적을 가장 많이 다시 맞히는 각. 가운데에서 비낀 만큼(라디안)을 돌려준다 */
+function bank(h, f, R) {
+  const y = yawTo(h.x, h.z, f.x, f.z), slack = Math.min(.3, Math.atan2(f.r + .25, Math.hypot(f.x - h.x, f.z - h.z) || 1)); let best = 0, bs = -1;
+  for (const k of BANK) { const s = Math.sin(y + slack * k), c = Math.cos(y + slack * k); let v = -Math.abs(k) * .1; const wall = trace(h.x, h.z, s, c, R, O), d = Math.hypot(O.x - h.x, O.z - h.z); for (const g of foesInLine(h.x, h.z, O.x, O.z, .5)) v += worth(g); if (wall) for (const g of onLeg(rebound(O.x, O.z, s, c, Math.max(MORE, R - d)))) v += worth(g) * ECHO; if (v > bs) { bs = v; best = slack * k; } }
+  return best;
+}
 /** 한 줄에 가장 많이 꿰이는 적. 스틱을 밀고 있으면 그쪽을 조금 더 친다 */
 function lineFoe(h, R) {
-  let best = null, bs = 0; const L = G.level;
+  let best = null, bs = 0; const L = G.level, twice = h.leg('ricochet');
   for (const f of G.foes) {
     if (!live(f)) continue; const d = Math.hypot(f.x - h.x, f.z - h.z); if (d - f.r > R || (L && d > .6 && !L.los(h.x, h.z, f.x, f.z))) continue; const y = yawTo(h.x, h.z, f.x, f.z), s = Math.sin(y), c = Math.cos(y); let v = 0;
-    for (const g of G.foes) { if (!live(g)) continue; const gx = g.x - h.x, gz = g.z - h.z, t = gx * s + gz * c; if (t > -.2 && t < R && Math.abs(gx * c - gz * s) < g.r + .5) v += (g.boss ? 4 : g.elite?.length ? 2 : 1) * (1 + t * .04); }
+    for (const g of G.foes) { if (!live(g)) continue; const gx = g.x - h.x, gz = g.z - h.z, t = gx * s + gz * c; if (t > -.2 && t < R && Math.abs(gx * c - gz * s) < g.r + .5) v += worth(g) * (1 + t * .04); }
+    if (twice && trace(h.x, h.z, s, c, R, O)) for (const g of onLeg(rebound(O.x, O.z, s, c, Math.max(MORE, R - Math.hypot(O.x - h.x, O.z - h.z))))) v += worth(g) * .6;   // 튕겨서 한 번 더 맞는 줄이면 조금 더 친다
     if (f.awake === false) v *= .6; if (f.invuln) v *= .3; if (d > 3 && !seen(f.x, f.z)) v *= .3; if (h.stickOn) v *= 1 + .25 * Math.cos(y - h.stickYaw); if (v > bs) { bs = v; best = f; }
   }
   return best;
 }
+// '물러서며 한 발': 산탄 도약 뒤 3초 동안 다음 관통탄은 기다림도 화약도 없다. 진짜 충전과 대기시간은 h.part에 따로 재고(ch, cd), 단추에는 한 발 더 쏠 수 있다고 보인다. 쏘거나 때가 지나면 진짜 값으로 되돌린다
+const PART = 3;
+function lend(h, t) { if (h.part) h.part.t = t; else h.part = { t, ch: h.charges[1], cd: h.cds[1], max: h.chargeMax[1] }; lent(h); const m = muzzle(h); snd('click', h.x, h.z, .6, 1.4); snd('orbHit', h.x, h.z, .5, 1.3); puff('ring', m.x, m.y, m.z, 0, 0, 0, .3, 1.7, .3, GOLD, 3.2, 0, 0); puff('flare', m.x, m.y, m.z, 0, 0, 0, .22, 1.5, .1, GOLD, 4.5, 0, 0); }
+const lent = h => { const p = h.part; h.charges[1] = Math.min(p.max, p.ch + 1); h.cds[1] = p.max > 1 ? Math.min(p.cd, h.cdMax[1]) : 0; };
+function giveBack(h) { const p = h.part; if (!p) return; h.part = null; h.charges[1] = clamp(p.ch, 0, h.chargeMax[1]); h.cds[1] = Math.min(p.cd, h.cdMax[1]); }
+function lending(h, dt) {
+  const p = h.part; if (!p) return; if ((p.t -= dt) <= 0) { giveBack(h); return; }
+  if (h.chargeMax[1] !== p.max) { p.ch = clamp(p.ch + h.chargeMax[1] - p.max, 0, h.chargeMax[1]); p.max = h.chargeMax[1]; }   // 그사이 특성을 얻었다
+  if (p.ch < p.max && (p.cd -= dt) <= 0) { p.ch++; p.cd = p.ch < p.max ? h.cdMax[1] : 0; } lent(h);
+  const m = muzzle(h), k = clamp(p.t / PART, 0, 1); for (let i = 0; i < 2; i++) { const q = G.time * 11 + i * 3.142, r = .2 + k * .16; puff('glow', m.x + Math.sin(q) * r, m.y + Math.cos(q) * r, m.z + Math.cos(q) * r * .5, 0, 0, 0, .13, .2, .04, i ? GOLD : AMBER, 5, 0, 0); } puff('glow', m.x, m.y, m.z, 0, 0, 0, .06, .3 + k * .25, .2, GOLD, 1.8, 0, 0);
+}
+G.on('perfect', () => { const h = G.hero; if (h?.part?.cd > 0 && h.tal('insight')) h.part.cd = Math.max(.01, h.part.cd - 2); });   // '악마의 눈'이 줄이는 대기시간은 진짜 값에서 뺀다
 function pierce(h, aim) {
-  const S = h.C.skills[1], lock = aim ? null : lineFoe(h, S.range), HIT = .27; h.yaw = aim ? aim.yaw : lock ? yawTo(h.x, h.z, lock.x, lock.z) : h.stickOn ? h.stickYaw : h.yaw; let g = 0;
+  giveBack(h); const S = h.C.skills[1], lock = aim ? null : lineFoe(h, S.range), HIT = .27, two = h.leg('ricochet'); let off = lock && two ? bank(h, lock, S.range) : 0, look = .05; h.yaw = aim ? aim.yaw : lock ? yawTo(h.x, h.z, lock.x, lock.z) + off : h.stickOn ? h.stickYaw : h.yaw; let g = 0;
   snd('chain', h.x, h.z, .5, 1.5); snd('castDark', h.x, h.z, .25, 1.9);
   h.start({ id: 'pierce', clip: 'pierce', dur: .6, slot: 1, move: .1, turn: h.yaw, cancelDodge: HIT + .03, cancelSkill: HIT + .1, cancelAtk: HIT + .15, cancelMove: HIT + .17,
     up(a, dt) {
-      if (a.t >= HIT) return; if (lock && live(lock)) a.turn = yawTo(h.x, h.z, lock.x, lock.z); const k = a.t / HIT, m = muzzle(h), y = lock && live(lock) ? a.turn : h.yaw, s = Math.sin(y), c = Math.cos(y), e = landing(h, h.x + s * S.range, h.z + c * S.range);
-      ray(m.x, m.y, m.z, e.x, lerp(m.y, 1, .5), e.z, k > .8 ? AMBER : EMBER, .025 + k * .04, .045, .9 + k * 1.3); if ((g -= dt) > 0 || dt <= 0) return; g = .02;   // 가늘게 떨리다 굵어지는 조준선
+      if (a.t >= HIT) return; if (lock && live(lock)) { if (two && (look -= dt) <= 0) { look = .05; off = bank(h, lock, S.range); } a.turn = yawTo(h.x, h.z, lock.x, lock.z) + off; } const k = a.t / HIT, m = muzzle(h), y = lock && live(lock) ? a.turn : h.yaw, s = Math.sin(y), c = Math.cos(y), e = landing(h, h.x + s * S.range, h.z + c * S.range);
+      ray(m.x, m.y, m.z, e.x, lerp(m.y, 1, .5), e.z, k > .8 ? AMBER : EMBER, .025 + k * .04, .045, .9 + k * 1.3);
+      if (two && trace(h.x, h.z, s, c, S.range, O)) { const q = rebound(O.x, O.z, s, c, 3.5); ray(q.x0, 1.1, q.z0, q.x1, 1.1, q.z1, EMBER, .02 + k * .03, .045, .6 + k); }   // 어디로 튕길지 미리 보인다
+      if ((g -= dt) > 0 || dt <= 0) return; g = .02;   // 가늘게 떨리다 굵어지는 조준선
       for (let i = 0; i < 2; i++) { const q = rand(6.283), r = 1.1 - k * .5; puff('streak', m.x + Math.sin(q) * r, m.y + rand(-.5, .5), m.z + Math.cos(q) * r, -Math.sin(q) * r * 9, 0, -Math.cos(q) * r * 9, .1, .07, .02, i ? GOLD : EMBER, 4, 0, 0, 1, 1.6); } puff('glow', m.x, m.y, m.z, 0, 0, 0, .06, .25 + k * .4, .2, EMBER, 1.5 + k * 1.5, 0, 0);
     },
-    ev: [[HIT, (_, a) => { const y = lock && live(lock) ? yawTo(h.x, h.z, lock.x, lock.z) : h.yaw; h.yaw = y; a.turn = false; rail(h, S, y); }]] });
+    ev: [[HIT, (_, a) => { const y = lock && live(lock) ? yawTo(h.x, h.z, lock.x, lock.z) + (two ? bank(h, lock, S.range) : 0) : h.yaw; h.yaw = y; a.turn = false; rail(h, S, y); }]] });
 }
 function rail(h, S, yaw) {
-  const fx = G.fx, s = Math.sin(yaw), c = Math.cos(yaw), m = muzzle(h), x0 = m.x, y0 = clamp(m.y, .9, 1.6), z0 = m.z, sx = h.x, sz = h.z; let x = sx, z = sz, wall = false;
-  for (let d = 0; d < S.range; d += .3) { const nx = x + s * .3, nz = z + c * .3; smash(nx, nz, .75); if (shut(nx, nz, .08)) { wall = true; break; } x = nx; z = nz; }   // 항아리는 부수며 지나가고 벽에서 멈춘다
+  const fx = G.fx, s = Math.sin(yaw), c = Math.cos(yaw), m = muzzle(h), x0 = m.x, y0 = clamp(m.y, .9, 1.6), z0 = m.z, sx = h.x, sz = h.z, wall = trace(sx, sz, s, c, S.range, O, true); let x = O.x, z = O.z, leg = null;   // 항아리는 부수며 지나가고 벽에서 멈춘다
+  if (wall && h.leg('ricochet')) { leg = { ...rebound(x, z, s, c, Math.max(MORE, S.range - Math.hypot(x - sx, z - sz))) }; x = leg.x0; z = leg.z0; }
   const L = Math.max(.4, Math.hypot(x - x0, z - z0)), y1 = y0 * .85; snd('boom', x0, z0, .85, 1.35); snd('thunder', x0, z0, .45, 1.5); snd('bow', x0, z0, .9, .6); G.shake(.62); G.input?.vibrate?.(32);
   // 1) 탄도: 넓은 불빛, 금빛 심지, 늦게까지 남는 가는 선
   ray(x0, y0, z0, x, y1, z, EMBER, .34, .38, .7); ray(x0, y0, z0, x, y1, z, AMBER, .1, .34, 1); ray(x0, y0, z0, x, y1, z, GOLD, .045, .6, 1.8);
@@ -101,13 +137,27 @@ function rail(h, S, yaw) {
     if (i++ < 5) for (let j = 0; j < 5; j++) puff('streak', px, fy, pz, s * rand(6, 14) + rand(-2.5, 2.5), rand(-1, 3.5), c * rand(6, 14) + rand(-2.5, 2.5), .28, .1, 0, j % 2 ? AMBER : EMBER, 3.4, -7, 1, 1, 2.4);
   }
   for (const t of [...(h.traps || [])]) { const tx = t.x - sx, tz = t.z - sz, u = tx * s + tz * c; if (u > 0 && u < L + 1.5 && Math.abs(tx * c - tz * s) < 1.2) t.poke(.05); }   // 관통탄이 스친 덫은 곧바로 터진다(근처에 적이 있을 때)
-  if (h.tal('pierceFire')) burnLine(h, S, x0, z0, x, z, L); h.push(-s * 18, -c * 18);
+  if (leg) later(h, .07, () => second(h, S, leg, y1, L)); if (h.tal('pierceFire')) burnLine(h, S, x0, z0, x, z, L, leg); h.push(-s * 18, -c * 18);
 }
-function burnLine(h, S, x0, z0, x1, z1, L) {
+/** 튕겨 나간 둘째 길. 날아온 거리까지 쳐서 먼 만큼 강하고, 전설이 낸 피해라 다른 전설을 부르지 않는다 */
+function second(h, S, q, y, went) {
+  const fx = G.fx, { x0, z0, x1, z1, s, c, L } = q, yaw = Math.atan2(s, c); for (let d = .3; d < L; d += .6) smash(x0 + s * d, z0 + c * d, .75);
+  snd('clang', x0, z0, .55, 1.7); snd('boom', x0, z0, .6, 1.75); snd('bow', x0, z0, .7, .8); G.shake(.34); G.input?.vibrate?.(18);
+  ray(x0, y, z0, x1, y, z1, EMBER, .3, .34, .75); ray(x0, y, z0, x1, y, z1, GOLD, .1, .3, 1.5); ray(x0, y, z0, x1, y, z1, PALE, .045, .55, 2.4);
+  puff('flare', x0, y, z0, 0, 0, 0, .2, 2.6, .2, GOLD, 5, 0, 0); puff('ring', x0, y, z0, 0, 0, 0, .28, .3, 2.6, AMBER, 3, 0, 0); fx.shock(x0, y, z0, { radius: 2.2, strength: .35, life: .26 }); flashLight(x0 + s, 1.4, z0 + c, AMBER, 26, 8, .26); for (const [d, r] of [[.7, .95], [2.8, .75], [5.4, .55]]) if (d < L) later(h, d * .008, () => hoop(x0 + s * d, y, z0 + c * d, yaw, r, GOLD, .18 + r * .08));
+  for (let i = 0; i < 9; i++) { const v = rand(7, 16), b = rand(-4, 4); puff('streak', x0, y, z0, s * v + c * b, rand(-1, 4), c * v - s * b, rand(.2, .38), .1, 0, i % 2 ? GOLD : EMBER, 5, -7, 1.2, 1, 2.6); } for (let i = 0, n = Math.round(L * 2.4); i < n; i++) { const d = (i + .5) / n * L; puff('glow', x0 + s * d, y + rand(-.15, .15), z0 + c * d, rand(-.5, .5), rand(.1, .7), rand(-.5, .5), rand(.4, .7), .12, .02, i % 3 ? AMBER : EMBER, 2.6, 0, 1.4, 1, 0, d * .006); }
+  if (q.wall) fx.burst('spark', x1, y, z1, { color: AMBER, scale: 1, dirX: -s, dirZ: -c });
+  let i = 0; for (const f of onLeg(q).sort((a, b) => Math.hypot(a.x - x0, a.z - z0) - Math.hypot(b.x - x0, b.z - z0))) strike(h, [f], { sneak: true, noProc: true, mul: S.mul * ECHO * farK(went + Math.hypot(f.x - x0, f.z - z0)), element: 'phys', skill: true, knock: 5, dirX: s, dirZ: c, fx: 'spark', fxScale: 1.2, color: GOLD, stop: i ? 0 : .04, shake: i ? 0 : .2, sound: i++ ? null : 'hitHeavy', vol: .7, each: h.tal('pierceMark') ? g => addStatus(g, 'hunted', 4) : undefined });
+  for (const t of [...(h.traps || [])]) { const tx = t.x - x0, tz = t.z - z0, u = tx * s + tz * c; if (u > 0 && u < L + 1 && Math.abs(tx * c - tz * s) < 1.2) t.poke(.05); }
+}
+function burnLine(h, S, x0, z0, x1, z1, L, leg = null) {
   const fx = G.fx, T = 3, n = Math.max(1, Math.round(L / 1.55)), D = [], lp = G.audio?.loop?.('fire'); lp?.vol(.3); for (let i = 0; i < n; i++) { const k = (i + .5) / n; D.push(fx.decal('fire', lerp(x0, x1, k), lerp(z0, z1, k), { size: 1.05, color: AMBER, intensity: 1.2, life: T, delay: k * .12 })); } let tick = .3;
+  if (leg) for (let i = 0, m = Math.round(leg.L / 1.7); i < m; i++) { const d = (i + .5) / m * leg.L; D.push(fx.decal('fire', leg.x0 + leg.s * d, leg.z0 + leg.c * d, { size: 1.05, color: AMBER, intensity: 1.2, life: T - .15, delay: .12 + d * .01 })); }
+  const inFire = () => { const a = foesInLine(x0, z0, x1, z1, .75); if (leg) for (const f of foesInLine(leg.x0, leg.z0, leg.x1, leg.z1, .75)) if (!a.includes(f)) a.push(f); return a; };   // 꺾인 자리에 서 있어도 한 번만 탄다
   h.add({ t: 0, up(dt) {
-    this.t += dt; if ((tick -= dt) <= 0) { tick += .5; strike(h, foesInLine(x0, z0, x1, z1, .75), { sneak: true, mul: .28, element: 'fire', skill: true, noProc: true, sound: null, each: f => addStatus(f, 'burn', 2, { dps: h.stats.atk * .35 }) }); }
-    if (Math.random() < dt * L * 2.6) { const k = Math.random(); puff('flame', lerp(x0, x1, k) + rand(-.4, .4), .1, lerp(z0, z1, k) + rand(-.4, .4), 0, rand(1, 2.2), 0, rand(.3, .6), rand(.35, .7), .06, Math.random() < .5 ? EMBER : AMBER, 2, 0, .5); } return this.t >= T;
+    this.t += dt; if ((tick -= dt) <= 0) { tick += .5; strike(h, inFire(), { sneak: true, mul: .28, element: 'fire', skill: true, noProc: true, sound: null, each: f => addStatus(f, 'burn', 2, { dps: h.stats.atk * .35 }) }); }
+    if (Math.random() < dt * L * 2.6) { const k = Math.random(); puff('flame', lerp(x0, x1, k) + rand(-.4, .4), .1, lerp(z0, z1, k) + rand(-.4, .4), 0, rand(1, 2.2), 0, rand(.3, .6), rand(.35, .7), .06, Math.random() < .5 ? EMBER : AMBER, 2, 0, .5); }
+    if (leg && Math.random() < dt * leg.L * 2.6) { const d = rand(leg.L); puff('flame', leg.x0 + leg.s * d + rand(-.4, .4), .1, leg.z0 + leg.c * d + rand(-.4, .4), 0, rand(1, 2.2), 0, rand(.3, .6), rand(.35, .7), .06, Math.random() < .5 ? EMBER : AMBER, 2, 0, .5); } return this.t >= T;
   }, end() { for (const d of D) d?.kill(); lp?.stop(); } });
 }
 
@@ -124,19 +174,34 @@ function trap(h, aim) {
     during(h, T, k => { const px = lerp(x0, x, k), pz = lerp(z0, z, k), py = lerp(y0, .1, k) + Math.sin(k * Math.PI) * (.5 + d * .15); b?.set(px, py, pz, k * 7, k * 12.5); puff('streak', px, py, pz, 0, .3, 0, .22, .13, .02, AMBER, 4, 0, 0, 1, 1); puff('glow', px, py, pz, 0, .2, 0, .16, .32, .05, EMBER, 1.8, 0, 0); }, () => setTrap(h, S, x, z), () => b?.kill());
   }]] });
 }
+// '잠들지 않는 덫': 준비된 덫이 가까이 보이는 적을 스스로 쏜다. 가장 나중에 놓은 셋까지. 자는 적은 건드리지 않는다(안 보이는 무리를 깨우지 않고, 덫을 다 깔 때까지 기다려 준다)
+const WATCH = { r: 6.5, every: .7, mul: .5, n: 3 };
+function spot(h, x, z) { let b = null, bs = WATCH.r; if (Math.hypot(h.x - x, h.z - z) > 18) return null; for (const f of G.foes) { if (!live(f) || f.awake === false || f.invuln) continue; const d = Math.hypot(f.x - x, f.z - z) - f.r; if (d < bs && (!G.level || G.level.los(x, z, f.x, f.z))) { bs = d; b = f; } } return b; }
+function dart(h, x, z, f, col) {
+  const yaw = yawTo(x, z, f.x, f.z), s = Math.sin(yaw), c = Math.cos(yaw), y = .62, sx = x + s * .4, sz = z + c * .4; puff('flare', sx, y, sz, 0, 0, 0, .1, 1.1, .1, col, 4.5, 0, 0); for (let i = 0; i < 2; i++) puff('streak', sx, y, sz, s * rand(5, 9) + rand(-1.5, 1.5), rand(-.2, 1), c * rand(5, 9) + rand(-1.5, 1.5), .13, .08, 0, GOLD, 4.5, 0, 2, 1, 1.8); snd('bow', x, z, .3, 1.75);
+  shoot(h, { x: shut(sx, sz, .1) ? x : sx, y, z: shut(sx, sz, .1) ? z : sz, yaw, speed: 25, range: WATCH.r + 2, r: .28, prop: 'arrow', propOpt: { color: col, trail: false, scale: .7 }, homing: 3, seekR: 2, target: f,
+    onHit(g, p) { if (g.awake === false) return false; strike(h, [g], { sneak: true, noProc: true, mul: WATCH.mul, element: 'phys', skill: true, knock: .5, dirX: Math.sin(p.yaw), dirZ: Math.cos(p.yaw), fx: 'spark', fxScale: .6, color: col, sound: 'arrowHit', vol: .3 }); return true; },
+    onEnd(px, py, pz) { puff('glow', px, py, pz, 0, 0, 0, .14, .35, .05, col, 2.4, 0, 0); }, trail(px, py, pz, dt, p) { const u = Math.sin(p.yaw), w = Math.cos(p.yaw), l = Math.min(1.1, p.t * 25); ray(px - u * l, py, pz - w * l, px + u * .25, py, pz + w * .25, col, .1, .07, 3); } });
+}
 /** 바닥의 덫. st 0 펼쳐지는 중 → 1 준비됨 → 2 물었다(곧 폭발). h.traps에 산 것만 있다 */
 export function setTrap(h, S, x, z) {
   const fx = G.fx, all = h.traps ??= []; while (all.length >= TRAPS) all[0].fizzle();
-  const frost = h.tal('trapFrost'), pull = h.tal('trapPull'), col = frost ? ICE : AMBER, a0 = rand(6.28), body = fx.prop('bomb', { color: col, scale: .95, trail: false, intensity: .45 }), jaw = [0, 1, 2, 3].map(() => fx.prop('knife', { color: col, scale: 1.1 }));
+  const frost = h.tal('trapFrost'), pull = h.tal('trapPull'), col = frost ? ICE : AMBER, a0 = rand(6.28), body = fx.prop('bomb', { color: col, scale: .95, trail: false, intensity: .45 }), jaw = [0, 1, 2, 3].map(() => fx.prop('knife', { color: col, scale: 1.1 })), eye = h.leg('sentry') ? fx.prop('arrow', { color: col, trail: false, scale: .85, intensity: 1.4 }) : null;
   const base = fx.decal('rune', x, z, { size: .9, color: col, intensity: .3, fadeIn: .3 }), rim = fx.decal('range', x, z, { size: TRIG + .35, color: col, intensity: .32 }); let hooks = null; smash(x, z, .8);
   snd('chain', x, z, .5, 1.25); snd('step', x, z, .6, .8); halo('smoke', 6, x, .1, z, .2, 2.4, .5, .25, .8, DUSTY, .9, .2, 2.4); halo('streak', 6, x, .12, z, .3, 4, .18, .07, 0, col, 4, 1, 1, 1.4);
   const gone = () => { const i = all.indexOf(e); if (i >= 0) all.splice(i, 1); };
   const e = h.add({
-    x, z, t: 0, st: 0, q: 0, fuse: .1, blink: 0, open: 1.5, dead: false,
+    x, z, t: 0, st: 0, q: 0, fuse: .1, blink: 0, open: 1.5, dead: false, prey: null, look: 0, gun: .3, face: a0,
+    /** 물기 전까지 망을 본다: 화살이 적을 따라 돌다가 쏘고, 볼 것이 없으면 천천히 둘러본다 */
+    guard(dt) {
+      if ((this.look -= dt) <= 0) { this.look = .2; const was = this.prey; this.prey = all.indexOf(this) >= all.length - WATCH.n ? spot(h, x, z) : null; if (!was) this.gun = Math.max(this.gun, .15); } const f = this.prey && live(this.prey) ? this.prey : null; if (this.gun > 0) this.gun -= dt;
+      this.face += f ? wrap(yawTo(x, z, f.x, f.z) - this.face) * (1 - Math.exp(-18 * dt)) : dt * 1.1; const back = this.gun > WATCH.every - .12 ? (this.gun - WATCH.every + .12) * 1.6 : 0;
+      eye.set(x - Math.sin(this.face) * back, .62, z - Math.cos(this.face) * back, this.face); if (Math.random() < dt * 5) puff('glow', x, .62, z, 0, .3, 0, .4, .2, .04, col, 3, 0, 0); if (f && this.gun <= 0) { this.gun = WATCH.every; dart(h, x, z, f, col); }
+    },
     /** 적이 폭발 범위에 있으면 강제로 터뜨린다(관통탄·산탄·옆 덫) */
     poke(delay) { if (this.st > 1 || this.dead || !foesIn(x, z, S.radius).some(f => !f.invuln)) return false; this.bite(delay); return true; },
     bite(fuse) {
-      this.st = 2; this.q = 0; this.fuse = fuse; gone(); snd('chain', x, z, .8, 1.1); snd('knife', x, z, .6, .8); puff('flare', x, .5, z, 0, 0, 0, .14, 1.6, .1, col, 5, 0, 0);
+      this.st = 2; this.q = 0; this.fuse = fuse; gone(); eye?.kill(); snd('chain', x, z, .8, 1.1); snd('knife', x, z, .6, .8); puff('flare', x, .5, z, 0, 0, 0, .14, 1.6, .1, col, 5, 0, 0);
       if (!pull) return; this.fuse = Math.max(fuse, .36); hooks = []; // 갈고리 사슬이 튀어나가 적을 물고 당긴다
       for (const f of sight(x, z, foesIn(x, z, S.radius + 2.6)).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)).slice(0, 7)) hooks.push({ f, p: fx.prop('chain', { color: col }), on: false });
     },
@@ -148,6 +213,7 @@ export function setTrap(h, S, x, z) {
       if (this.st === 1) {
         if ((this.blink -= dt) <= 0) { this.blink = .95; puff('glow', x, .42, z, 0, 0, 0, .42, .34, .08, col, 3, 0, 0); if (Math.random() < .5) puff('streak', x, .42, z, rand(-.7, .7), rand(1, 2), rand(-.7, .7), .35, .05, 0, GOLD, 4, -6, 0, 1, 1.2); }
         for (const f of G.foes) if (live(f) && !f.invuln && Math.hypot(f.x - x, f.z - z) < TRIG + f.r) { this.bite(.1); break; }
+        if (eye && this.st === 1) this.guard(dt);
         if (this.st === 1 && this.t > TRAP_LIFE) this.fizzle(); return this.dead;
       }
       this.q += dt; const k = clamp(this.q / this.fuse, 0, 1); puff('glow', x, .4, z, 0, 0, 0, .06, .3 + k * 1.1, .2, col, 2 + k * 2, 0, 0);
@@ -155,7 +221,7 @@ export function setTrap(h, S, x, z) {
         q.p?.span?.(x, .35, z, lerp(x, f.x, r), lerp(.35, fy, r), lerp(z, f.z, r)); if (r >= 1 && !q.on) { q.on = true; const dx = x - f.x, dz = z - f.z, d = Math.hypot(dx, dz) || 1, v = Math.max(0, d - .9) * (f.boss ? 1.2 : 8.2) / Math.sqrt(Math.max(1, f.mass || 1)); if (!f.invuln) { f.vx += dx / d * v; f.vz += dz / d * v; } snd('chain', f.x, f.z, .4, 1.3); fx.burst('spark', f.x, fy, f.z, { color: col, scale: .6 }); } }
       if (this.q < this.fuse) return false; blow(h, S, x, z, frost, pull, all); return true;
     },
-    end() { gone(); body?.kill(); for (const j of jaw) j?.kill(); base?.kill(); rim?.kill(); if (hooks) for (const q of hooks) q.p?.kill(); hooks = null; },
+    end() { gone(); eye?.kill(); body?.kill(); for (const j of jaw) j?.kill(); base?.kill(); rim?.kill(); if (hooks) for (const q of hooks) q.p?.kill(); hooks = null; },
   });
   all.push(e); return e;
 }
@@ -177,7 +243,7 @@ function blast(h, aim) {
   if (yaw === null) { const back = h.stickYaw + Math.PI, f = (h.stickOn && pickFoe(h, S.range + 1.5, back, 1.6, 1)) || pickFoe(h, S.range + 1.5); yaw = f ? yawTo(h.x, h.z, f.x, f.z) : h.stickOn ? back : h.yaw; }   // 스틱을 밀면 그쪽으로 물러난다
   h.yaw = yaw; const T = .5, HIT = .3 * T, RUN = .31, D = 5, s = Math.sin(yaw), c = Math.cos(yaw), x0 = h.x, z0 = h.z; let gone = 0, g = 0, land = false; h.inv = Math.max(h.inv, HIT + RUN + .02); snd('chain', h.x, h.z, .5, 1.9);
   h.start({ id: 'blast', clip: 'blast', dur: T, slot: 3, move: 0, turn: false, cancelDodge: HIT + RUN - .04, cancelSkill: HIT + RUN - .02, cancelAtk: HIT + RUN, cancelMove: HIT + RUN,
-    ev: [[HIT, () => { scatter(h, S, yaw); if (h.tal('blastReload')) { h.reload = 3 + RUN; h.heat = 1; h.heatT = 3.5; } if (h.tal('blastTrap')) setTrap(h, h.C.skills[2], x0, z0); }]],
+    ev: [[HIT, () => { scatter(h, S, yaw); if (h.tal('blastReload')) { h.reload = 3 + RUN; h.heat = 1; h.heatT = 3.5; } if (h.tal('blastTrap')) setTrap(h, h.C.skills[2], x0, z0); if (h.leg('partingshot')) lend(h, PART + RUN); }]],
     up(a, dt) {
       if (a.t < HIT) { h.y = 0; return; } const k = Math.min(1, (a.t - HIT) / RUN), w = D * (1 - (1 - k) ** 1.7) - gone; gone += w; h.shift(-s * w, -c * w); h.y = Math.sin(k * Math.PI) * 1.05; h.vx = -s * 3; h.vz = -c * 3;
       if ((g -= dt) <= 0 && k < .85 && dt > 0) { g = .05; h.rig.afterimage(EMBER, .17); a.odd = !a.odd; } if (k < 1) for (let i = 0; i < 2; i++) puff('streak', h.x + rand(-.4, .4), h.y + rand(.3, 1.5), h.z + rand(-.4, .4), s * rand(2, 6), 0, c * rand(2, 6), .2, .07, 0, i ? AMBER : EMBER, 3.6, 0, 1, 1, 2);
@@ -287,11 +353,11 @@ const dodge = {
 
 export const gunner = {
   color: AMBER, trail: AMBER, atk, skills: [null, pierce, trap, blast, seventh], dodge, reach: 11, seek: 11.8, ranged: true, step: .3,
-  charges: h => [1, h.tal('pierce2') ? 2 : 1, h.tal('trap3') ? 3 : 2, 1, 1], costOf: (h, i) => h.C.skills[i].cost, cdOf: (h, i) => h.C.skills[i].cd * (i === 2 && h.tal('trap3') ? .75 : 1),
+  charges: h => [1, h.tal('pierce2') ? 2 : 1, h.tal('trap3') ? 3 : 2, 1, 1], costOf: (h, i) => i === 1 && h.part ? 0 : h.C.skills[i].cost, cdOf: (h, i) => h.C.skills[i].cd * (i === 2 && h.tal('trap3') ? .75 : 1),
   aim: { 1: { kind: 'line', w: 1.2 }, 2: { kind: 'circle' }, 3: { kind: 'cone', arc: half } },
   hurt() {},
   tick(h, dt) {
-    if (dt <= 0) return; const a = h.act, firing = a?.id === 'atk'; if (h.reload > 0) h.reload = Math.max(0, h.reload - dt); if (h.fanT > 0 && a?.id !== 'dodge') h.fanT -= dt;
+    if (dt <= 0) return; const a = h.act, firing = a?.id === 'atk'; if (h.reload > 0) h.reload = Math.max(0, h.reload - dt); if (h.fanT > 0 && a?.id !== 'dodge') h.fanT -= dt; lending(h, dt);
     if (!a && (h.heatT = (h.heatT || 0) - dt) <= 0 && h.heat > 0) h.heat = Math.max(0, h.heat - dt * 1.3); const k = hot(h);
     if (k > .45 || h.fanT > 0) { // 달아오른 총구에서 김이 오르고, 세 갈래 장전이면 불씨 셋이 돈다
       const m = muzzle(h); if (!firing && k > .45 && Math.random() < dt * 14 * k) puff('smoke', m.x, m.y, m.z, rand(-.15, .15), rand(.7, 1.2), rand(-.15, .15), rand(.5, .9), .12, .5, '#8a8078', .8, 0, .6, 0); if (k > .85 && Math.random() < dt * (h.reload > 0 ? 34 : 14)) puff('glow', m.x + rand(-.12, .12), m.y, m.z + rand(-.12, .12), rand(-.5, .5), rand(.6, 1.6), rand(-.5, .5), rand(.25, .5), .09, .01, h.reload > 0 ? GOLD : EMBER, 4.5, 0, 1);
@@ -300,5 +366,5 @@ export const gunner = {
     for (const f of G.foes) { if (!f.st?.hunted || !live(f)) continue; const y = Math.min(f.h ?? 1.8, 3) * .55, r = f.r + .42; for (let i = 0; i < 4; i++) { const q = G.time * 1.6 + i * 1.5708, u = Math.sin(q) * r, v = Math.cos(q) * r; puff('streak', f.x + u * .7071, y + v, f.z - u * .7071, -u * 1.4, -v * 2, u * 1.4, .06, .1, .06, AMBER, 3.6, 0, 0, 1, 1); } }   // 사냥 표식: 적을 둘러 도는 네 갈래 조준점
     const g = h.target; if (g && firing && live(g) && Math.hypot(g.x - h.x, g.z - h.z) > FAR && Math.random() < dt * 12) puff('flare', g.x, (g.h ?? 1.8) + .38, g.z, 0, 0, 0, .18, .55, .15, GOLD, 3.4, 0, 0);   // 저격 거리 표시
   },
-  reset(h) { h.heat = h.heatT = h.fanT = h.reload = 0; h.traps = []; },
+  reset(h) { giveBack(h); h.heat = h.heatT = h.fanT = h.reload = 0; h.traps = []; },
 };
