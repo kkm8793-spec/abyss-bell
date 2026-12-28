@@ -6,7 +6,7 @@ python3 test/classbench.py skills a.jsonl …               기술별 분당 사
 구역: grave abbey crypt belfry city bath bed regrave rehouse mirror, 탑은 t층(t10 t30 t50, 그 층부터 floors=3층). area를 빼면 abbey,belfry,city,bath,bed,regrave,rehouse,mirror,t10,t30,t50
 old: 직업별 싸움법(test/tactics-*.js)을 넣지 않는다   from=3: 판 번호를 3부터   dodge=1.2: 예고를 보고 구를 초당 확률(balance.py와 같음)   hold=0.5: 누르고 있는 기술을 누르는 게임 시간(초, 옛 봇만)
 set='{"lancer":{"hp":140,"skills.1.mul":2}}': js를 고치지 않고 CLASSES 수치를 바꿔 잰다(여러 개 가능)
-lv=t50:50,abbey:6  up=2(강화 단계)  gear=-4(장비 레벨을 영웅보다 낮게)  souls=digger,ringer  cap=3(죽으면 다시 하는 횟수까지)  floors=3   표준 영웅과 판의 조건 바꾸기
+lv=t50:50,abbey:6  up=2(강화 단계)  gear=-4(장비 레벨을 영웅보다 낮게)  souls=digger,ringer  cap=3(죽으면 다시 하는 횟수까지)  floors=3   leg=own(직업 전설 셋 모두)·own1·own2·own3·redtide+thunder   표준 영웅과 판의 조건 바꾸기
 limit=270: 이 초가 지나면 새 판을 시작하지 않는다. 같은 out으로 다시 부르면 끝난 판은 건너뛰고 이어서 잰다(js나 싸움법이 바뀌었으면 다시 잰다. 그때는 out을 새로 정할 것). 남은 판이 있으면 끝 코드가 3이다:
   until flock /tmp/heavy.lock timeout 500 python3 test/classbench.py run … out=x.jsonl; do [ $? = 3 ] || break; done
 같은 명령은 컴퓨터가 바빠도 똑같은 결과를 낸다. 판의 차례가 바뀌면 지도와 적 무리는 같지만 싸움의 난수는 달라진다(모형을 처음 만들 때 쓰는 난수 때문).
@@ -119,7 +119,7 @@ BENCH = r"""async ([set,bot])=>{const I=await import('./js/items.js'),D=await im
  /** 판을 시작한다. 영웅과 봇을 새로 만들어 앞 판의 흔적이 남지 않게 한다 */
  B.load=async o=>{B.o=o;await M.preload([o.cls]);const was=G.hero;was.dispose();G.scene.remove(was.rig.object);B.seed('hero',o.seed,o.run);const h=G.hero=PL.createHero(o.cls,{level:o.lv});h.potionMax=4;(0,eval)(bot);const own={},tower=!!o.floor,i=D.ORDER.indexOf(o.area),L=B.L=B.plan(o.cls,o.seed+'.'+o.run),n=Math.min(o.lv-1,L.length);wrap(h);B.nt=n;
   for(const k in D.SOULS)own[k]=tower&&o.lv>24?2:tower&&o.lv<24?+(D.ORDER.indexOf(SRC[k])<4):+(tower||D.ORDER.indexOf(SRC[k])<i);const tal={};for(const t of L.slice(0,n))tal[t.id]=(tal[t.id]||0)+1;const eq=o.souls.filter(k=>own[k]);
-  Object.assign(h,{level:o.lv,xp:0,gold:0,bag:[],talents:tal,gear:B.gear(o.cls,Math.max(1,o.lv+o.gear),o.up),souls:own,equip:[eq[0]||null,eq[1]||null],owed:0,boons:null,potions:4,kills:0,xpNeed:0});h.xpNeed=D.SCALE.need(h.level);h.refresh();h.hp=h.stats.maxHp;
+  Object.assign(h,{level:o.lv,xp:0,gold:0,bag:[],talents:tal,gear:B.gear(o.cls,Math.max(1,o.lv+o.gear),o.up),souls:own,equip:[eq[0]||null,eq[1]||null],owed:0,boons:null,potions:4,kills:0,xpNeed:0});{const L=D.LEGENDS.filter(l=>l.cls===o.cls),w=o.leg||'',ids=w==='own'?L.map(l=>l.id):/^own\d$/.test(w)?[L[+w[3]-1].id]:w.split('+').filter(Boolean);for(const id of ids){const l=D.LEGENDS.find(q=>q.id===id);if(l&&(!l.cls||l.cls===o.cls))h.gear[l.slot].leg=id}}h.xpNeed=D.SCALE.need(h.level);h.refresh();h.hp=h.stats.maxHp;
   Object.assign(P,{diff:0,maxDiff:0,done:{},flags:{intro:true,seen:{},gift:Date.now()},open:Math.max(1,i),time:0,deaths:0,tower:0,towerT:0,boons:{}});for(const a of D.ORDER.slice(1,tower?99:i))P.done[a]=true;
   B.last=null;B.over=false;B.bad=null;B.c={cls:o.cls,area:o.area,run:o.run,lv:o.lv,atk:Math.round(h.stats.atk),maxHp:h.stats.maxHp,armor:Math.round(h.stats.armor),done:false,tries:0,deaths:0,why:[],T:0,A:[],ttk:{n:[],e:[],b:[]},boss:[],hit:[],bhit:[],by:{},use:{},dmg:{},perfect:0,dodge:Bot.stat.dodges,floors:0,kills:0};
   B.seed('go',o.seed,o.run,o.area);if(tower){B.map(o.floor);climb(o.floor)}else travel(o.area,seedOf())};
@@ -158,7 +158,7 @@ SETUP = re.search(r'SETUP = """(.*?)"""', (H / 'autoplay.py').read_text(), re.S)
 old = 'old' in A; sk = 'skilled' in A; seed = int(opt.get('seed', 1)); SET = json.loads(opt.get('set', '{}')); lvs = {}
 for p in filter(None, opt.get('lv', '').split(',')): k, _, v = p.rpartition(':'); lvs[k] = int(v)
 def lv(a): return lvs.get(a) or lvs.get('') or LV.get(a) or (44 if int(a[1:]) > 40 else 24 if int(a[1:]) > 15 else 11)
-def spec(cls, a, i): L = lv(a); return dict(cls=cls, area=a, run=i, seed=seed, lv=L, up=int(opt.get('up', min(5, L // 12))), gear=int(opt.get('gear', 0)), souls=opt.get('souls', 'digger,prior').split(','), cap=int(opt.get('cap', 3)), floor=int(a[1:]) if a[0] == 't' else 0, floors=int(opt.get('floors', 3)), tmax=float(opt.get('tmax', 1200)))
+def spec(cls, a, i): L = lv(a); return dict(cls=cls, area=a, run=i, seed=seed, lv=L, up=int(opt.get('up', min(5, L // 12))), gear=int(opt.get('gear', 0)), souls=opt.get('souls', 'digger,prior').split(','), cap=int(opt.get('cap', 3)), floor=int(a[1:]) if a[0] == 't' else 0, floors=int(opt.get('floors', 3)), tmax=float(opt.get('tmax', 1200)), **({'leg': opt['leg']} if opt.get('leg') else {}))
 tac = [] if old else [p for p in (H / 'tactics-melee.js', H / 'tactics-ranged.js') if p.is_file()]
 VER = hashlib.sha1(b''.join(f.read_bytes() for f in [*sorted((H.parent / 'js').glob('*.js')), H / 'bot.js', *tac])).hexdigest()[:8]   # 게임이나 싸움법이 바뀌면 이미 잰 판도 다시 잰다
 def key(o): return json.dumps([VER, o, 'old' if old else 'new', sk, opt.get('dodge'), opt.get('hold') if old else None, SET.get(o['cls'], {})], sort_keys=True)
