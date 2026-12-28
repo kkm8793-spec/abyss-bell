@@ -61,7 +61,7 @@ export function createMenus(sheets, leaf) {
   }
   // ── 대장간 ──
   function smith() {
-    if (sheets.find('smith')) return; const h = G.hero; if (!h) return; snd('open'); const tabs = el('div.tabs', { role: 'tablist' }), s = sheets.open('smith', { title: tr('대장장이 브람'), cls: 'smith', extra: tabs }), due = [...Object.values(h.gear), ...h.bag].find(i => i?.pick) /* 고르다 만 옵션이 있으면 그 장비부터 */; let tab = due ? 'opt' : 'up', line = -1, sel = due || h.gear.weapon || Object.values(h.gear).find(Boolean) || h.bag[0] || null, lastUp = sel?.up, spark = false;
+    if (sheets.find('smith')) return; const h = G.hero; if (!h) return; snd('open'); const tabs = el('div.tabs', { role: 'tablist' }), s = sheets.open('smith', { title: tr('대장장이 브람'), cls: 'smith', extra: tabs }), due = [...Object.values(h.gear), ...h.bag].find(i => i?.pick) /* 고르다 만 옵션이 있으면 그 장비부터 */; let tab = due ? 'opt' : 'up', line = -1, rolled = 0 /* 새로 뽑은 때: 두 번 누른 손이 새 옵션을 저절로 고르지 않게 */, sel = due || h.gear.weapon || Object.values(h.gear).find(Boolean) || h.bag[0] || null, lastUp = sel?.up, spark = false;
     s.draw = () => {
       if (sel && !h.bag.includes(sel) && h.gear[sel.slot] !== sel) sel = null; spark = sel && lastUp !== undefined && sel.up > lastUp; lastUp = sel?.up; const pickIt = it => () => { if (sel !== it) line = -1; sel = it; lastUp = it.up; snd('click'); s.draw(); };
       tabs.replaceChildren(...[['up', tr('강화')], ['opt', tr('옵션')]].map(([k, n]) => el('button.tab' + (tab === k ? '.on' : ''), { role: 'tab', 'aria-selected': String(tab === k), tap: () => { if (tab !== k) { tab = k; snd('click'); s.draw(); } } }, n))); s.el.dataset.tab = tab;
@@ -77,10 +77,10 @@ export function createMenus(sheets, leaf) {
     const affText = ([k, v]) => [el('span', { text: AFFIX[k].name }), el('b', { text: `+${v}${AFFIX[k].pct ? '%' : ''}` })];
     function options(it) {
       const head = el('div.o-h', null, el('span.f-ic', { svg: svg('smith') }), el('h3', { text: it.name, style: { color: RARITY[it.rar].color } }), it.re ? el('small', { text: tr`${it.re}번 바꿈` }) : ''), p = it.pick;
-      if (p) { const now = it.aff[p.i], opts = [now, ...p.o]; return [el('div.opt', null, head, opts.map((a, n) => el('button.o-r' + (n ? '.new' : ''), { tap: () => { line = -1; G.emit('repick', { it, n }); s.draw(); } }, el('i', { text: n ? tr('새 옵션') : tr('지금') }), ...affText(a)))), el('p.note', { text: tr('셋 가운데 하나를 고르세요.') })]; }
+      if (p) { const now = it.aff[p.i], opts = [now, ...p.o]; return [el('div.opt', null, head, opts.map((a, n) => el('button.o-r' + (n ? '.new' : ''), { tap: () => { if (performance.now() - rolled < 400) return; line = -1; G.emit('repick', { it, n }); s.draw(); } }, el('i', { text: n ? tr('새 옵션') : tr('지금') }), ...affText(a)))), el('p.note', { text: tr('셋 가운데 하나를 고르세요.') })]; }
       if (!it.aff.length) return [el('div.opt', null, head), el('p.note', { text: tr('옵션이 없는 장비예요. 마법 등급부터 옵션이 있어요.') })];
       const cost = REROLL.cost(it.ilvl, it.re || 0), lack = cost - (h.gold || 0); if (line >= it.aff.length) line = -1;
-      return [el('div.opt', null, head, it.aff.map((a, i) => el('button.o-r' + (i === line ? '.on' : ''), { 'aria-pressed': String(i === line), tap: () => { line = i; snd('click'); s.draw(); } }, ...affText(a)))), lack > 0 ? el('p.note.bad', { text: tr`금이 ${num(lack)} 모자라요. 안 쓰는 장비를 팔면 금이 생겨요.` }) : el('p.note', { text: line < 0 ? tr('바꿀 옵션을 고르세요.') : tr('새 옵션 둘이 나와요. 지금 것도 고를 수 있어요.') }), el('button.plaque.wax.wide', { disabled: lack > 0 || line < 0, tap: () => { G.emit('reroll', { it, i: line }); s.draw(); } }, tr('새로 뽑기 '), coin(cost))];
+      return [el('div.opt', null, head, it.aff.map((a, i) => el('button.o-r' + (i === line ? '.on' : ''), { 'aria-pressed': String(i === line), tap: () => { line = i; snd('click'); s.draw(); } }, ...affText(a)))), lack > 0 ? el('p.note.bad', { text: tr`금이 ${num(lack)} 모자라요. 안 쓰는 장비를 팔면 금이 생겨요.` }) : el('p.note', { text: line < 0 ? tr('바꿀 옵션을 고르세요.') : tr('새 옵션 둘이 나와요. 지금 것도 고를 수 있어요.') }), el('button.plaque.wax.wide', { disabled: lack > 0 || line < 0, tap: () => { rolled = performance.now(); G.emit('reroll', { it, i: line }); s.draw(); } }, tr('새로 뽑기 '), coin(cost))];
     }
     s.draw();
   }

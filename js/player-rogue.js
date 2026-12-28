@@ -106,7 +106,7 @@ function bloom(h, x, y, z, n, yaw, lamp = 1) {
   for (let i = 0; i < n; i++) { const a = yaw + i / n * 6.283, sx = Math.sin(a), sz = Math.cos(a); later(h, i * .022, () => { cutLine(x - sx * .3, y, z - sz * .3, x + sx * (1.5 + n * .22), y + rand(-.3, .8), z + sz * (1.5 + n * .22), i % 2 ? AQUA : TEAL, .16, .2); for (let j = 0; j < 4; j++) puff('shard', x, y, z, sx * rand(3, 8) + rand(-1, 1), rand(1, 5), sz * rand(3, 8) + rand(-1, 1), .45, .14, 0, AQUA, 4, -10, 1); }); }
 }
 /** '다섯 번째 상처': 표식 다섯이 차는 순간 저절로 터진다. 세기는 걸음의 폭발(표식마다 0.7, 치명타)에 FIFTH를 곱한다(1이면 전체 피해가 40%까지 늘었다). k: 이번 프레임의 몇 번째인가. 떼로 터지면 뒤엣것은 가볍게 그린다 */
-const FIFTH = .45;
+const FIFTH = .5;
 function fifth(h, f, k) {
   const x = f.x, z = f.z, y = Math.min(f.h ?? 1.8, 2.8) * .55, a0 = rand(6.283); delete f.st.mark;
   if (k < 2) bloom(h, x, y, z, 5, a0, .45); else for (let i = 0; i < 5; i++) { const a = a0 + i * 1.2566, s = Math.sin(a), c = Math.cos(a); cutLine(x, y, z, x + s * 2, y + .3, z + c * 2, i % 2 ? AQUA : TEAL, .14, .2); }
@@ -137,7 +137,7 @@ function smoke(h, aim) {
   }]] });
 }
 /** '안개 외투': 따라다니는 연막은 한 번에 하나. 가만히 숨어 있으면 MIST초마다 GAP초쯤 모습이 드러난다(은신이 끝없이 이어지지 않게 h.mistT로 잰다). 치고 빠지는 동안에는 걸리지 않는다 */
-const MIST = 4.5, GAP = 2.5, MV = { x: 0, z: 0, intensity: 1 };
+const MIST = 4.7, GAP = 2.3, MV = { x: 0, z: 0, intensity: 1 };
 function cloud(h, S, x, z) {
   const fx = G.fx, blast = h.tal('smokeBlast'), T = h.tal('smokeLong') ? 9 : 4.5, R = S.radius, mist = h.leg('mistcloak'); let tick = 0, re = 0, heal = 0, in0 = false, vx = 0, vz = 0, thin = 1; if (h.mist) h.mist.over = true; smash(x, z, R); snd('smoke', x, z); flashLight(x, 1, z, TEAL, 24, 8, .25); fx.decal('ring', x, z, { size: R, color: TEAL, intensity: 2.6, life: .35 });
   if (blast) { snd('boom', x, z, .8); G.shake(.55); fx.burst('explosion', x, .6, z, { color: '#ffb04a', scale: 1.2 }); fx.shock(x, .8, z, { radius: 4.5, strength: .8, life: .4 }); fx.decal('scorch', x, z, { size: R * .8, life: 5 }); flashLight(x, 1.5, z, '#ffb04a', 60, 11, .35); }

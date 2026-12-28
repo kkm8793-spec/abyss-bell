@@ -213,7 +213,7 @@ export function setTrap(h, S, x, z) {
       if (this.st === 1) {
         if ((this.blink -= dt) <= 0) { this.blink = .95; puff('glow', x, .42, z, 0, 0, 0, .42, .34, .08, col, 3, 0, 0); if (Math.random() < .5) puff('streak', x, .42, z, rand(-.7, .7), rand(1, 2), rand(-.7, .7), .35, .05, 0, GOLD, 4, -6, 0, 1, 1.2); }
         for (const f of G.foes) if (live(f) && !f.invuln && Math.hypot(f.x - x, f.z - z) < TRIG + f.r) { this.bite(.1); break; }
-        if (eye && this.st === 1) this.guard(dt);
+        if (eye && this.st === 1) { if (h.leg('sentry')) this.guard(dt); else eye.set(x, -9, z, 0); }
         if (this.st === 1 && this.t > TRAP_LIFE) this.fizzle(); return this.dead;
       }
       this.q += dt; const k = clamp(this.q / this.fuse, 0, 1); puff('glow', x, .4, z, 0, 0, 0, .06, .3 + k * 1.1, .2, col, 2 + k * 2, 0, 0);

@@ -90,7 +90,7 @@ export function createHero(cls, save = {}) {
     const cost = costOf(i); if (h.res < cost) { deny(i, tr`${C.res} 부족`); buf = null; return; }
     const no = i < 5 && K.can?.(h, i, b.aim); if (no) { deny(i, no); buf = null; return; }
     if (!free(a, 'cancelSkill')) return; buf = null;
-    h.res -= cost; const again = i === 1 && h.leg('twin') && chance(.3);
+    h.res -= cost; const again = i === 1 && !h.part && h.leg('twin') && chance(.3);
     if (!again) { h.charges[i]--; if (!S.hold) h.startCd(i); }
     h.finish(false); if (i > 4 && a?.id === 'whirl') h.cds[2] = Math.min(h.cds[2], .3); /* 흡수한 힘을 섞어도 회오리를 곧바로 이을 수 있다 */ h.kx = h.kz = 0; h.fightT = Math.max(h.fightT, 2); atkI = 0; if (cls === 'rogue' && i === 3) h.lock = 0;
     if (i > 4) castSoul(h, i, b.aim); else K.skills[i](h, b.aim, b.hold); G.emit('cast', i);
@@ -240,7 +240,7 @@ export function createHero(cls, save = {}) {
   /** 특성·장비가 바뀐 뒤 능력치 다시 계산. 체력은 비율을 지키되 줄지는 않게 */
   h.refresh = () => {
     const old = h.stats?.maxHp; calcStats(h); h.xpNeed = SCALE.need(h.level); if (!old) h.hp = h.stats.maxHp; else if (!h.dead) h.hp = clamp(Math.round(h.hp * h.stats.maxHp / old), 1, h.stats.maxHp);
-    h.maxRes = C.resMax; h.res = clamp(h.res, 0, h.maxRes); const m = K.charges(h); for (let i = 5; i < 7; i++) m[i] = skillOf(h, i) ? 1 : 0; for (let i = 0; i < 7; i++) { h.cdMax[i] = i ? (i > 4 ? (skillOf(h, i)?.cd || 0) * (1 - (h.boons?.soulCd || 0)) : K.cdOf(h, i)) * (1 - h.stats.cdr) : 0; h.cds[i] = Math.min(h.cds[i], h.cdMax[i]); if (m[i] > h.chargeMax[i]) h.charges[i] += m[i] - h.chargeMax[i]; h.chargeMax[i] = m[i]; h.charges[i] = clamp(h.charges[i], 0, m[i]); }
+    h.maxRes = C.resMax; h.res = clamp(h.res, 0, h.maxRes); const m = K.charges(h); for (let i = 5; i < 7; i++) m[i] = skillOf(h, i) ? 1 : 0; for (let i = 0; i < 7; i++) { h.cdMax[i] = i ? (i > 4 ? (skillOf(h, i)?.cd || 0) * (1 - (h.boons?.soulCd || 0)) : K.cdOf(h, i)) * (1 - h.stats.cdr) : 0; h.cds[i] = Math.min(h.cds[i], Math.max(0, h.cdMax[i] - .01)); /* 꽉 찬 값은 '방금 다 찼다'는 뜻으로도 쓰이므로 살짝 아래로 */ if (m[i] > h.chargeMax[i]) h.charges[i] += m[i] - h.chargeMax[i]; h.chargeMax[i] = m[i]; h.charges[i] = clamp(h.charges[i], 0, m[i]); }
     h.taint = taintOf(h); h.potionMax = 4; const n = h.tal('dodge3') ? 3 : DODGE.charges; if (n > h.dodgeMax) h.dodgeN += n - h.dodgeMax; h.dodgeMax = n; h.dodgeN = clamp(h.dodgeN, 0, n); glow();
   };
   /** 진행 중인 모든 것을 지운다 */

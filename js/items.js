@@ -8,13 +8,14 @@ export const DROP = { legend: 1 };
 const affRoll = (a, ilvl, rar) => Math.max(1, Math.round((rand(...AFFIX[a].roll) + AFFIX[a].grow * (ilvl - 1)) * (rar === 3 ? 1.2 : 1)));
 /** 옵션 다시 뽑기: i번째 옵션을 대신할 후보 둘. 다른 줄에 이미 있는 것은 안 나온다(같은 종류가 다른 수치로 나올 수는 있다). it.pick에 담아 두고 repick이 정한다 */
 export function reroll(it, i) {
-  const has = new Set(it.aff.filter((_, j) => j !== i).map(a => a[0])), keys = Object.keys(AFFIX).filter(a => !has.has(a) && (a !== 'speed' || it.slot === 'boots' || chance(.3))).sort(() => Math.random() - .5).slice(0, 2);
-  it.re = (it.re || 0) + 1; it.pick = { i, o: keys.map(a => [a, affRoll(a, it.ilvl, it.rar)]) }; return it.pick;
+  const has = new Set(it.aff.filter((_, j) => j !== i).map(a => a[0])), keys = Object.keys(AFFIX).filter(a => !has.has(a) && (a !== 'speed' || it.slot === 'boots' || chance(.3))).sort(() => Math.random() - .5), [k, v] = it.aff[i], o = [];
+  for (const a of keys) { let n = affRoll(a, it.ilvl, it.rar); for (let q = 0; q < 12 && a === k && n === v; q++) n = affRoll(a, it.ilvl, it.rar); if (a !== k || n !== v) o.push([a, n]); /* 지금 것과 똑같은 것은 새 옵션이 아니다 */ if (o.length > 1) break; }
+  it.re = (it.re || 0) + 1; it.pick = { i, o }; return it.pick;
 }
 /** n: 0이면 지금 것 그대로, 1·2면 새 옵션 */
 export function repick(it, n) { const p = it.pick; if (!p) return; if (n && p.o[n - 1]) { it.aff[p.i] = p.o[n - 1]; if (!p.i && it.k) { it.k[0] = it.aff[0][0]; rename(it); } /* 이름 앞말은 첫 옵션에서 온다 */ } delete it.pick; }
 /** 저장에서 읽은 장비의 고르던 옵션이 온전한지 본다 */
-export function mendPick(it) { const p = it.pick, ok = p && it.aff[p.i] && Array.isArray(p.o) && p.o.length && p.o.every(a => Array.isArray(a) && Object.hasOwn(AFFIX, a[0]) && Number.isFinite(a[1])); if (!ok) delete it.pick; it.re = Math.max(0, Math.min(99, Math.floor(it.re) || 0)); return it; }
+export function mendPick(it) { const p = it.pick, ok = p && Number.isInteger(p.i) && it.aff[p.i] && Array.isArray(p.o) && p.o.length > 0 && p.o.length < 3 && p.o.every(a => Array.isArray(a) && Object.hasOwn(AFFIX, a[0]) && Number.isFinite(a[1]) && a[1] > 0 && !it.aff.some((b, j) => j !== p.i && b[0] === a[0])); if (!ok) delete it.pick; it.re = Math.max(0, Math.min(99, Math.floor(it.re) || 0)); return it; }
 /** 아이템: {id, slot, name, rar 0..3, ilvl, main, aff:[[key,값]], leg?:전설id, up 강화단계, re? 옵션을 바꾼 횟수, pick? 고르는 중인 새 옵션, fresh 새것 표시} */
 export function makeItem(ilvl, { rar, slot, cls = 'knight', leg, luck = 1 } = {}) {
   if (rar === undefined) { const r = Math.random() / luck; rar = r < .025 * DROP.legend ? 3 : r < .15 ? 2 : r < .52 ? 1 : 0; }

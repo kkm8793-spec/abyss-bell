@@ -52,7 +52,7 @@ def play(pg, stop):
         if stop(r): return r['rows'], None
         if r['rows']: put(r['rows'], **tag)
         if same == 4: pg.evaluate('Bot.goal&&(Bot.goal.skip=true);(G.drops||[]).forEach(d=>d.mag=true)')   # 봇이 못 여는 상자나 못 줍는 물건 앞에서 맴돌면 건너뛰게 한다
-        if same > 9: return [], '멈춤 ' + pg.evaluate("(()=>{const h=G.hero,g=Bot.goal;return JSON.stringify({area:G.area,mode:G.mode,ui:G.ui.blocking,at:[h.x,h.z],bag:h.bag.length,goal:g&&{x:g.x,z:g.z,k:g.kind||g.type,id:g.id,r:g.r,item:!(g.kind||g.type)},exit:zone.exitOpen,foes:G.foes.filter(f=>!f.dead).map(f=>[f.type,f.awake,+f.x.toFixed(1),+f.z.toFixed(1),f.hidden]).slice(0,8)})})()")
+        if same > 9: return [], '멈춤 ' + pg.evaluate("(()=>{const h=G.hero,g=Bot.goal;return JSON.stringify({area:G.area,mode:G.mode,ui:G.ui.blocking,at:[h.x,h.z],bag:h.bag.length,goal:g&&{x:g.x,z:g.z,k:g.kind||g.type,id:g.id,r:g.r,item:!(g.kind||g.type)},exit:zone.exitOpen,seed:G.level.seed,act:h.act&&[h.act.id,+h.act.t.toFixed(2),h.act.dur],on:G.input.enabled,mv:[G.input.move.x,G.input.move.z],q:G.input.queue.length,stop:G.stopT,slow:G.slowT,dead:h.dead,blk:G.level.blocked(h.x,h.z,h.r-.02),gear:Object.values(h.gear).map(i=>i&&i.leg).filter(Boolean),foes:G.foes.filter(f=>!f.dead).map(f=>[f.type,f.awake,+f.x.toFixed(1),+f.z.toFixed(1),f.hidden]).slice(0,8)})})()")
         if len(pg.errors) > 12: return [], '오류'
     return [], '시간'
 # 예고를 본 뒤 피할지 정하는 틈을 게임 시간 0.6초로 묶는다(autoplay는 실제 시간 40ms라 컴퓨터가 바쁘면 봇이 서툴러진다)

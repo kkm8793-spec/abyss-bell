@@ -88,7 +88,7 @@ export function strike(t, k = 1, o = {}) {
 }
 /** 영웅에게 피해. 정예 속성(서리·흡혈)과 간파 반격 기회도 여기서 */
 export function hit(f, k, o = {}) {
-  const frost = f.aff?.frost, r = hurtHero({ dmg: f.dmg * k * (o.far && G.hero.act?.id === 'whirl' ? .4 : 1) /* 회오리는 날아오는 공격을 쳐낸다 */, x: o.x ?? f.x, z: o.z ?? f.z, level: f.level, name: f.name, knock: o.knock ?? 2, element: o.element || (frost ? 'ice' : 'phys'), slow: Math.max(o.slow || 0, frost ? 1.6 : 0) });
+  const frost = f.aff?.frost, r = hurtHero({ by: f, dmg: f.dmg * k * (o.far && G.hero.act?.id === 'whirl' ? .4 : 1) /* 회오리는 날아오는 공격을 쳐낸다 */, x: o.x ?? f.x, z: o.z ?? f.z, level: f.level, name: f.name, knock: o.knock ?? 2, element: o.element || (frost ? 'ice' : 'phys'), slow: Math.max(o.slow || 0, frost ? 1.6 : 0) });
   if (r === 'hit') { f.landed = (f.landed || 0) + 1; if (f.aff?.vamp && !f.dead && f.hp < f.maxHp && (f.fed = (f.fed || 0) + 1) <= 8) { f.hp = Math.min(f.maxHp, f.hp + f.maxHp * .1); /* 여덟 번까지: 서로 회복만 하며 끝나지 않는 싸움을 막는다 */ G.fx.burst('heal', f.x, f.h * .6, f.z, { color: '#ff4468', scale: .8 }); G.ui?.number(f.x, f.h + .3, f.z, tr('흡혈'), 'info', '#ff4468'); } if (frost) G.fx.burst('iceBurst', G.hero.x, 1, G.hero.z, { scale: .5 }); }
   else if (r === 'perfect' && !o.far) { if (f.boss) f.poise += f.maxHp * .035; else f.daze = .9; }   // 간파당한 적은 비틀거린다
   return r;

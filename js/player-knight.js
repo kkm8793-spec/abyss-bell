@@ -131,7 +131,7 @@ function tide(h, k, big) {
 // ── 대지 파쇄 ──
 /** 심판을 부르는 갑옷: 맞힌 적마다 검비가 2초 빨라진다. q.n은 이번 도약에 남은 횟수(다섯 번 = 10초). 맞은 적에게서 작은 붉은 검이 하늘로 뽑혀 올라간다(그 검이 검비로 내린다) */
 function summon(h, q, f) {
-  if (q.n <= 0 || !(h.cds[4] > 0)) return; const i = 5 - q.n--, x = f.x, y = Math.min(f.h ?? 1.8, 2.4) * .5, z = f.z, yaw = rand(6.28); h.cds[4] = Math.max(0, h.cds[4] - 2);
+  if (q.n <= 0 || !(h.cds[4] > 0) || q.hit.has(f)) return; q.hit.add(f); const i = 5 - q.n--, x = f.x, y = Math.min(f.h ?? 1.8, 2.4) * .5, z = f.z, yaw = rand(6.28); h.cds[4] = Math.max(0, h.cds[4] - 2);
   later(h, .16 + i * .05, () => { snd('sword', x, z, .3, 1.15 + i * .1); puff('flare', x, y, z, 0, 0, 0, .16, 1.5, .2, RED, 5, 0, 0); propFx(h, 'sword', { color: RED, scale: .42 }, .6, (p, k) => { p.set(x, y + 4.4 * k * k, z, yaw + k * 5, 0); p.alpha(k > .75 ? (1 - k) / .25 : 1); if (Math.random() < .4) puff('glow', x + rand(-.15, .15), y + 4.4 * k * k, z + rand(-.15, .15), 0, -1, 0, .3, .1, .02, i % 2 ? GOLD : RED, 5, 0, 1); }); });
 }
 function leap(h, aim) {
@@ -153,7 +153,7 @@ function leap(h, aim) {
   });
 }
 function crash(h, x, z) {
-  const S = h.C.skills[3], fx = G.fx, call = h.leg('quakeult') ? { n: 5 } : null; smash(x, z, S.radius);
+  const S = h.C.skills[3], fx = G.fx, call = h.leg('quakeult') ? { n: 5, hit: new Set() /* 여진이 같은 적을 또 세지 않게 */ } : null; smash(x, z, S.radius);
   const r = strike(h, foesIn(x, z, S.radius), { mul: S.mul, element: 'phys', skill: true, knock: 9, ox: x, oz: z, fx: 'swordHit', fxScale: .85, color: '#ff9a5a', stop: .09, sound: 'hitHeavy', each: f => { addStatus(f, 'stun', 1.3); if (call) summon(h, call, f); } });
   if (r.n) rage(h, 4 + Math.min(8, r.n * 2));
   if (r.kills && h.tal('leapReset')) { h.cds[3] *= .3; G.ui?.number(h.x, 2.5, h.z, tr('연속 강하!'), 'info'); snd('sword', x, z, .6, 1.4); }
