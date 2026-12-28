@@ -2,7 +2,7 @@
 import { iga, lang, LANGS, tr } from './lang.js';
 import { whoami } from './rank.js';
 import { CELL, G, clamp } from './core.js';
-import { AFFIX, AREAS, CHAPTERS, CLASSES, COMMON_TALENTS, DIFFS, FOES, RARITY, SLOTS, UPGRADE } from './data.js';
+import { AFFIX, AREAS, CHAPTERS, CLASSES, COMMON_TALENTS, DIFFS, FOES, RARITY, REROLL, SLOTS, UPGRADE } from './data.js';
 import { MAIN, isPlate, legend, mainOf, power, sellPrice } from './items.js';
 import { el, tap } from './ui-dom.js';
 import { AREA_ICON, slotIcon, svg } from './ui-icons.js';
@@ -61,17 +61,27 @@ export function createMenus(sheets, leaf) {
   }
   // ── 대장간 ──
   function smith() {
-    if (sheets.find('smith')) return; const h = G.hero; if (!h) return; snd('open'); const s = sheets.open('smith', { title: tr('대장장이 브람'), cls: 'smith' }); let sel = h.gear.weapon || Object.values(h.gear).find(Boolean) || h.bag[0] || null, lastUp = sel?.up, spark = false;
+    if (sheets.find('smith')) return; const h = G.hero; if (!h) return; snd('open'); const tabs = el('div.tabs', { role: 'tablist' }), s = sheets.open('smith', { title: tr('대장장이 브람'), cls: 'smith', extra: tabs }); let tab = 'up', line = -1, sel = h.gear.weapon || Object.values(h.gear).find(Boolean) || h.bag[0] || null, lastUp = sel?.up, spark = false;
     s.draw = () => {
-      if (sel && !h.bag.includes(sel) && h.gear[sel.slot] !== sel) sel = null; spark = sel && lastUp !== undefined && sel.up > lastUp; lastUp = sel?.up; const pickIt = it => () => { sel = it; lastUp = it.up; snd('click'); s.draw(); };
+      if (sel && !h.bag.includes(sel) && h.gear[sel.slot] !== sel) sel = null; spark = sel && lastUp !== undefined && sel.up > lastUp; lastUp = sel?.up; const pickIt = it => () => { if (sel !== it) line = -1; sel = it; lastUp = it.up; snd('click'); s.draw(); };
+      tabs.replaceChildren(...[['up', tr('강화')], ['opt', tr('옵션')]].map(([k, n]) => el('button.tab' + (tab === k ? '.on' : ''), { role: 'tab', 'aria-selected': String(tab === k), tap: () => { if (tab !== k) { tab = k; snd('click'); s.draw(); } } }, n))); s.el.dataset.tab = tab;
       const worn = el('div.worn', null, Object.keys(SLOTS).map(k => { const it = h.gear[k]; return el('div', null, cell(h, it, { slot: k, worn: true, sel: it && it === sel, label: tr`${SLOTS[k]} 칸, 비어 있음`, tap: it ? pickIt(it) : null }), el('span', { text: SLOTS[k] })); })), grid = h.bag.length ? el('div.grid', null, h.bag.map(it => cell(h, it, { sel: it === sel, tap: pickIt(it) }))) : el('p.note', { text: tr('가방이 비어 있어요.') }); const right = el('div.b-right');
-      if (sel) {
+      if (sel && tab === 'opt') right.append(...options(sel)); else if (sel) {
         const max = sel.up >= UPGRADE.max, cost = UPGRADE.cost(sel.ilvl, sel.up), lack = cost - (h.gold || 0), [mn, a] = mainText(sel), b = mainText({ ...sel, up: sel.up + 1 })[1];
         right.append(el('div.forge' + (spark ? '.spark' : ''), null, el('span.f-ic', { svg: svg('smith') }), el('div.f-it', null, el('h3', { text: sel.name, style: { color: RARITY[sel.rar].color } }), el('div.f-pips', { 'aria-label': tr`강화 ${sel.up} / ${UPGRADE.max}` }, Array.from({ length: UPGRADE.max }, (_, i) => el('i' + (i < sel.up ? '.on' : ''))))), el('div.f-num', null, el('span', { text: mn }), el('b', { text: a }), max ? '' : el('span.f-ar', { svg: svg('right') }), max ? '' : el('b.f-to', { text: b })), Array.from({ length: spark ? 14 : 0 }, (_, i) => el('i.sp', { style: { '--a': (i * 26 - 90 + Math.random() * 20) + 'deg', '--l': 50 + Math.random() * 90 + 'px' } }))));
         right.append(max ? el('p.note', { text: tr('끝까지 강화한 장비예요.') }) : lack > 0 ? el('p.note.bad', { text: tr`금이 ${num(lack)} 모자라요. 안 쓰는 장비를 팔면 금이 생겨요.` }) : el('p.note', { text: isPlate(sel.slot) ? tr`강화할 때마다 방어력이 ${Math.round(UPGRADE.perLevel * 100)}%, 최대 체력이 ${Math.round(UPGRADE.hp * 100)}%씩 올라요.` : tr`강화할 때마다 ${iga(mn.replace(' %', ''))} ${Math.round(UPGRADE.perLevel * 100)}%씩 올라요.` }), max ? '' : el('button.plaque.wax.wide', { disabled: lack > 0, tap: () => { G.emit('upgrade', sel); s.draw(); } }, tr('강화하기 '), coin(cost)));
       } else right.append(el('p.note', { text: tr('강화할 장비가 없어요. 적을 쓰러뜨려 장비부터 주우세요.') }));
       const y = s.body.querySelector('.b-left')?.scrollTop || 0; s.body.replaceChildren(el('div.b-left', null, worn, el('div.b-info', null, el('span', { text: tr('가방에서 고르기') }), coin(h.gold || 0)), grid), right); if (y) s.body.firstChild.scrollTop = y;
     };
+    /** 옵션 다시 뽑기: 줄 하나를 고르고 금을 내면 후보 둘이 나온다. 셋 가운데 하나를 누르면 끝난다 */
+    const affText = ([k, v]) => [el('span', { text: AFFIX[k].name }), el('b', { text: `+${v}${AFFIX[k].pct ? '%' : ''}` })];
+    function options(it) {
+      const head = el('div.o-h', null, el('span.f-ic', { svg: svg('smith') }), el('h3', { text: it.name, style: { color: RARITY[it.rar].color } }), it.re ? el('small', { text: tr`${it.re}번 바꿈` }) : ''), p = it.pick;
+      if (p) { const now = it.aff[p.i], opts = [now, ...p.o]; return [el('div.opt', null, head, opts.map((a, n) => el('button.o-r' + (n ? '.new' : ''), { tap: () => { line = -1; G.emit('repick', { it, n }); s.draw(); } }, el('i', { text: n ? tr('새 옵션') : tr('지금') }), ...affText(a)))), el('p.note', { text: tr('셋 가운데 하나를 고르세요.') })]; }
+      if (!it.aff.length) return [el('div.opt', null, head), el('p.note', { text: tr('옵션이 없는 장비예요. 마법 등급부터 옵션이 있어요.') })];
+      const cost = REROLL.cost(it.ilvl, it.re || 0), lack = cost - (h.gold || 0); if (line >= it.aff.length) line = -1;
+      return [el('div.opt', null, head, it.aff.map((a, i) => el('button.o-r' + (i === line ? '.on' : ''), { 'aria-pressed': String(i === line), tap: () => { line = i; snd('click'); s.draw(); } }, ...affText(a)))), lack > 0 ? el('p.note.bad', { text: tr`금이 ${num(lack)} 모자라요. 안 쓰는 장비를 팔면 금이 생겨요.` }) : el('p.note', { text: line < 0 ? tr('바꿀 옵션을 고르세요.') : tr('새 옵션 둘이 나와요. 지금 것도 고를 수 있어요.') }), el('button.plaque.wax.wide', { disabled: lack > 0 || line < 0, tap: () => { G.emit('reroll', { it, i: line }); s.draw(); } }, tr('새로 뽑기 '), coin(cost))];
+    }
     s.draw();
   }
   // ── 전체 지도 ──

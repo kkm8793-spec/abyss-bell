@@ -14,8 +14,8 @@ import { AREAS, BOONS, ORDER, CLASSES, COMMON_TALENTS, FOES, SCALE, SOULS, TALK 
 import * as STORY from '../js/story.js';
 const { ENDING } = STORY;
 import { absorb } from '../js/pact.js';
-import { calcStats, makeItem, sellPrice, power, talentOffer } from '../js/items.js';
-import { UPGRADE } from '../js/data.js';
+import { calcStats, reroll, repick, makeItem, sellPrice, power, talentOffer } from '../js/items.js';
+import { UPGRADE, REROLL } from '../js/data.js';
 import { createUI } from '../js/ui.js';
 import { createInput } from '../js/input.js';
 const Q = new URLSearchParams(location.search), cv = document.getElementById('c'), g = cv.getContext('2d'), S = Math.SQRT1_2, TILT = .79; let ppm = 35, cx = 0, cy = 0; const rnd = seeded(5);
@@ -40,6 +40,7 @@ function hero(cls, level = 7) {
 const foe = (type, x, z, o = {}) => { const F = FOES[type], f = { type, name: F.name, title: F.title, x, z, r: F.r, h: F.boss ? 3.4 : 1.8 * (F.r / .45) ** .4, hp: F.hp * .55, maxHp: F.hp, boss: F.boss, elite: [], st: {}, awake: true, lastHit: G.time, ...o }; G.foes.push(f); return f; };
 G.on('equip', it => { const h = G.hero, i = h.bag.indexOf(it), old = h.gear[it.slot]; if (i < 0) return; h.gear[it.slot] = it; old ? h.bag[i] = old : h.bag.splice(i, 1); calcStats(h); G.ui.refresh(); });
 const sell = it => { const h = G.hero, i = h.bag.indexOf(it); if (i >= 0) { h.bag.splice(i, 1); h.gold += sellPrice(it); } }; G.on('sell', it => { sell(it); G.ui.refresh(); }); G.on('sellAll', () => { const h = G.hero; for (const i of [...h.bag]) if (i.rar < 2 && !(h.gear[i.slot] && power(i) > power(h.gear[i.slot]))) sell(i); G.ui.refresh(); });
+G.on('reroll', ({ it, i }) => { const c = REROLL.cost(it.ilvl, it.re || 0); if (!it.pick && G.hero.gold >= c) { G.hero.gold -= c; reroll(it, i); } }); G.on('repick', ({ it, n }) => { repick(it, n); calcStats(G.hero); });
 G.on('upgrade', it => { const c = UPGRADE.cost(it.ilvl, it.up); if (G.hero.gold >= c && it.up < UPGRADE.max) { G.hero.gold -= c; it.up++; calcStats(G.hero); G.ui.refresh(); } });
 
 const ui = G.ui = createUI(document.getElementById('ui')); G.input = createInput(cv); window.G = G; window.ui = ui; window.wrap = wrap; window.result = null; const cls = Q.get('cls') || 'knight';

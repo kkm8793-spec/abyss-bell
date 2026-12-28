@@ -5,7 +5,17 @@ import { chance, pick, rand } from './core.js';
 let uid = Date.now() % 1e9;
 /** 전설이 떨어질 확률에 곱하는 값. 광고를 켠 판에서는 광고 상자가 전설을 늘 주므로 main이 낮춘다(광고가 없는 판에서 낮추면 전설을 얻을 길이 없다) */
 export const DROP = { legend: 1 };
-/** 아이템: {id, slot, name, rar 0..3, ilvl, main, aff:[[key,값]], leg?:전설id, up 강화단계, fresh 새것 표시} */
+const affRoll = (a, ilvl, rar) => Math.max(1, Math.round((rand(...AFFIX[a].roll) + AFFIX[a].grow * (ilvl - 1)) * (rar === 3 ? 1.2 : 1)));
+/** 옵션 다시 뽑기: i번째 옵션을 대신할 후보 둘. 다른 줄에 이미 있는 것은 안 나온다(같은 종류가 다른 수치로 나올 수는 있다). it.pick에 담아 두고 repick이 정한다 */
+export function reroll(it, i) {
+  const has = new Set(it.aff.filter((_, j) => j !== i).map(a => a[0])), keys = Object.keys(AFFIX).filter(a => !has.has(a) && (a !== 'speed' || it.slot === 'boots' || chance(.3))).sort(() => Math.random() - .5).slice(0, 2);
+  it.re = (it.re || 0) + 1; it.pick = { i, o: keys.map(a => [a, affRoll(a, it.ilvl, it.rar)]) }; return it.pick;
+}
+/** n: 0이면 지금 것 그대로, 1·2면 새 옵션 */
+export function repick(it, n) { const p = it.pick; if (!p) return; if (n && p.o[n - 1]) { it.aff[p.i] = p.o[n - 1]; if (!p.i && it.k) { it.k[0] = it.aff[0][0]; rename(it); } /* 이름 앞말은 첫 옵션에서 온다 */ } delete it.pick; }
+/** 저장에서 읽은 장비의 고르던 옵션이 온전한지 본다 */
+export function mendPick(it) { const p = it.pick, ok = p && it.aff[p.i] && Array.isArray(p.o) && p.o.length && p.o.every(a => Array.isArray(a) && Object.hasOwn(AFFIX, a[0]) && Number.isFinite(a[1])); if (!ok) delete it.pick; it.re = Math.max(0, Math.min(99, Math.floor(it.re) || 0)); return it; }
+/** 아이템: {id, slot, name, rar 0..3, ilvl, main, aff:[[key,값]], leg?:전설id, up 강화단계, re? 옵션을 바꾼 횟수, pick? 고르는 중인 새 옵션, fresh 새것 표시} */
 export function makeItem(ilvl, { rar, slot, cls = 'knight', leg, luck = 1 } = {}) {
   if (rar === undefined) { const r = Math.random() / luck; rar = r < .025 * DROP.legend ? 3 : r < .15 ? 2 : r < .52 ? 1 : 0; }
   let L = null;
@@ -13,7 +23,7 @@ export function makeItem(ilvl, { rar, slot, cls = 'knight', leg, luck = 1 } = {}
   slot ??= pick(Object.keys(SLOTS)); ilvl = Math.max(1, Math.round(ilvl));
   const k = RARITY[rar].k * rand(.93, 1.07), main = Math.round((slot === 'weapon' ? 5 + ilvl * 3.3 : slot === 'charm' ? 4 + ilvl * .8 : slot === 'armor' ? 5 + ilvl * 2 : 3 + ilvl * 1.2) * k);
   const keys = Object.keys(AFFIX).sort(() => Math.random() - .5), aff = [];
-  for (const a of keys) { if (aff.length >= RARITY[rar].affix) break; if (a === 'speed' && slot !== 'boots' && chance(.7)) continue; const A = AFFIX[a]; aff.push([a, Math.round((rand(...A.roll) + A.grow * (ilvl - 1)) * (rar === 3 ? 1.2 : 1))]); }
+  for (const a of keys) { if (aff.length >= RARITY[rar].affix) break; if (a === 'speed' && slot !== 'boots' && chance(.7)) continue; aff.push([a, affRoll(a, ilvl, rar)]); }
   const b = slot === 'weapon' ? BASES.weapon[cls] : BASES[slot], base = b[Math.min(b.length - 1, Math.floor(rand(0, 1 + ilvl / 3)))];
   return { id: ++uid, slot, name: L ? L.name : aff[0] ? `${PREFIX[aff[0][0]]} ${base}` : base, k: L ? undefined : [aff[0]?.[0] || 0, slot === 'weapon' ? cls : 0, b.indexOf(base)], rar, ilvl, main, aff, leg: L?.id, up: 0, fresh: true };
 }

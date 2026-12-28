@@ -457,5 +457,15 @@
 "대장장이 브람에게 무기 강화 맡기기": "Have Bram the Smith upgrade your weapon",
 "야영지의 대장장이에게 무기 강화를 맡기면 훨씬 수월해요": "Have the smith at camp upgrade your weapon. It makes this much easier.",
 "강화로 최대 체력": "Max health from upgrades",
-"강화할 때마다 방어력이 {0}%, 최대 체력이 {1}%씩 올라요.": "Each upgrade adds {0}% armor and {1}% max health."
+"강화할 때마다 방어력이 {0}%, 최대 체력이 {1}%씩 올라요.": "Each upgrade adds {0}% armor and {1}% max health.",
+"강화": "Upgrade",
+"옵션": "Stats",
+"{0}번 바꿈": "Changed {0}×",
+"새 옵션": "New",
+"지금": "Now",
+"셋 가운데 하나를 고르세요.": "Pick one of the three.",
+"옵션이 없는 장비예요. 마법 등급부터 옵션이 있어요.": "This item has no bonus stats. Magic items and better do.",
+"바꿀 옵션을 고르세요.": "Pick the stat you want to change.",
+"새 옵션 둘이 나와요. 지금 것도 고를 수 있어요.": "You get two new stats to choose from, or keep the one you have.",
+"새로 뽑기 ": "Reroll "
 }

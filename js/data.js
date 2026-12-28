@@ -196,6 +196,8 @@ export const LEGENDS = [
 ];
 /** hp: 투구·갑옷·장화를 한 단계 강화할 때마다 늘어나는 최대 체력. 방어력만으로는 강화한 티가 거의 안 난다 */
 export const UPGRADE = { max: 5, perLevel: .12, hp: .03, cost: (ilvl, up) => Math.round((25 + ilvl * 14) * (1 + up * .9)) };
+/** 옵션 다시 뽑기: 고른 옵션 하나 대신 새 옵션 둘이 나오고, 셋 가운데 하나를 고른다. 같은 장비를 바꿀수록 비싸진다. n: 이 장비에서 이미 바꾼 횟수 */
+export const REROLL = { cost: (ilvl, n) => Math.round((40 + ilvl * 22) * (1 + n * .5)) };
 
 // ── 적 ── (hp·dmg는 레벨 1 기준)
 export const FOES = {
