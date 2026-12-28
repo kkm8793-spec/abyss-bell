@@ -61,7 +61,7 @@ export function createMenus(sheets, leaf) {
   }
   // ── 대장간 ──
   function smith() {
-    if (sheets.find('smith')) return; const h = G.hero; if (!h) return; snd('open'); const tabs = el('div.tabs', { role: 'tablist' }), s = sheets.open('smith', { title: tr('대장장이 브람'), cls: 'smith', extra: tabs }); let tab = 'up', line = -1, sel = h.gear.weapon || Object.values(h.gear).find(Boolean) || h.bag[0] || null, lastUp = sel?.up, spark = false;
+    if (sheets.find('smith')) return; const h = G.hero; if (!h) return; snd('open'); const tabs = el('div.tabs', { role: 'tablist' }), s = sheets.open('smith', { title: tr('대장장이 브람'), cls: 'smith', extra: tabs }), due = [...Object.values(h.gear), ...h.bag].find(i => i?.pick) /* 고르다 만 옵션이 있으면 그 장비부터 */; let tab = due ? 'opt' : 'up', line = -1, sel = due || h.gear.weapon || Object.values(h.gear).find(Boolean) || h.bag[0] || null, lastUp = sel?.up, spark = false;
     s.draw = () => {
       if (sel && !h.bag.includes(sel) && h.gear[sel.slot] !== sel) sel = null; spark = sel && lastUp !== undefined && sel.up > lastUp; lastUp = sel?.up; const pickIt = it => () => { if (sel !== it) line = -1; sel = it; lastUp = it.up; snd('click'); s.draw(); };
       tabs.replaceChildren(...[['up', tr('강화')], ['opt', tr('옵션')]].map(([k, n]) => el('button.tab' + (tab === k ? '.on' : ''), { role: 'tab', 'aria-selected': String(tab === k), tap: () => { if (tab !== k) { tab = k; snd('click'); s.draw(); } } }, n))); s.el.dataset.tab = tab;
