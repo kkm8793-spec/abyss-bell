@@ -11,7 +11,7 @@ export const CLASSES = {
     skills: [
       { id: 'cleave', name: tr('대검 연격'), icon: 'sword', aim: 'dir', range: 2.7, cd: 0, cost: 0, mul: 1.2, desc: tr('3연속 베기. 마지막 일격은 땅을 울리며 크게 때린다. 맞힐 때마다 분노 획득.') },
       { id: 'dash', name: tr('돌진 베기'), icon: 'dash', aim: 'dir', range: 7, cd: 5, cost: 15, mul: 2.3, desc: tr('조준한 방향으로 돌진하며 경로의 적을 모두 벤다. 돌진 중 무적.') },
-      { id: 'whirl', name: tr('피의 회오리'), icon: 'whirl', aim: 'self', hold: true, range: 3.1, cd: 1.5, cost: 8, drain: 20, mul: .88, desc: tr('누르는 동안 회전하며 이동. 초당 분노 20을 쓰고 주변 적을 계속 벤다. 도는 동안 받는 피해가 25% 줄어든다.') },
+      { id: 'whirl', name: tr('피의 회오리'), icon: 'whirl', aim: 'self', hold: true, range: 3.1, cd: 1.5, cost: 8, drain: 20, mul: .88, desc: tr('누르는 동안 회전하며 이동. 초당 분노 20을 쓰고 주변 적을 계속 벤다. 도는 동안 받는 피해가 25%, 날아오는 공격은 70% 줄어든다.') },
       { id: 'leap', name: tr('대지 파쇄'), icon: 'leap', aim: 'point', range: 8.5, radius: 3.6, cd: 9, cost: 25, mul: 3.6, desc: tr('조준한 곳으로 뛰어올라 내려찍는다. 넓은 범위 피해와 기절.') },
       { id: 'judge', name: tr('심판의 검비'), icon: 'judge', aim: 'self', range: 8, cd: 38, cost: 0, mul: 2.7, ult: true, desc: tr('거대한 핏빛 검이 주변에 쏟아지고, 마지막 대검이 모든 것을 가른다.') },
     ],
@@ -21,7 +21,7 @@ export const CLASSES = {
       { id: 'dashWave', name: tr('검풍'), skill: 1, desc: tr('돌진이 끝날 때 앞으로 뻗는 검기를 날린다.') },
       { id: 'whirlPull', name: tr('소용돌이'), skill: 2, desc: tr('회오리가 주변 적을 끌어당긴다.') },
       { id: 'whirlFire', name: tr('불타는 회오리'), skill: 2, desc: tr('회오리가 불길을 두르고 화상을 입힌다.') },
-      { id: 'whirlHeal', name: tr('피의 갈증'), skill: 2, desc: tr('회오리로 준 피해의 6%만큼 회복한다. 1초에 최대 체력의 8%까지.') },
+      { id: 'whirlHeal', name: tr('피의 갈증'), skill: 2, desc: tr('회오리로 준 피해의 6%만큼 회복한다. 1초에 최대 체력의 5%까지, 둘러싸이면 10%까지.') },
       { id: 'leapQuake', name: tr('여진'), skill: 3, desc: tr('착지 후 0.5초 간격으로 여진이 2번 더 퍼진다.') },
       { id: 'leapArmor', name: tr('강철 의지'), skill: 3, desc: tr('착지하면 4초간 받는 피해가 40% 줄어든다.') },
       { id: 'leapReset', name: tr('연속 강하'), skill: 3, desc: tr('대지 파쇄로 적을 처치하면 재사용 대기시간이 70% 줄어든다.') },
@@ -170,12 +170,13 @@ export const LEGENDS = [
   { id: 'ember', slot: 'armor', name: tr('잿불 심장'), desc: tr('처치한 적이 폭발해 주변에 120% 화염 피해를 준다.') },
   { id: 'frost', slot: 'helm', name: tr('서리 어금니'), desc: tr('공격이 적을 차갑게 하고, 5번 맞히면 얼린다.') },
   { id: 'skulls', slot: 'charm', name: tr('망자의 합창'), desc: tr('전투 중 6초마다 추적하는 해골 3개를 날린다.') },
-  { id: 'oath', slot: 'weapon', name: tr('피의 서약'), desc: tr('피해의 4%를 회복한다(1초에 최대 체력의 8%까지). 체력이 40% 아래면 피해 +40%.') },
+  { id: 'oath', slot: 'weapon', name: tr('피의 서약'), desc: tr('피해의 4%를 회복한다(1초에 최대 체력의 5%까지, 둘러싸이면 10%까지). 체력이 40% 아래면 피해 +40%.') },
   { id: 'bell', slot: 'charm', name: tr('멎은 심장'), desc: tr('간파에 성공하면 주변 적의 심장이 멎어 1.5초 얼어붙는다.') },
   { id: 'twin', slot: 'helm', name: tr('쌍둥이 그림자'), desc: tr('첫 번째 스킬이 30% 확률로 대기시간 없이 다시 준비된다.') },
   { id: 'comet', slot: 'boots', name: tr('혜성 발자국'), desc: tr('회피한 자리가 폭발해 150% 피해를 준다.') },
 ];
-export const UPGRADE = { max: 5, perLevel: .12, cost: (ilvl, up) => Math.round((25 + ilvl * 14) * (1 + up * .9)) };
+/** hp: 투구·갑옷·장화를 한 단계 강화할 때마다 늘어나는 최대 체력. 방어력만으로는 강화한 티가 거의 안 난다 */
+export const UPGRADE = { max: 5, perLevel: .12, hp: .03, cost: (ilvl, up) => Math.round((25 + ilvl * 14) * (1 + up * .9)) };
 
 // ── 적 ── (hp·dmg는 레벨 1 기준)
 export const FOES = {
@@ -210,11 +211,12 @@ export const AFFIXES = {
 /** 레벨에 따른 배수. 11까지(1장) · 24까지(2·3장) · 그 뒤(악몽·지옥·탑)로 갈수록 완만하다. 장비가 자라는 만큼에 맞췄다 */
 const grow = (a, b, c = b) => l => a ** Math.min(l - 1, 10) * b ** clampL(l - 11, 13) * c ** Math.max(0, l - 24), clampL = (v, m) => Math.max(0, Math.min(m, v));
 export const SCALE = { hp: l => 1.75 * grow(1.19, 1.16, 1.075)(l), dmg: l => 1.6 * grow(1.115, 1.08, 1.025)(l), xp: grow(1.16, 1.1), need: l => Math.round(85 * grow(1.3, 1.2)(l)) };
-/** 구역마다 적이 거세지는 정도(AREAS의 up). up이 없으면(1장·탑) 이 기준 그대로다. 영웅은 레벨·장비·특성·흡수한 힘이 한꺼번에 쌓여, 적 레벨만으로는 갈수록 쉬워졌다
+/** 구역마다 적이 거세지는 정도(AREAS의 up). up이 없으면(1장·탑) 이 기준 그대로다. 영웅은 레벨·장비·특성·흡수한 힘이 한꺼번에 쌓여, 적 레벨만으로는 갈수록 쉬워졌다.
+ * 2장은 장비 강화 2단계, 3장은 3단계를 한 영웅에 맞췄다. 줍기만 한 장비로는 2장이 빠듯하고 3장 보스에서 막힌다(test/balance.py area force=0, force=3)
  * hp·dmg 일반 적, bhp·bdmg 보스, cd 공격 사이 쉬는 시간, tk 예고 시간, grit 연속으로 맞을 때 움찔하는 한도, gang·shots 한꺼번에 덤비는 근접·원거리 적, see 알아채는 거리, crowd 이만큼 깨어 있으면 더는 스스로 깨지 않는다(폰) */
 const PLAIN = { hp: 1, dmg: 1, bhp: 1, bdmg: 1, cd: 1, tk: 1, grit: 1, gang: 3, shots: 2, see: 9.5, crowd: 99 };
 /** 악몽·지옥은 1장도 보통 3장만큼 거세게 시작한다. 안 그러면 다음 난이도의 1장이 보통 3장보다 쉽다. more: 장이 깊어질 때마다 더해지는 비율 */
-const DEEP = { hp: 2.4, dmg: 3.5, bhp: 1.7, bdmg: 2.5, cd: .6, tk: .9, grit: .5, gang: 4, shots: 3, see: 11, crowd: 15, more: .03 };
+const DEEP = { hp: 2.9, dmg: 4.5, bhp: 2.2, bdmg: 3.5, cd: .6, tk: .9, grit: .5, gang: 4, shots: 3, see: 11, crowd: 15, more: .03 };
 export const riseOf = (id, diff = 0) => {
   const A = AREAS[id]; if (!A?.ch) return PLAIN; if (!diff) return A.up ? { ...PLAIN, ...A.up } : PLAIN; const u = { ...PLAIN, ...DEEP }, k = 1 + DEEP.more * (A.ch - 1); for (const q of ['hp', 'dmg', 'bhp', 'bdmg']) u[q] *= k; return u;
 };
@@ -228,12 +230,12 @@ export const AREAS = {
   abbey: { ch: 1, name: tr('가라앉은 수도원'), theme: 'abbey', music: 'dark', lv: 4, foes: ['skel', 'skel', 'archer', 'cultist', 'zombie'], packs: 10, elites: 1, seals: 3, mid: 'prior', next: 'crypt', goal: tr('봉인의 촛대 3개를 부수기') },
   crypt: { ch: 1, name: tr('숨죽인 납골당'), theme: 'crypt', music: 'dark', lv: 7, foes: ['wraith', 'bloater', 'skel', 'cultist', 'hound', 'archer'], brutes: 3, packs: 10, elites: 3, mid: 'embalm', next: 'belfry', goal: tr('염습사 오스카를 찾아 쓰러뜨리기') },
   belfry: { ch: 1, name: tr('거꾸로 선 탑'), theme: 'belfry', music: 'boss', lv: 10, arena: true, boss: 'ringer', next: 'camp', goal: tr('거인 모르반을 쓰러뜨리기') },
-  city: { ch: 2, name: tr('불 꺼진 거리'), up: { hp: 1.9, dmg: 2.05, bhp: 2, bdmg: 1.7, cd: .66, tk: .95, grit: .6, gang: 4, shots: 3, see: 10.5, crowd: 15 }, theme: 'city', music: 'dark', lv: 12, foes: ['sleeper', 'sleeper', 'lampman', 'hound', 'hound', 'zombie'], brutes: 2, packs: 10, elites: 3, mid: 'lamp', next: 'bath', goal: tr('야경꾼 도로테를 찾아 쓰러뜨리기') },
-  bath: { ch: 2, name: tr('물 고인 목욕탕'), up: { hp: 1.9, dmg: 1.8, bhp: 1.9, bdmg: 1.75, cd: .66, tk: .95, grit: .6, gang: 4, shots: 3, see: 10.5, crowd: 15 }, theme: 'bath', music: 'dark', lv: 14, foes: ['sleeper', 'bloater', 'lampman', 'wraith', 'cultist'], brutes: 2, packs: 10, elites: 4, mid: 'bather', next: 'bed', goal: tr('때밀이 구스타프를 찾아 쓰러뜨리기') },
-  bed: { ch: 2, name: tr('군주의 침실'), up: { hp: 1.9, dmg: 1.8, bhp: 1.75, bdmg: 1.45, cd: .7, tk: .95, grit: .6, gang: 4 }, theme: 'bed', music: 'boss', lv: 16, arena: true, boss: 'sleep', next: 'camp', goal: tr('잠의 군주 누메아를 깨우기') },
-  regrave: { ch: 3, name: tr('기억하는 묘지'), up: { hp: 2.15, dmg: 2.35, bhp: 1.75, bdmg: 2, cd: .6, tk: .9, grit: .5, gang: 5, shots: 3, see: 11, crowd: 15 }, theme: 'grave', mood: 'memory', music: 'dark', lv: 18, foes: ['skel', 'archer', 'hound', 'zombie', 'wraith'], brutes: 3, packs: 10, elites: 4, mid: 'warden', next: 'rehouse', goal: tr('문지기를 찾아 쓰러뜨리기') },
-  rehouse: { ch: 3, name: tr('엘리즈의 집'), up: { hp: 2.15, dmg: 2.4, bhp: 1.8, bdmg: 2.05, cd: .56, tk: .9, grit: .45, gang: 5, shots: 3, see: 11, crowd: 15 }, theme: 'abbey', mood: 'memory', music: 'dark', lv: 20, foes: ['cultist', 'wraith', 'skel', 'lampman', 'sleeper', 'bloater'], brutes: 3, packs: 10, elites: 5, mid: 'echo', next: 'mirror', goal: tr('기억 속의 모르반을 찾아 쓰러뜨리기') },
-  mirror: { ch: 3, name: tr('내 방'), up: { hp: 2.15, dmg: 2.4, bhp: 1.8, bdmg: 2.2, cd: .6, tk: .9, grit: .45 }, theme: 'mirror', music: 'boss', lv: 22, arena: true, boss: 'self', next: 'camp', goal: tr('나를 쓰러뜨리기') },
+  city: { ch: 2, name: tr('불 꺼진 거리'), up: { hp: 2.3, dmg: 2.9, bhp: 2.3, bdmg: 2.8, cd: .66, tk: .95, grit: .6, gang: 4, shots: 3, see: 10.5, crowd: 15 }, theme: 'city', music: 'dark', lv: 12, foes: ['sleeper', 'sleeper', 'lampman', 'hound', 'hound', 'zombie'], brutes: 2, packs: 10, elites: 3, mid: 'lamp', next: 'bath', goal: tr('야경꾼 도로테를 찾아 쓰러뜨리기') },
+  bath: { ch: 2, name: tr('물 고인 목욕탕'), up: { hp: 2.3, dmg: 2.7, bhp: 2.2, bdmg: 2.5, cd: .66, tk: .95, grit: .6, gang: 4, shots: 3, see: 10.5, crowd: 15 }, theme: 'bath', music: 'dark', lv: 14, foes: ['sleeper', 'bloater', 'lampman', 'wraith', 'cultist'], brutes: 2, packs: 10, elites: 4, mid: 'bather', next: 'bed', goal: tr('때밀이 구스타프를 찾아 쓰러뜨리기') },
+  bed: { ch: 2, name: tr('군주의 침실'), up: { hp: 2.3, dmg: 2.6, bhp: 2.05, bdmg: 2.2, cd: .7, tk: .95, grit: .6, gang: 4 }, theme: 'bed', music: 'boss', lv: 16, arena: true, boss: 'sleep', next: 'camp', goal: tr('잠의 군주 누메아를 깨우기') },
+  regrave: { ch: 3, name: tr('기억하는 묘지'), up: { hp: 2.9, dmg: 3.7, bhp: 2.3, bdmg: 3.2, cd: .6, tk: .9, grit: .5, gang: 5, shots: 3, see: 11, crowd: 15 }, theme: 'grave', mood: 'memory', music: 'dark', lv: 18, foes: ['skel', 'archer', 'hound', 'zombie', 'wraith'], brutes: 3, packs: 10, elites: 4, mid: 'warden', next: 'rehouse', goal: tr('문지기를 찾아 쓰러뜨리기') },
+  rehouse: { ch: 3, name: tr('엘리즈의 집'), up: { hp: 2.9, dmg: 3.8, bhp: 2.4, bdmg: 3.6, cd: .56, tk: .9, grit: .45, gang: 5, shots: 3, see: 11, crowd: 15 }, theme: 'abbey', mood: 'memory', music: 'dark', lv: 20, foes: ['cultist', 'wraith', 'skel', 'lampman', 'sleeper', 'bloater'], brutes: 3, packs: 10, elites: 5, mid: 'echo', next: 'mirror', goal: tr('기억 속의 모르반을 찾아 쓰러뜨리기') },
+  mirror: { ch: 3, name: tr('내 방'), up: { hp: 2.9, dmg: 3.8, bhp: 2.3, bdmg: 3.7, cd: .6, tk: .9, grit: .45 }, theme: 'mirror', music: 'boss', lv: 22, arena: true, boss: 'self', next: 'camp', goal: tr('나를 쓰러뜨리기') },
   /** 무한의 탑. 층마다 다시 지어진다. 이야기 순서(ORDER)에 들지 않는다 */
   tower: { name: tr('무한의 탑'), theme: 'belfry', music: 'battle', lv: 1, arena: true, tower: true, next: 'tower', goal: tr('모두 쓰러뜨리기') },
 };

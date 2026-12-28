@@ -163,9 +163,11 @@ async function take(key, x, z) {
 }
 const frame = () => TEST ? nap() : new Promise(r => { let ok = false; const f = () => { if (!ok) { ok = true; r(); } }; requestAnimationFrame(f); setTimeout(f, 60); });
 function disposeNpcs() { zone?.npcs.forEach(n => { G.scene.remove(n.rig.object); n.rig.dispose(); }); if (zone) zone.npcs = []; }
+/** 무기를 강화할 때가 됐나: 2장은 2단계, 3장은 3단계까지, 금이 모자라지 않을 때. 2장부터는 강화 없이는 버겁다(AREAS의 up) */
+const forge = ch => { const w = G.hero.gear.weapon, to = P.diff ? 5 : ch > 1 ? ch : 0; return !!w && w.up < to && !P.done.mirror && G.hero.gold >= UPGRADE.cost(w.ilvl, w.up); };
 function objective() {
   const id = zone.id, A = AREAS[id]; let s;
-  if (id === 'camp') { const n = nextArea(); s = !P.flags.intro ? tr('엘리즈 수녀와 이야기하기') : P.done.mirror ? tr('탑에 오르거나 쉬기') : n === 'grave' ? tr('북쪽 문으로 나가 안개 묘지로 가기') : tr`지도석으로 ${AREAS[n].name}에 가기`; }
+  if (id === 'camp') { const n = nextArea(); s = !P.flags.intro ? tr('엘리즈 수녀와 이야기하기') : forge(AREAS[n].ch) ? tr('대장장이 브람에게 무기 강화 맡기기') : P.done.mirror ? tr('탑에 오르거나 쉬기') : n === 'grave' ? tr('북쪽 문으로 나가 안개 묘지로 가기') : tr`지도석으로 ${AREAS[n].name}에 가기`; }
   else if (P.done[id] || zone.exitOpen) s = A.next === 'camp' ? tr('야영지로 돌아가기') : tr('아래로 내려가는 문으로 가기'); else s = A.seals && zone.seals < A.seals ? tr`봉인의 촛대 부수기 ${zone.seals}/${A.seals}` : A.mid && !zone.midDown ? tr`${FOES[A.mid].name} 쓰러뜨리기` : A.goal; G.ui.objective(s);
 }
 /** 보스와 싸우는 중이거나, 쓰러뜨린 뒤 마무리(열쇠·결말)를 기다리는 중 */
@@ -333,7 +335,7 @@ function wire() {
   G.on('sell', it => { const g = sell(it); if (g) { G.audio.play('coin'); G.ui.refresh(); save(); } });
   G.on('lang', l => { save(); settled(() => setLang(l)); });
   G.on('sellAll', () => { let s = 0; for (const it of [...G.hero.bag]) if (it.rar < 2 && !(G.hero.gear[it.slot] && power(it) > power(G.hero.gear[it.slot]))) s += sell(it); if (s) { G.audio.play('coin'); G.ui.toast(tr`골드 +${s}`, '#ffd84a'); } G.ui.refresh(); save(); });
-  G.on('upgrade', it => { const h = G.hero, c = UPGRADE.cost(it.ilvl, it.up); if (it.up >= UPGRADE.max || h.gold < c) { G.audio.play('close'); return; } h.gold -= c; it.up++; h.refresh(); G.audio.play('hammer'); G.ui.refresh(); save(); });
+  G.on('upgrade', it => { const h = G.hero, c = UPGRADE.cost(it.ilvl, it.up); if (it.up >= UPGRADE.max || h.gold < c) { G.audio.play('close'); return; } h.gold -= c; it.up++; h.refresh(); G.audio.play('hammer'); G.ui.refresh(); if (zone?.id === 'camp') objective(); save(); });
   G.on('setting', ({ key, value }) => { if (key === 'music' || key === 'sfx') G.audio.set({ [key]: value }); else if (key === 'quality') G.gfx.setQuality(value); else if (key === 'shake') G.noShake = !value; else if (key === 'reset') { P = null; G.hero = null; wipe(slot).then(() => location.reload()); } else if (key === 'title') location.reload(); });
   G.on('travelCamp', () => { if (!zone || moving) return; if (zone.id === 'tower') return leaveTower(); if (bossBusy() || G.hero.dead) { G.ui.toast(tr('지금은 돌아갈 수 없어요'), '#ff8a6a'); return; } if (G.mode === 'play' && zone.id !== 'camp' && !G.ui.blocking) travel('camp'); });
   G.on('quit', () => { save(); P = null; try { sessionStorage.setItem('abyss-go', 'chars'); } catch { /* 막힌 환경 */ } settled(() => location.reload()); });
@@ -341,7 +343,7 @@ function wire() {
   G.on('cast', i => { if (i === 4) G.demon.rise('ult'); });
   G.on('perfect', () => { G.input.vibrate?.(30); G.audio.muffle?.(true); clearTimeout(wire.m); wire.m = setTimeout(() => G.audio.muffle?.(false), 600); });
   G.on('heroHurt', k => { G.gfx.hurt(clamp(.35 + k * 2, 0, 1)); G.input.vibrate?.(k > .15 ? 60 : 25); });
-  G.on('heroDead', async () => { const h = G.hero, here = zone; if (!run) P.deaths++; G.slowmo(.25, 1.2); G.audio.music(null, .8); G.audio.play('die'); const lost = Math.floor(h.gold * .1); await real(2.2); if (zone !== here || moving) return; if (here.bossState === 3 && (here.settling || run)) { h.revive(); return; } /* 보스와 함께 쓰러졌으면 이긴 것으로 친다 */ G.ui.closeAll(); G.ui.boss(null); G.mode = 'talk'; G.input.enabled = false; if (run) return towerOver(); const how = await G.ui.death({ by: h.hurtBy || tr('어둠'), gold: lost, ad: here.rose ? null : (offer, yes, no) => reward('revive', { offer, yes, no }) }); if (how === 'ad' && zone === here && !moving) return rise(); h.gold -= lost; await travel(zone.id); });
+  G.on('heroDead', async () => { const h = G.hero, here = zone; if (!run) P.deaths++; G.slowmo(.25, 1.2); G.audio.music(null, .8); G.audio.play('die'); const lost = Math.floor(h.gold * .1); await real(2.2); if (zone !== here || moving) return; if (here.bossState === 3 && (here.settling || run)) { h.revive(); return; } /* 보스와 함께 쓰러졌으면 이긴 것으로 친다 */ G.ui.closeAll(); G.ui.boss(null); G.mode = 'talk'; G.input.enabled = false; if (run) return towerOver(); const how = await G.ui.death({ by: h.hurtBy || tr('어둠'), gold: lost, tip: forge(AREAS[here.id].ch) && h.gold - lost >= UPGRADE.cost(h.gear.weapon.ilvl, h.gear.weapon.up), ad: here.rose ? null : (offer, yes, no) => reward('revive', { offer, yes, no }) }); if (how === 'ad' && zone === here && !moving) return rise(); h.gold -= lost; await travel(zone.id); });
   G.on('bossPhase', f => { const t = BOSS[f.type].say?.[f.phase] ?? { ringer: ['', '', tr('심장이 든 쇠우리가 떨어진다'), tr('바르낙이 모르반을 찢고 나오려 한다')], digger: ['', '', tr('그롬의 뱃속에서 묻힌 자들이 기어 나온다')] }[f.type]?.[f.phase]; if (t) G.ui.toast(t, '#ff8a6a'); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); last = 0; }); addEventListener('pagehide', save);
 }

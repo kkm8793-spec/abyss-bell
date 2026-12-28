@@ -3,7 +3,7 @@ python3 test/balance.py run knight [skilled] [up] [night] [n=1] [out=/tmp/bal/x.
 python3 test/balance.py area x.jsonl city,bed [skilled] [n=3] [diff=0] [out=…]          남겨 둔 영웅으로 그 구역만 다시(죽으면 다시 하되 여섯 번까지)
 python3 test/balance.py table a.jsonl b.jsonl … [diff=1]                                        표로 보기
 dodge=0.7: 예고를 보고 구를 초당 확률(서툰 봇 2.5, 능숙한 봇 9). 봇은 조준이 완벽해서 1장에서도 안 죽는다. 사람에 가깝게 보려면 낮춘다
-up: 골드가 되는 대로 장비를 강화한다(사람은 강화한다. autoplay의 봇은 안 한다)"""
+up: 골드가 되는 대로 장비를 강화한다(사람은 강화한다. autoplay의 봇은 안 한다)   upto=1,2,3: 1장, 2장, 3장에서 이 단계까지만(기본 5,5,5)"""
 import sys, json, time, pathlib, statistics as st
 H = pathlib.Path(__file__).parent; sys.path.insert(0, str(H.parent / 'tools')); sys.path.insert(0, str(H))
 A = sys.argv[1:]; opt = dict(a.split('=', 1) for a in A if '=' in a); A = [a for a in A if '=' not in a]; mode = A[0]; ORDER = 'grave abbey crypt belfry city bath bed regrave rehouse mirror'.split()
@@ -34,7 +34,7 @@ PROBE = """async ([up,diff])=>{const I=await import('./js/items.js'),D=await imp
  G.on('heroDead',o=>{const c=X.cur;if(!c)return;const s=G.hero.stats,r=s.armor/(s.armor+45+13*(o.level??1)),k=o.dmg*(1-r)*(1-(G.hero.dr||0))*(1-(s.guard||0))/s.maxHp;c.took+=k;(BN.has(o.name)?c.bhit:c.hit).push(+k.toFixed(3));c.deaths++;c.why.push(o.name);if(k>.4)c.big.push([o.name,+k.toFixed(2)])});
  X.tick=()=>{const h=G.hero;if(!h||!zone||G.mode==='load')return;if(zone!==X.last){X.last=zone;if(zone.id==='camp'){if(X.cur){X.cur.done=true;X.rows.push(X.cur);X.cur=null}X.camp=true}else if(!X.cur||X.cur.area!==zone.id){if(X.cur){X.cur.done=true;X.rows.push(X.cur)}X.cur=mk();X.cur.snap=X.hero()}else X.cur.tries++;X.bt=0;X.pot=h.potions}
   const c=X.cur;if(!c||G.mode!=='play')return;c.time+=1/30;if(zone.bossState===2)X.bt+=1/30;if(h.potions<X.pot)c.pot++;X.pot=h.potions;const q=h.hp/h.stats.maxHp;if(!h.dead&&q<.3&&!X.lowOn){X.lowOn=true;c.low++}else if(q>.55)X.lowOn=false;let n=0;for(const f of G.foes){if(f.dead)continue;if(f.awake)n++;if(f.t0===undefined&&f.hp<f.maxHp)f.t0=G.time}c.awake=Math.max(c.awake,n);
-  if(up&&!(X.ut=(X.ut||0)-1>0?X.ut-1:0)){X.ut=60;for(const s of ['weapon','armor','weapon','helm','charm','boots']){const it=h.gear[s];if(it&&it.up<5&&h.gold>D.UPGRADE.cost(it.ilvl,it.up)*(s==='weapon'?1:1.6)&&it.ilvl>=h.level-6){G.emit('upgrade',it);break}}}}}"""
+  if(up&&!(X.ut=(X.ut||0)-1>0?X.ut-1:0)){X.ut=60;for(const s of ['weapon','armor','weapon','helm','charm','boots']){const it=h.gear[s];if(it&&it.up<UPTO[(D.AREAS[G.area].ch||1)-1]&&h.gold>D.UPGRADE.cost(it.ilvl,it.up)*(s==='weapon'?1:1.6)&&it.ilvl>=h.level-6){G.emit('upgrade',it);break}}}}}"""
 RUN = """async (n)=>{const t0=performance.now();for(let i=0;i<n;i++){Bot.tick(1/30);step(1/30,false);X.tick();if(i%4==0)await new Promise(r=>setTimeout(r));if(window.ENDED||performance.now()-t0>20000)break}const h=G.hero;return {area:G.area,mode:G.mode,t:Math.round(P?.time||0),lv:h?.level,hp:h&&Math.round(h.hp)+'/'+h.stats.maxHp,atk:h&&Math.round(h.stats.atk),deaths:P?.deaths,kills:h?.kills,seen:zone?.seen.size,boss:zone?.foe&&Math.round(zone.foe.hp),ended:!!window.ENDED,rows:X.rows.splice(0),tries:X.cur?.tries||0}}"""
 sk = 'skilled' in A; up = 'up' in A; n = int(opt.get('n', 1)); diff = int(opt.get('diff', 0)); OUT = pathlib.Path(opt.get('out', '/tmp/bal/last.jsonl')); OUT.parent.mkdir(parents=True, exist_ok=True); out = open(OUT, 'a'); T0 = time.time(); limit = float(opt.get('limit', 560)); got = []
 def put(rows, **k):
@@ -58,7 +58,7 @@ def play(pg, stop):
 # 예고를 본 뒤 피할지 정하는 틈을 게임 시간 0.6초로 묶는다(autoplay는 실제 시간 40ms라 컴퓨터가 바쁘면 봇이 서툴러진다)
 WARN = "()=>{let u=0;Object.defineProperty(window,'warned',{configurable:true,get:()=>G.time<u,set(v){if(v)u=G.time+.6}})}"
 SET = json.loads(opt.get('set', '{}'))   # 고치지 않고 수치만 바꿔 재기: set='{"city":{"hp":2}}'
-def start(pg, cls): pg.wait_for_function('window.READY&&READY()'); pg.evaluate(WARN); pg.add_script_tag(content=(H / 'bot.js').read_text().replace('window.SKILLED ? 9 : 2.5', str(float(opt['dodge'])) if 'dodge' in opt else 'window.SKILLED ? 9 : 2.5')); pg.evaluate(SETUP, [cls, sk]); pg.evaluate(PROBE, [up, diff]); pg.evaluate("async s=>{const D=await import('./js/data.js');for(const k in s)D.AREAS[k].up={...D.AREAS[k].up,...s[k]}}", SET)
+def start(pg, cls): pg.wait_for_function('window.READY&&READY()'); pg.evaluate(WARN); pg.add_script_tag(content=(H / 'bot.js').read_text().replace('window.SKILLED ? 9 : 2.5', str(float(opt['dodge'])) if 'dodge' in opt else 'window.SKILLED ? 9 : 2.5')); pg.evaluate(SETUP, [cls, sk]); pg.evaluate('u=>{window.UPTO=u}', [int(x) for x in opt.get('upto', '5,5,5').split(',')]); pg.evaluate(PROBE, [up, diff]); pg.evaluate("async s=>{const D=await import('./js/data.js');for(const k in s)D.AREAS[k].up={...D.AREAS[k].up,...s[k]}}", SET)
 if mode == 'run':
     for i in range(n):
         for cls in A[1].split(','):
@@ -80,7 +80,7 @@ else:
                     if time.time() - T0 > limit: break
                     tag = dict(cls=s['cls'], sk=sk, up=s.get('up'), run=i, diff=diff)
                     if pg.evaluate('G.hero.cls') != s['cls']: pg.evaluate('c=>{G.hero.cls===c||begin(c);0}', s['cls']); pg.wait_for_function('c=>G.hero&&G.hero.cls===c', arg=s['cls'], polling=50); camp(pg)
-                    pg.evaluate('([s,a,d])=>{window.ENDED=null;X.rows=[];X.load(s,a,d);0}', [s['snap'], a, diff]); pg.evaluate(RUN, 6)
+                    [g.update(up=int(opt['force'])) for g in s['snap']['hero']['gear'].values() if g and 'force' in opt]; pg.evaluate('([s,a,d])=>{window.ENDED=null;X.rows=[];X.load(s,a,d);0}', [s['snap'], a, diff]); pg.evaluate(RUN, 6)
                     rows, bad = play(pg, lambda r: any(x['area'] == a for x in r['rows']) or r['ended'] or r['tries'] > cap); rows = [x for x in rows if x['area'] == a] or pg.evaluate('X.cur?[Object.assign(X.cur,{done:!!window.ENDED})]:[]'); [x.pop('snap', 0) for x in rows]; put(rows, **tag)
                     if bad: print(a, s['cls'], bad, flush=True)
         print('오류', len(pg.errors), pg.errors[:2])

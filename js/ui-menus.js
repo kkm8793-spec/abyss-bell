@@ -3,7 +3,7 @@ import { iga, lang, LANGS, tr } from './lang.js';
 import { whoami } from './rank.js';
 import { CELL, G, clamp } from './core.js';
 import { AFFIX, AREAS, CHAPTERS, CLASSES, COMMON_TALENTS, DIFFS, FOES, RARITY, SLOTS, UPGRADE } from './data.js';
-import { MAIN, legend, mainOf, power, sellPrice } from './items.js';
+import { MAIN, isPlate, legend, mainOf, power, sellPrice } from './items.js';
 import { el, tap } from './ui-dom.js';
 import { AREA_ICON, slotIcon, svg } from './ui-icons.js';
 import { KEYS } from './ui-controls.js';
@@ -27,7 +27,7 @@ export function itemCard(h, it, cmp) {
   const c = el('div.icard'); c.style.setProperty('--q', RARITY[it.rar].color); const [mn, mv] = mainText(it), pct = it.slot === 'charm', rows = [], old = cmp ? Object.fromEntries(cmp.aff) : {}, mine = Object.fromEntries(it.aff);
   for (const [k, v] of it.aff) rows.push(el('li', null, el('span', { text: AFFIX[k].name }), el('b', { text: `+${v}${AFFIX[k].pct ? '%' : ''}` }), cmp ? delta(v - (old[k] || 0), AFFIX[k].pct) : '')); if (cmp) for (const [k, v] of cmp.aff) if (!(k in mine)) rows.push(el('li.gone', null, el('span', { text: AFFIX[k].name }), el('b', { text: tr('없음') }), delta(-v, AFFIX[k].pct)));
   const L = legend(it), oldL = cmp && legend(cmp);
-  c.append(el('div.ic-head', null, el('span.ic-ic', { svg: svg(slotIcon(it.slot, h.cls)) }), el('div', null, el('h3', { text: it.name + (it.up ? ` +${it.up}` : '') }), el('p', { text: tr`${RARITY[it.rar].name} ${SLOTS[it.slot]}, 레벨 ${it.ilvl}` }))), el('div.ic-body', null, el('div.ic-main', null, el('span', { text: mn }), el('b', { text: mv }), cmp ? delta(mainOf(it) - mainOf(cmp), pct) : ''), L ? el('p.ic-leg', { text: L.desc }) : '', rows.length ? el('ul', null, rows) : '', oldL && oldL.id !== it.leg ? el('p.ic-lost', { text: tr`지금 장비의 전설 효과(${oldL.name})는 사라져요` }) : '')); return c;
+  c.append(el('div.ic-head', null, el('span.ic-ic', { svg: svg(slotIcon(it.slot, h.cls)) }), el('div', null, el('h3', { text: it.name + (it.up ? ` +${it.up}` : '') }), el('p', { text: tr`${RARITY[it.rar].name} ${SLOTS[it.slot]}, 레벨 ${it.ilvl}` }))), el('div.ic-body', null, el('div.ic-main', null, el('span', { text: mn }), el('b', { text: mv }), cmp ? delta(mainOf(it) - mainOf(cmp), pct) : ''), isPlate(it.slot) && it.up ? el('p.ic-up', null, el('span', { text: tr('강화로 최대 체력') }), el('b', { text: `+${Math.round(it.up * UPGRADE.hp * 100)}%` })) : '', L ? el('p.ic-leg', { text: L.desc }) : '', rows.length ? el('ul', null, rows) : '', oldL && oldL.id !== it.leg ? el('p.ic-lost', { text: tr`지금 장비의 전설 효과(${oldL.name})는 사라져요` }) : '')); return c;
 }
 /** 한 번 더 눌러야 실행되는 버튼 */
 function sure(e, label, ask, fn) { let t = 0; const back = () => { t = 0; e.classList.remove('arm'); e.replaceChildren(label); }; back(); return tap(e, () => { if (t) { clearTimeout(t); back(); fn(); } else { snd('click'); e.classList.add('arm'); e.replaceChildren(ask()); t = setTimeout(back, 3200); } }); }
@@ -68,7 +68,7 @@ export function createMenus(sheets, leaf) {
       if (sel) {
         const max = sel.up >= UPGRADE.max, cost = UPGRADE.cost(sel.ilvl, sel.up), lack = cost - (h.gold || 0), [mn, a] = mainText(sel), b = mainText({ ...sel, up: sel.up + 1 })[1];
         right.append(el('div.forge' + (spark ? '.spark' : ''), null, el('span.f-ic', { svg: svg('smith') }), el('div.f-it', null, el('h3', { text: sel.name, style: { color: RARITY[sel.rar].color } }), el('div.f-pips', { 'aria-label': tr`강화 ${sel.up} / ${UPGRADE.max}` }, Array.from({ length: UPGRADE.max }, (_, i) => el('i' + (i < sel.up ? '.on' : ''))))), el('div.f-num', null, el('span', { text: mn }), el('b', { text: a }), max ? '' : el('span.f-ar', { svg: svg('right') }), max ? '' : el('b.f-to', { text: b })), Array.from({ length: spark ? 14 : 0 }, (_, i) => el('i.sp', { style: { '--a': (i * 26 - 90 + Math.random() * 20) + 'deg', '--l': 50 + Math.random() * 90 + 'px' } }))));
-        right.append(max ? el('p.note', { text: tr('끝까지 강화한 장비예요.') }) : lack > 0 ? el('p.note.bad', { text: tr`금이 ${num(lack)} 모자라요. 안 쓰는 장비를 팔면 금이 생겨요.` }) : el('p.note', { text: tr`강화할 때마다 ${iga(mn.replace(' %', ''))} ${Math.round(UPGRADE.perLevel * 100)}%씩 올라요.` }), max ? '' : el('button.plaque.wax.wide', { disabled: lack > 0, tap: () => { G.emit('upgrade', sel); s.draw(); } }, tr('강화하기 '), coin(cost)));
+        right.append(max ? el('p.note', { text: tr('끝까지 강화한 장비예요.') }) : lack > 0 ? el('p.note.bad', { text: tr`금이 ${num(lack)} 모자라요. 안 쓰는 장비를 팔면 금이 생겨요.` }) : el('p.note', { text: isPlate(sel.slot) ? tr`강화할 때마다 방어력이 ${Math.round(UPGRADE.perLevel * 100)}%, 최대 체력이 ${Math.round(UPGRADE.hp * 100)}%씩 올라요.` : tr`강화할 때마다 ${iga(mn.replace(' %', ''))} ${Math.round(UPGRADE.perLevel * 100)}%씩 올라요.` }), max ? '' : el('button.plaque.wax.wide', { disabled: lack > 0, tap: () => { G.emit('upgrade', sel); s.draw(); } }, tr('강화하기 '), coin(cost)));
       } else right.append(el('p.note', { text: tr('강화할 장비가 없어요. 적을 쓰러뜨려 장비부터 주우세요.') }));
       const y = s.body.querySelector('.b-left')?.scrollTop || 0; s.body.replaceChildren(el('div.b-left', null, worn, el('div.b-info', null, el('span', { text: tr('가방에서 고르기') }), coin(h.gold || 0)), grid), right); if (y) s.body.firstChild.scrollTop = y;
     };
