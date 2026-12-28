@@ -236,7 +236,7 @@ export function createHero(cls, save = {}) {
 
   // ── 상태 바꾸기 ──
   const makeRig = () => { if (h.rig) { h.rig.object.parent?.remove(h.rig.object); h.rig.dispose(); } h.rig = createRig(cls, {}); G.scene?.add(h.rig.object); alpha = 1; auraOn = null; glow(); };
-  const glow = () => { const w = h.gear.weapon; h.rig?.glow(w && w.rar > 0 ? RARITY[w.rar].color : null, w ? [0, .6, 1, 1.7][w.rar] + (w.up || 0) * .1 : 0); };
+  const glow = () => { const w = h.gear.weapon; h.rig?.glow(w && w.rar > 0 ? RARITY[w.rar].color : null, w ? [0, .6, 1, 1.7][w.rar] + Math.min(w.up || 0, 12) * .1 : 0); };
   /** 특성·장비가 바뀐 뒤 능력치 다시 계산. 체력은 비율을 지키되 줄지는 않게 */
   h.refresh = () => {
     const old = h.stats?.maxHp; calcStats(h); h.xpNeed = SCALE.need(h.level); if (!old) h.hp = h.stats.maxHp; else if (!h.dead) h.hp = clamp(Math.round(h.hp * h.stats.maxHp / old), 1, h.stats.maxHp);

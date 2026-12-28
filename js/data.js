@@ -195,7 +195,9 @@ export const LEGENDS = [
   { id: 'moonreturn', slot: 'armor', cls: 'lancer', name: tr('달로 돌아가는 길'), desc: tr('초승달 낙하 뒤 3초 안에 다시 누르면 뛰어오른 자리로 돌아간다. 떠날 때와 돌아올 때 주변에 250% 피해를 준다.') },
 ];
 /** hp: 투구·갑옷·장화를 한 단계 강화할 때마다 늘어나는 최대 체력. 방어력만으로는 강화한 티가 거의 안 난다 */
-export const UPGRADE = { max: 5, perLevel: .12, hp: .03, cost: (ilvl, up) => Math.round((25 + ilvl * 14) * (1 + up * .9)) };
+/** 강화: 5번까지는 처음 수치의 12%씩. 최고 레벨(top) 장비는 그 뒤로도 끝없이, 한 번에 6%씩 곱해 오르고 값은 10%씩 비싸진다.
+ *  무한의 탑은 한 층에 적 체력이 12%씩 늘어난다: 무기 강화 두 번이 한 층쯤 된다 */
+export const UPGRADE = { max: 5, top: 66, perLevel: .12, over: .06, hp: .03, maxOf: it => it.ilvl >= 66 ? 999 : 5, mul: up => (1 + Math.min(up, 5) * .12) * 1.06 ** Math.max(0, up - 5), cost: (ilvl, up) => Math.round((25 + ilvl * 14) * (1 + Math.min(up, 5) * .9) * 1.1 ** Math.max(0, up - 5)) };
 /** 옵션 다시 뽑기: 고른 옵션 하나 대신 새 옵션 둘이 나오고, 셋 가운데 하나를 고른다. 같은 장비를 바꿀수록 비싸진다. n: 이 장비에서 이미 바꾼 횟수 */
 export const REROLL = { cost: (ilvl, n) => Math.round((40 + ilvl * 22) * (1 + n * .5)) };
 

@@ -36,7 +36,7 @@ export function rename(it) {
   const base = it.k && list(it.k[1])?.[it.k[2]]; if (base) it.name = PREFIX[it.k[0]] ? `${PREFIX[it.k[0]]} ${base}` : base; return it;
 }
 export const MAIN = { weapon: tr('공격력'), helm: tr('방어력'), armor: tr('방어력'), boots: tr('방어력'), charm: tr('스킬 피해 %') };
-export const mainOf = it => Math.round(it.main * (1 + it.up * UPGRADE.perLevel));
+export const mainOf = it => Math.round(it.main * UPGRADE.mul(it.up));
 export const legend = it => LEGENDS.find(l => l.id === it.leg);
 export const isPlate = slot => slot === 'helm' || slot === 'armor' || slot === 'boots';
 /** 비교용 전투력 점수 */

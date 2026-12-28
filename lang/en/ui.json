@@ -228,6 +228,8 @@
 "가방이 비어 있어요.": "Your bag is empty.",
 "강화 {0} / {1}": "Upgrade {0} / {1}",
 "끝까지 강화한 장비예요.": "Fully upgraded.",
+  "끝까지 강화한 장비예요. 레벨 {0} 장비는 끝없이 강화할 수 있어요.": "Fully upgraded. Level {0} gear can be upgraded without limit.",
+  "강화 +{0}": "Upgrade +{0}",
 "강화하기 ": "Upgrade ",
 "강화할 장비가 없어요. 적을 쓰러뜨려 장비부터 주우세요.": "Nothing to upgrade. Defeat enemies to find some gear.",
 "가방에서 고르기": "Choose from your bag",
