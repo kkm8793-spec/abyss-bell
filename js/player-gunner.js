@@ -339,7 +339,7 @@ function volley(h, S, x0, y0, z0) {
     fx.burst('explosion', x, y, z, { color: AMBER, scale: .72 }); flashLight(x, 2.4, z, AMBER, 30, 15, .7); fx.shock(x, 1, z, { radius: 7, strength: 1.1, life: .5 }); for (let i = 0; i < 3; i++) fx.decal('ring', x, z, { size: R * (.8 + i * .32), color: [GOLD, AMBER, EMBER][i], intensity: 1.9 - i * .35, life: .42 + i * .16, delay: i * .07 }); fx.decal('scorch', x, z, { size: R * .8, life: 7 }); fx.decal('crack', x, z, { size: R * .85, color: AMBER, intensity: 2.6, life: 3 });
     for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + .22, u = Math.sin(a), w = Math.cos(a), d = R * 1.25; ray(x + u * .4, .5, z + w * .4, x + u * d, .22, z + w * d, TINT[i], .17, .5, 1.3, .02); puff('flare', x + u * d, .35, z + w * d, 0, 0, 0, .3, 1.2, .1, TINT[i], 3.2, 0, 0, 1, 0, .07); }   // 바닥에 일곱 갈래 별
     halo('streak', 26, x, y, z, .4, 14, .6, .14, 0, AMBER, 3.6, 5, 1.4, 2.4, -8); halo('glow', 22, x, .8, z, .8, 5, 1.6, .17, .02, AMBER, 4.5, 3.6, 1.4, 0, -2); halo('smoke', 10, x, .4, z, .6, 5, 1.1, .8, 2.2, SOOT, .9, .8, 2.4);
-    strike(h, sight(x, z, foesIn(x, z, R)), { sneak: true, mul: S.mul * 3, element: 'holy', skill: true, knock: 8, ox: x, oz: z, sound: 'hitHeavy', fx: 'swordHit', fxScale: .55, color: AMBER });
+    strike(h, sight(x, z, foesIn(x, z, R)), { sneak: true, mul: S.mul * 5.5, element: 'holy', skill: true, knock: 8, ox: x, oz: z, sound: 'hitHeavy', fx: 'swordHit', fxScale: .55, color: AMBER });
   }
 }
 

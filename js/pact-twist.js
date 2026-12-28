@@ -33,7 +33,7 @@ export const TWIST = {
   },
   // far 범위 배율, el(i), beat(h, i, F, x, z, n): 박동 뒤, edge: 바깥쪽 피해 배율
   ringer: {
-    knight: { beat: (h, i, F) => F.length && h.gain(15) }, mage: { el: i => EL[i], beat(h, i, F) { resonate(h, EL[i]); for (const f of F) soak(h, f, EL[i]); } }, rogue: { beat(h, i, F, x, z, n) { for (const f of F) i < 2 ? mark(f, 1) : pop(h, f, n); } },
+    knight: { beat: (h, i, F) => F.length && h.gain(15) }, mage: { el: i => EL[i], beat(h, i, F) { resonate(h, EL[i]); for (const f of F) soak(h, f, EL[i]); } }, rogue: { beat(h, i, F, x, z, n) { for (const f of F) i < 2 ? mark(f, 1) : pop(h, f, n * .7); } },
     gunner: { beat(h, i, F, x, z, n) { snd('bow', x, z, .7, .8); for (let k = 0; k < 8; k++) shoot(h, { x, z, y: 1.1, yaw: k * .785 + i * .26, speed: 19, range: 9, r: .35, prop: 'arrow', propOpt: { color: '#ffb84a' }, onHit: f => { strike(h, [f], { mul: .55 * n, element: 'phys', skill: true, noProc: true, sneak: true, knock: 2, sound: null, fx: 'spark', fxScale: .7 }); return true; } }); } },
     witch: { beat: (h, i, F, x, z) => { const a = rand(6.28), p = landing(h, x + Math.sin(a) * 2, z + Math.cos(a) * 2); spill(p.x, p.z); } }, lancer: { far: 1.3, edge: 1.5 },
   },
@@ -44,13 +44,13 @@ export const TWIST = {
   },
   // wide, tick(h, F, inside, x, z, k): .5초마다, dry(h, x, z, n): 마를 때
   embalm: {
-    knight: { tick: (h, F, inside) => inside && healHero(h.stats.maxHp * .02) }, mage: { tick(h, F, inside, x, z, k) { if (!k) resonate(h, 'fire'); for (let i = 0; i < 16; i++) later(h, rand(.5), () => { const a = rand(6.28), r = Math.sqrt(Math.random()) * 3.1; puff('flame', x + Math.sin(a) * r, .35, z + Math.cos(a) * r, rand(-.2, .2), rand(1.2, 2), rand(-.2, .2), rand(.5, .8), rand(.8, 1.3), .15, i % 3 ? '#ff7a22' : '#ffc45a', 2, 0, 1); }); for (const f of F) addStatus(f, 'burn', 2, { dps: h.stats.atk * .55 }); } },
+    knight: { tick: (h, F, inside) => inside && healHero(h.stats.maxHp * .02) }, mage: { tick(h, F, inside, x, z, k) { if (!k) resonate(h, 'fire'); for (let i = 0; i < 16; i++) later(h, rand(.5), () => { const a = rand(6.28), r = Math.sqrt(Math.random()) * 3.1; puff('flame', x + Math.sin(a) * r, .35, z + Math.cos(a) * r, rand(-.2, .2), rand(1.2, 2), rand(-.2, .2), rand(.5, .8), rand(.8, 1.3), .15, i % 3 ? '#ff7a22' : '#ffc45a', 2, 0, 1); }); for (const f of F) addStatus(f, 'burn', 2, { dps: h.stats.atk * .4 }); } },
     rogue: { tick: (h, F, inside) => { if (inside && !(h.lock > 0)) h.stealth = Math.max(h.stealth, .7); } }, witch: { tick: (h, F, inside, x, z, k) => { if (k % 3 === 1) { const a = rand(6.28), r = rand(.5, 2); spill(x + Math.sin(a) * r, z + Math.cos(a) * r); } } }, lancer: { wide: 1.3, tick(h, F) { for (const f of F) addStatus(f, 'chill', .8); } },
-    gunner: { dry(h, x, z, n) { snd('boom', x, z, .9); G.shake(.6); G.fx.burst('explosion', x, .5, z, { color: '#b8e05a', scale: 1.1 }); G.fx.shock(x, .6, z, { radius: 5, strength: .6, life: .35 }); flashLight(x, 1.6, z, '#c8f07a', 28, 10, .4); G.fx.decal('crack', x, z, { size: 2.6, color: '#8fd06a', life: 2.4 }); strike(h, foesIn(x, z, 4.2), { mul: 2.6 * n, element: 'fire', skill: true, noProc: true, sneak: true, ox: x, oz: z, knock: 7, sound: 'hitHeavy', stop: .05, fx: 'hit', fxScale: .6 }); } },
+    gunner: { dry(h, x, z, n) { snd('boom', x, z, .9); G.shake(.6); G.fx.burst('explosion', x, .5, z, { color: '#b8e05a', scale: 1.1 }); G.fx.shock(x, .6, z, { radius: 5, strength: .6, life: .35 }); flashLight(x, 1.6, z, '#c8f07a', 28, 10, .4); G.fx.decal('crack', x, z, { size: 2.6, color: '#8fd06a', life: 2.4 }); strike(h, foesIn(x, z, 4.2), { mul: 1.4 * n, element: 'fire', skill: true, noProc: true, sneak: true, ox: x, oz: z, knock: 7, sound: 'hitHeavy', stop: .05, fx: 'hit', fxScale: .6 }); } },
   },
   // near(h, dt): 등불 곁에 있을 때, el(i), shots, pick(f): 고를 때 덤, amp(f): 피해 배율, shot(h, f), start(h, x, z)
   lamp: {
-    knight: { near: h => { h.ward = Math.max(h.ward, .12); } }, mage: { el: i => EL[i % 3], shot(h, f, i) { resonate(h, EL[i % 3]); soak(h, f, EL[i % 3]); } }, rogue: { pick: f => (f.st?.mark?.n || 0) * 2, amp: f => 1 + .3 * (f.st?.mark?.n || 0), shot: (h, f) => mark(f, 1) }, gunner: { shots: 2 },
+    knight: { near: h => { h.ward = Math.max(h.ward, .12); } }, mage: { el: i => EL[i % 3], shot(h, f, i) { resonate(h, EL[i % 3]); soak(h, f, EL[i % 3]); } }, rogue: { pick: f => (f.st?.mark?.n || 0) * 2, amp: f => 1 + .18 * (f.st?.mark?.n || 0), shot: (h, f) => mark(f, 1) }, gunner: { shots: 2 },
     witch: { start: (h, x, z) => later(h, .25, () => rise(h, x + 1, z + .4)) }, lancer: { start: h => ready(h, 3) },
   },
   // yaws, share(갈래마다 피해), el, hit(h, f), amp(k 0~1), back, ride, stop(h, x, z)

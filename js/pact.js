@@ -9,8 +9,8 @@ import { bestSpot, flashLight, halo, landing, later, live, pickFoe, puff, shoot,
 
 const IDS = Object.keys(SOULS), WINDOW = 4;
 export const soulOf = (h, id) => h?.souls?.[id] || 0;
-/** 겹칠 때의 피해 배율: 1, 1.35, 1.6 */
-export const power = n => [0, 1, 1.35, 1.6][clamp(n, 0, 3)];
+/** 겹칠 때의 피해 배율: 1, 1.2, 1.35. 다 겹쳐도 궁극기 한 번을 넘지 않게 잡았다 */
+export const power = n => [0, 1, 1.2, 1.35][clamp(n, 0, 3)];
 export const taintOf = h => Math.min(3, IDS.reduce((s, k) => s + (soulOf(h, k) ? SOULS[k].taint : 0), 0));
 /** 저장을 고친다. old: 삼키거나 태우던 때의 저장({eat, burn}) — 어느 쪽을 골랐든 흡수한 것으로 친다 */
 export function mendSouls(s, old) { const o = {}; for (const k of IDS) { const v = s?.[k] ?? (old?.[k]?.eat || 0) + (old?.[k]?.burn || 0); o[k] = Number.isFinite(v) ? clamp(Math.round(v), 0, 3) : 0; } return o; }
@@ -36,7 +36,7 @@ const yawOf = (h, S, aim) => { if (aim) return aim.yaw; const f = pickFoe(h, S.r
 /** 제자리·한 점·방향 스킬의 몸짓 */
 function pose(h, clip, yaw, dur = .5, move = 0) { h.start({ id: 'soul', clip, dur, move, turn: yaw, cancelDodge: .12, cancelSkill: .3, cancelAtk: .36, cancelMove: .32 }); }
 export function castSoul(h, i, aim) {
-  const id = h.equip[i - 5], S = SOULS[id]; if (!S) return; const c = comboFor(h, id), at = c ? h.comboAt : null, n = power(soulOf(h, id)) * (c ? 1.8 : 1) * (1 + (h.boons?.soul || 0));
+  const id = h.equip[i - 5], S = SOULS[id]; if (!S) return; const c = comboFor(h, id), at = c ? h.comboAt : null, n = power(soulOf(h, id)) * (1 + (c ? .5 : 0) + (h.boons?.soul || 0)); /* 조합과 은총은 더한다: 곱하면 궁극기보다 세진다 */
   if (c) { h.comboT5 = h.comboSlot = 0; const p = at || h; G.ui?.number(p.x, 3, p.z, c.name, 'crit', S.color); G.hitstop(.06); G.demon?.rise('ult'); G.emit('combo', c); }
   CASTS[id](h, S, n, aim, at, CAST[h.cls]);
 }

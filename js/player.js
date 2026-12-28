@@ -240,7 +240,7 @@ export function createHero(cls, save = {}) {
   /** 특성·장비가 바뀐 뒤 능력치 다시 계산. 체력은 비율을 지키되 줄지는 않게 */
   h.refresh = () => {
     const old = h.stats?.maxHp; calcStats(h); h.xpNeed = SCALE.need(h.level); if (!old) h.hp = h.stats.maxHp; else if (!h.dead) h.hp = clamp(Math.round(h.hp * h.stats.maxHp / old), 1, h.stats.maxHp);
-    h.maxRes = C.resMax; h.res = clamp(h.res, 0, h.maxRes); const m = K.charges(h); for (let i = 5; i < 7; i++) m[i] = skillOf(h, i) ? 1 : 0; for (let i = 0; i < 7; i++) { h.cdMax[i] = i ? (i > 4 ? (skillOf(h, i)?.cd || 0) * (1 - (h.boons?.soulCd || 0)) : K.cdOf(h, i)) * (1 - h.stats.cdr) : 0; h.cds[i] = Math.min(h.cds[i], Math.max(0, h.cdMax[i] - .01)); /* 꽉 찬 값은 '방금 다 찼다'는 뜻으로도 쓰이므로 살짝 아래로 */ if (m[i] > h.chargeMax[i]) h.charges[i] += m[i] - h.chargeMax[i]; h.chargeMax[i] = m[i]; h.charges[i] = clamp(h.charges[i], 0, m[i]); }
+    h.maxRes = C.resMax; h.res = clamp(h.res, 0, h.maxRes); const m = K.charges(h); for (let i = 5; i < 7; i++) m[i] = skillOf(h, i) ? 1 : 0; for (let i = 0; i < 7; i++) { h.cdMax[i] = i ? (i > 4 ? (skillOf(h, i)?.cd || 0) * Math.max(.5, (1 - (h.boons?.soulCd || 0)) * (1 - h.stats.cdr)) : K.cdOf(h, i) * (1 - h.stats.cdr)) : 0; /* 흡수한 힘도 일반 스킬처럼 절반까지만 줄어든다 */ h.cds[i] = Math.min(h.cds[i], Math.max(0, h.cdMax[i] - .01)); /* 꽉 찬 값은 '방금 다 찼다'는 뜻으로도 쓰이므로 살짝 아래로 */ if (m[i] > h.chargeMax[i]) h.charges[i] += m[i] - h.chargeMax[i]; h.chargeMax[i] = m[i]; h.charges[i] = clamp(h.charges[i], 0, m[i]); }
     h.taint = taintOf(h); h.potionMax = 4; const n = h.tal('dodge3') ? 3 : DODGE.charges; if (n > h.dodgeMax) h.dodgeN += n - h.dodgeMax; h.dodgeMax = n; h.dodgeN = clamp(h.dodgeN, 0, n); glow();
   };
   /** 진행 중인 모든 것을 지운다 */

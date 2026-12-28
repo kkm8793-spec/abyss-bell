@@ -35,7 +35,7 @@ export const CLASSES = {
       { id: 'meteor', name: tr('유성'), icon: 'meteor', aim: 'point', range: 11, radius: 3.2, cd: 6, cost: 28, mul: 3.6, desc: tr('조준한 곳에 유성을 떨어뜨린다. 화상을 입히고 불타는 땅을 남긴다.') },
       { id: 'chain', name: tr('연쇄 번개'), icon: 'chain', aim: 'dir', range: 10, cd: 3.5, cost: 18, mul: 1.7, desc: tr('적 6명까지 튀는 번개. 얼어붙은 적에게는 피해가 1.5배.') },
       { id: 'nova', name: tr('서릿발'), icon: 'nova', aim: 'self', range: 5, cd: 10, cost: 25, mul: 1.5, desc: tr('주변을 얼려 2초간 움직이지 못하게 한다. 포위됐을 때의 생명줄.') },
-      { id: 'star', name: tr('별의 종말'), icon: 'star', aim: 'point', range: 10, radius: 6.5, cd: 42, cost: 0, mul: 9, ult: true, desc: tr('적을 빨아들이는 검은 별을 띄운 뒤 초신성으로 터뜨린다.') },
+      { id: 'star', name: tr('별의 종말'), icon: 'star', aim: 'point', range: 10, radius: 6.5, cd: 42, cost: 0, mul: 11, ult: true, desc: tr('적을 빨아들이는 검은 별을 띄운 뒤 초신성으로 터뜨린다.') },
     ],
     talents: [
       { id: 'meteor3', name: tr('유성우'), skill: 1, desc: tr('작은 유성 2개가 근처에 함께 떨어진다.') },
@@ -57,7 +57,7 @@ export const CLASSES = {
       { id: 'fan', name: tr('칼날 부채'), icon: 'fan', aim: 'dir', range: 8, cd: 4, cost: 25, mul: .85, desc: tr('단검 7개를 부채꼴로 던지고 되돌아온다. 맞을 때마다 표식 1개(최대 5개).') },
       { id: 'step', name: tr('그림자 걸음'), icon: 'step', aim: 'foe', range: 9, cd: 6, cost: 15, mul: 1.8, desc: tr('적의 등 뒤로 순간이동해 찌르고 표식을 모두 터뜨린다. 처치하면 즉시 다시 사용 가능.') },
       { id: 'smoke', name: tr('연막탄'), icon: 'smoke', aim: 'point', range: 7, radius: 3.4, cd: 12, cost: 20, mul: .6, desc: tr('연막 안에서는 은신하고 적은 느려진다. 은신 중 첫 공격은 3배 피해.') },
-      { id: 'dance', name: tr('무영난무'), icon: 'dance', aim: 'self', range: 9, cd: 36, cost: 0, mul: 1.5, ult: true, desc: tr('그림자가 되어 주변 적 사이를 14번 베고 지나간다. 사용 중 무적.') },
+      { id: 'dance', name: tr('무영난무'), icon: 'dance', aim: 'self', range: 9, cd: 36, cost: 0, mul: 1.5, ult: true, desc: tr('그림자가 되어 주변 적 사이를 14번 베고, 칼을 거두면 둘레의 적이 한꺼번에 베인다. 사용 중 무적.') },
     ],
     talents: [
       { id: 'fan12', name: tr('칼날 폭풍'), skill: 1, desc: tr('단검을 12개 던진다.') },
@@ -276,7 +276,7 @@ export const BOON_MAX = 4, boonsAt = floor => Math.min(BOONS.length * BOON_MAX, 
 export const STEP = 5, startOf = best => Math.floor((best || 0) / STEP) * STEP + 1;
 export const BOONS = [
   { id: 'might', name: tr('날 선 손'), icon: 'sword', desc: tr('피해 +20%'), fx: { dmg: .2 } }, { id: 'life', name: tr('두꺼운 피'), icon: 'potion', desc: tr('최대 체력 +25%'), fx: { hp: .25 } }, { id: 'swift', name: tr('가벼운 발'), icon: 'dodge', desc: tr('이동 속도 +8%, 대기시간 -10%'), fx: { speed: .08, cdr: .1 } },
-  { id: 'crit', name: tr('벌어진 틈'), icon: 'insight', desc: tr('치명타 확률 +10%'), fx: { crit: .1 } }, { id: 'leech', name: tr('마른 목'), icon: 'whirl', desc: tr('적을 쓰러뜨릴 때마다 체력 2% 회복'), fx: { leech: .02 } }, { id: 'soul', name: tr('열린 가슴'), icon: 'soul_ringer', desc: tr('흡수 스킬 피해 +40%, 대기시간 -20%'), fx: { soul: .4, soulCd: .2 } },
+  { id: 'crit', name: tr('벌어진 틈'), icon: 'insight', desc: tr('치명타 확률 +10%'), fx: { crit: .1 } }, { id: 'leech', name: tr('마른 목'), icon: 'whirl', desc: tr('적을 쓰러뜨릴 때마다 체력 2% 회복'), fx: { leech: .02 } }, { id: 'soul', name: tr('열린 가슴'), icon: 'soul_ringer', desc: tr('흡수 스킬 피해 +10%, 대기시간 -20%(절반까지)'), fx: { soul: .1, soulCd: .2 } },
 ];
 
 // ── 이야기 ── who: nun 엘리즈 수녀, smith 대장장이 브람, boy 눈먼 소년 이안
@@ -285,14 +285,14 @@ export { NPC, TALK } from './story.js';
 /** 보스에게서 흡수한 힘. 두 개를 골라 s5·s6 버튼에 끼운다. 안 낀 것은 passive만 준다. 챕터가 늘면 여기에 더한다 */
 export const SOULS = {
   digger: { name: tr('무덤의 손아귀'), from: tr('묘지기 그롬'), icon: 'soul_digger', color: '#d79a62', aim: 'point', range: 9, radius: 4.2, cd: 11, mul: 1.8, taint: 1, desc: tr('조준한 곳의 땅에서 손들이 솟아 넓은 범위의 적을 한가운데로 끌어모으고 1.2초 동안 붙잡는다.'), passive: tr('최대 체력 +8%') },
-  ringer: { name: tr('굶주린 심장'), from: tr('거인 모르반'), icon: 'soul_ringer', color: '#ff5a2a', aim: 'self', range: 5.5, radius: 5.5, cd: 16, mul: 2, taint: 2, desc: tr('심장이 세 번 뛰며 주변을 터뜨린다. 맞힌 적이 있으면 박동마다 체력을 6% 회복한다.'), passive: tr('피해 +8%') },
+  ringer: { name: tr('굶주린 심장'), from: tr('거인 모르반'), icon: 'soul_ringer', color: '#ff5a2a', aim: 'self', range: 5.5, radius: 5.5, cd: 16, mul: 1.15, taint: 2, desc: tr('심장이 세 번 뛰며 주변을 터뜨린다. 맞힌 적이 있으면 박동마다 체력을 6% 회복한다.'), passive: tr('피해 +8%') },
   prior: { name: tr('원장의 사슬'), from: tr('수도원장 베른'), icon: 'soul_prior', color: '#a9b8d8', aim: 'self', range: 3.2, radius: 3.2, cd: 14, mul: .7, taint: 0, desc: tr('쇠고리 셋이 5초 동안 몸 둘레를 돌며 닿는 적을 때린다. 도는 동안 받는 피해가 25% 줄어든다.'), passive: tr('받는 피해 -5%') },
-  embalm: { name: tr('검은 방부액'), from: tr('염습사 오스카'), icon: 'soul_embalm', color: '#8fd06a', aim: 'point', range: 10, radius: 3.4, cd: 12, mul: .5, taint: 0, desc: tr('조준한 곳에 항아리를 던져 5초 동안 독 웅덩이를 만든다. 안에 있는 적은 받는 피해가 20% 커진다.'), passive: tr('치명타 확률 +4%') },
-  lamp: { name: tr('꺼지지 않는 등불'), from: tr('야경꾼 도로테'), icon: 'soul_lamp', color: '#ffc45a', aim: 'point', range: 7, radius: 1.2, cd: 16, mul: .9, taint: 0, desc: tr('조준한 곳에 등불을 세운다. 7초 동안 가까운 적에게 불덩이를 쏜다.'), passive: tr('스킬 피해 +6%') },
-  bather: { name: tr('끓는 물결'), from: tr('때밀이 구스타프'), icon: 'soul_bather', color: '#7fd8e8', aim: 'dir', range: 10, radius: 2, cd: 10, mul: 2.6, taint: 0, desc: tr('조준한 쪽으로 끓는 물결이 밀려가 적을 밀어내고 화상을 입힌다.'), passive: tr('이동 속도 +4%') },
+  embalm: { name: tr('검은 방부액'), from: tr('염습사 오스카'), icon: 'soul_embalm', color: '#8fd06a', aim: 'point', range: 10, radius: 3.4, cd: 12, mul: .24, taint: 0, desc: tr('조준한 곳에 항아리를 던져 5초 동안 독 웅덩이를 만든다. 안에 있는 적은 받는 피해가 20% 커진다.'), passive: tr('치명타 확률 +4%') },
+  lamp: { name: tr('꺼지지 않는 등불'), from: tr('야경꾼 도로테'), icon: 'soul_lamp', color: '#ffc45a', aim: 'point', range: 7, radius: 1.2, cd: 16, mul: .36, taint: 0, desc: tr('조준한 곳에 등불을 세운다. 7초 동안 가까운 적에게 불덩이를 쏜다.'), passive: tr('스킬 피해 +6%') },
+  bather: { name: tr('끓는 물결'), from: tr('때밀이 구스타프'), icon: 'soul_bather', color: '#7fd8e8', aim: 'dir', range: 10, radius: 2, cd: 10, mul: 1.9, taint: 0, desc: tr('조준한 쪽으로 끓는 물결이 밀려가 적을 밀어내고 화상을 입힌다.'), passive: tr('이동 속도 +4%') },
   sleep: { name: tr('깊은 잠'), from: tr('잠의 군주 누메아'), icon: 'soul_sleep', color: '#9a8cff', aim: 'self', range: 7.5, radius: 7.5, cd: 20, mul: 1, taint: 0, desc: tr('주변의 적을 3초 동안 재운다. 잠든 적이 처음 맞는 공격은 피해가 250%(보스는 100%) 더 들어간다. 약한 타격으로는 깨지 않는다.'), passive: tr('재사용 대기시간 -4%') },
-  warden: { name: tr('되돌린 문'), from: tr('문지기'), icon: 'soul_warden', color: '#e6dcc0', aim: 'self', range: 4, radius: 4, cd: 18, mul: 3, taint: 0, desc: tr('3초 전에 있던 자리로 돌아간다. 그때 체력이 더 많았다면 되찾는다. 떠난 자리와 돌아온 자리가 함께 터진다.'), passive: tr('최대 체력 +6%') },
-  echo: { name: tr('거인의 걸음'), from: tr('기억 속의 모르반'), icon: 'soul_echo', color: '#ff9a5a', aim: 'dir', range: 11, radius: 2.4, cd: 13, mul: 1.9, taint: 0, desc: tr('거인의 망치가 조준한 쪽으로 세 번 내려찍으며 나아간다. 맞은 적은 잠깐 기절한다.'), passive: tr('피해 +6%') },
+  warden: { name: tr('되돌린 문'), from: tr('문지기'), icon: 'soul_warden', color: '#e6dcc0', aim: 'self', range: 4, radius: 4, cd: 18, mul: 2.2, taint: 0, desc: tr('3초 전에 있던 자리로 돌아간다. 그때 체력이 더 많았다면 되찾는다. 떠난 자리와 돌아온 자리가 함께 터진다.'), passive: tr('최대 체력 +6%') },
+  echo: { name: tr('거인의 걸음'), from: tr('기억 속의 모르반'), icon: 'soul_echo', color: '#ff9a5a', aim: 'dir', range: 11, radius: 2.4, cd: 13, mul: 1.7, taint: 0, desc: tr('거인의 망치가 조준한 쪽으로 세 번 내려찍으며 나아간다. 맞은 적은 잠깐 기절한다.'), passive: tr('피해 +6%') },
 };
 /** 같은 힘도 직업마다 다르게 변한다. 효과는 pact-twist.js */
 export const TWISTS = {
@@ -308,14 +308,14 @@ export const TWISTS = {
 };
 /** 이어 쓰면 터지는 조합. need의 앞 스킬을 쓴 뒤 4초 안에 뒤 스킬 */
 export const COMBOS = [
-  { need: ['digger', 'ringer'], name: tr('생매장'), desc: tr('손아귀로 붙잡은 자리에서 심장이 뛰고, 심장의 피해가 80% 커진다.') },
-  { need: ['digger', 'embalm'], name: tr('합장'), desc: tr('손아귀로 모은 적 위에 부으면 방부액의 피해가 80% 커진다.') },
-  { need: ['embalm', 'lamp'], name: tr('발화'), desc: tr('방부액 위에 등불을 세우면 웅덩이가 폭발하고 등불의 피해가 80% 커진다.') },
-  { need: ['bather', 'lamp'], name: tr('김 서린 등'), desc: tr('물결에 맞은 적이 있으면 등불의 피해가 80% 커진다.') },
-  { need: ['sleep', 'ringer'], name: tr('가위눌림'), desc: tr('잠든 적 앞에서 심장을 뛰게 하면 심장의 피해가 80% 커진다.') },
-  { need: ['sleep', 'echo'], name: tr('깨우는 소리'), desc: tr('잠든 적을 내려찍으면 망치의 피해가 80% 커진다.') },
-  { need: ['prior', 'echo'], name: tr('쇠사슬 망치'), desc: tr('사슬이 적을 때리는 동안 내려찍으면 망치의 피해가 80% 커진다.') },
-  { need: ['warden', 'bather'], name: tr('두 번째 물결'), desc: tr('되돌아온 직후의 물결은 피해가 80% 커진다.') },
+  { need: ['digger', 'ringer'], name: tr('생매장'), desc: tr('손아귀로 붙잡은 자리에서 심장이 뛰고, 심장의 피해가 50% 커진다.') },
+  { need: ['digger', 'embalm'], name: tr('합장'), desc: tr('손아귀로 모은 적 위에 부으면 방부액의 피해가 50% 커진다.') },
+  { need: ['embalm', 'lamp'], name: tr('발화'), desc: tr('방부액 위에 등불을 세우면 웅덩이가 폭발하고 등불의 피해가 50% 커진다.') },
+  { need: ['bather', 'lamp'], name: tr('김 서린 등'), desc: tr('물결에 맞은 적이 있으면 등불의 피해가 50% 커진다.') },
+  { need: ['sleep', 'ringer'], name: tr('가위눌림'), desc: tr('잠든 적 앞에서 심장을 뛰게 하면 심장의 피해가 50% 커진다.') },
+  { need: ['sleep', 'echo'], name: tr('깨우는 소리'), desc: tr('잠든 적을 내려찍으면 망치의 피해가 50% 커진다.') },
+  { need: ['prior', 'echo'], name: tr('쇠사슬 망치'), desc: tr('사슬이 적을 때리는 동안 내려찍으면 망치의 피해가 50% 커진다.') },
+  { need: ['warden', 'bather'], name: tr('두 번째 물결'), desc: tr('되돌아온 직후의 물결은 피해가 50% 커진다.') },
 ];
 import { tr } from './lang.js';
 import { NPC as WHO } from './story.js';

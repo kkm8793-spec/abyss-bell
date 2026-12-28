@@ -79,7 +79,7 @@ const sum = {}; const probe = (cls, slot, exp, { tal = {}, dist = 2, n = 1, t = 
 console.log('스킬 피해(허수아비 1명)'); const some = c => c > 0; const near = (a, b, e = .02) => Math.abs(a - b) < e;
 probe('gunner', 0, { .72: some, .9: c => c === 0 }, { dist: 5 }); probe('gunner', 0, { .9: some, .72: c => c === 0 }, { dist: 8 });
 probe('gunner', 1, { 3.6: 1 }, { dist: 3 }); probe('gunner', 1, { 4.5: 1 }, { dist: 8 }); probe('gunner', 1, { 5.4: 1 }, { dist: 12.5 });
-probe('gunner', 2, { 2.8: 1 }, { dist: 5 }); probe('gunner', 3, { 3.4: 1 }, { dist: 3 }); probe('gunner', 4, { 1.15: 20, 3.45: 1 }, { dist: 5, t: 6 });
+probe('gunner', 2, { 2.8: 1 }, { dist: 5 }); probe('gunner', 3, { 3.4: 1 }, { dist: 3 }); probe('gunner', 4, { 1.15: 20, 6.325: 1 }, { dist: 5, t: 6 });
 probe('gunner', 1, { 3.6: 1, .28: c => c >= 5 && c <= 6 }, { dist: 3, tal: { pierceFire: 1 } });
 // 발사 간격: .42 → .2
 { const h = fresh('gunner'); foe(0, 8, { hp: 1e7, mass: 1e6 }); const T0 = []; let last = null; input.attack = true; run(6, () => { if (h.act && h.act !== last) { last = h.act; T0.push(G.time); } }); input.attack = false; const g = T0.slice(1).map((x, i) => x - T0[i]); console.log('  간격', g.slice(0, 12).map(x => x.toFixed(2)).join(' '), '…', g.at(-1).toFixed(3)); T(near(g[0], .42, .03), '첫 간격 ' + g[0]); T(near(g.at(-1), .2, .02), '최고 속도 ' + g.at(-1)); const hh = h.heat; T(hh === 1, '열'); run(3); T(h.heat === 0, '식음 ' + h.heat); }

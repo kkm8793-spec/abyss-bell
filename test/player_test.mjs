@@ -79,7 +79,7 @@ const sum = {}; const probe = (cls, slot, exp, { tal = {}, dist = 2, n = 1, t = 
 console.log('스킬 피해(허수아비 1명)'); const some = c => c > 0;
 const M = (c, i, k = 1) => Math.round(CLASSES[c].skills[i].mul * k * 1000) / 1000; // 배수는 data.js를 따른다
 probe('knight', 0, { [M('knight', 0)]: some, [M('knight', 0, 1.7)]: some }); probe('knight', 1, { [M('knight', 1)]: 1 }, { dist: 4 }); probe('knight', 2, { [M('knight', 2)]: c => c >= 8 && c <= 10 }); probe('knight', 3, { [M('knight', 3)]: 1 }, { dist: 5 }); probe('knight', 4, { [M('knight', 4)]: c => c >= 5 && c <= 9, [M('knight', 4, 2)]: 1 });
-probe('mage', 0, { .8: some }, { dist: 6 }); probe('mage', 1, { 3.6: 1 }, { dist: 6 }); probe('mage', 2, { 1.7: 1 }, { dist: 6 }); probe('mage', 3, { 1.5: 1 }, { dist: 3 }); probe('mage', 4, { 9: 1 }, { dist: 6 });
+probe('mage', 0, { .8: some }, { dist: 6 }); probe('mage', 1, { 3.6: 1 }, { dist: 6 }); probe('mage', 2, { 1.7: 1 }, { dist: 6 }); probe('mage', 3, { 1.5: 1 }, { dist: 3 }); probe('mage', 4, { 11: 1 }, { dist: 6 });
 probe('rogue', 0, { .62: some }); probe('rogue', 1, { .85: 5 }, { dist: 1.6 }); probe('rogue', 2, { 1.8: 1 }, { dist: 5 }); probe('rogue', 3, { .6: 1 }, { dist: 3 }); probe('rogue', 4, { 1.5: 14 }, { dist: 4 });
 const chainN = (tal, exp) => { const h = fresh('mage', { talents: tal }); h.stats.crit = 0; for (let i = 0; i < 14; i++) foe(-6 + i, -5, { hp: 1e7, mass: 1e6 }); hits.length = 0; input.queue.push({ type: 'skill', slot: 2, aim: { yaw: Math.PI, k: 1 } }); run(1.5); const n = new Set(hits.map(x => x.f)).size; T(n === exp, `연쇄 ${n} 기대 ${exp}`); }; chainN({}, 6); chainN({ chain12: 1 }, 12);
 
