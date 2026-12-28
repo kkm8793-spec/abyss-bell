@@ -366,7 +366,7 @@ globalThis.ABYSS_TEXT = {
 "다시 일어난 것들": "What Rises Again",
 "시체 폭발로 시체를 터뜨리면 그 자리에서 해골 전사 하나가 일어난다.": "When Corpse Burst bursts a corpse, a skeleton warrior rises on the spot.",
 "떨어지는 초승달": "Falling Crescent",
-"받아치면 때린 적에게 초승달이 떨어져 그 주변에 300% 피해를 준다.": "A successful counter drops a crescent moon on the attacker, dealing 300% damage around it.",
+"받아치면 때린 적에게 초승달이 떨어져 그 주변에 450% 피해를 준다.": "A successful counter drops a crescent moon on the attacker, dealing 450% damage around it.",
 "네 번째 걸음": "Fourth Step",
 "월광 찌르기를 4단까지 잇는다. 마지막 찌르기는 두 배 멀리 뻗는다.": "Moonlight Thrust chains up to 4 times. The last thrust reaches twice as far.",
 "달로 돌아가는 길": "The Way Back",

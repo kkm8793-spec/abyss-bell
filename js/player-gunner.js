@@ -57,7 +57,7 @@ const atk = [beat('atk1'), beat('atk2')];
 // ── 관통탄 ── 멀수록 강하다: 4m까지 1배, 12m에서 1.5배
 const farK = d => 1 + .5 * clamp((d - 4) / 8, 0, 1);
 // '두 번째 총성': 벽에 맞은 탄이 한 번 튕긴다. 지형은 막혔는지만 알려 주므로 벽까지의 거리를 반씩 좁혀 재고, 거리가 가장 빨리 늘어나는 쪽을 벽이 보는 쪽으로 친다
-const REB = { x0: 0, z0: 0, x1: 0, z1: 0, s: 0, c: 1, L: 0, wall: false }, ECHO = .8, MORE = 10, BANK = [0, .35, -.35, .7, -.7, 1, -1];   // 튕긴 탄의 세기, 튕긴 뒤 적어도 날아가는 거리, 저절로 겨눌 때 견줘 보는 각
+const REB = { x0: 0, z0: 0, x1: 0, z1: 0, s: 0, c: 1, L: 0, wall: false }, ECHO = 1, MORE = 10, BANK = [0, .35, -.35, .7, -.7, 1, -1];   // 튕긴 탄의 세기, 튕긴 뒤 적어도 날아가는 거리, 저절로 겨눌 때 견줘 보는 각
 const room = (x, z) => { let a = 0, b = .4; if (!shut(x, z, b)) return b; for (let i = 0; i < 10; i++) { const m = (a + b) / 2; if (shut(x, z, m)) b = m; else a = m; } return a; };
 /** 곧게 나아가다 막히기 전의 자리. o.x, o.z에 쓰고 막혔으면 true. pot: 지나는 자리의 항아리를 부순다 */
 function trace(x, z, s, c, R, o, pot) { let wall = false; for (let d = 0; d < R; d += .3) { const nx = x + s * .3, nz = z + c * .3; if (pot) smash(nx, nz, .75); if (shut(nx, nz, .08)) { wall = true; break; } x = nx; z = nz; } o.x = x; o.z = z; return wall; }
@@ -175,7 +175,7 @@ function trap(h, aim) {
   }]] });
 }
 // '잠들지 않는 덫': 준비된 덫이 가까이 보이는 적을 스스로 쏜다. 가장 나중에 놓은 셋까지. 자는 적은 건드리지 않는다(안 보이는 무리를 깨우지 않고, 덫을 다 깔 때까지 기다려 준다)
-const WATCH = { r: 6.5, every: .7, mul: .5, n: 3 };
+const WATCH = { r: 6.5, every: .7, mul: .8, n: 3 };
 function spot(h, x, z) { let b = null, bs = WATCH.r; if (Math.hypot(h.x - x, h.z - z) > 18) return null; for (const f of G.foes) { if (!live(f) || f.awake === false || f.invuln) continue; const d = Math.hypot(f.x - x, f.z - z) - f.r; if (d < bs && (!G.level || G.level.los(x, z, f.x, f.z))) { bs = d; b = f; } } return b; }
 function dart(h, x, z, f, col) {
   const yaw = yawTo(x, z, f.x, f.z), s = Math.sin(yaw), c = Math.cos(yaw), y = .62, sx = x + s * .4, sz = z + c * .4; puff('flare', sx, y, sz, 0, 0, 0, .1, 1.1, .1, col, 4.5, 0, 0); for (let i = 0; i < 2; i++) puff('streak', sx, y, sz, s * rand(5, 9) + rand(-1.5, 1.5), rand(-.2, 1), c * rand(5, 9) + rand(-1.5, 1.5), .13, .08, 0, GOLD, 4.5, 0, 2, 1, 1.8); snd('bow', x, z, .3, 1.75);

@@ -146,7 +146,7 @@ export function riposte(h, S, o = {}) {
   h.start({ id: 'counter', clip: 'counter', dur: .46, slot: 2, move: .35, turn: false, cancelDodge: .05, cancelSkill: .15, cancelAtk: .2, cancelMove: .24, ev: [[.115, () => counter(h, S, yaw, D)]] }); if (h.leg('moonfall')) moonfall(h, o);
 }
 /** 전설 '떨어지는 초승달': 받아친 지 .35초 뒤, 때린 적(없으면 가까운 적) 위로 초승달이 떨어진다 */
-const MF = { t: .35, R: 2.6, mul: 3 };
+const MF = { t: .35, R: 2.6, mul: 4.5 };
 function moonfall(h, o) {
   const fx = G.fx, see = f => f && (!G.level || G.level.los(h.x, h.z, f.x, f.z)) ? f : null, f = Number.isFinite(o.x) && Number.isFinite(o.z) && see(nearestFoe(o.x, o.z, 2.5, { los: false })) || pickFoe(h, 12); let x, z, t = 0, drop = null, px = 0, py = 0, pz = 0; if (f) { x = f.x; z = f.z; } else { const p = landing(h, h.x + Math.sin(h.yaw) * 2, h.z + Math.cos(h.yaw) * 2); x = p.x; z = p.z; }
   const mark = fx.decal('aimCircle', x, z, { size: MF.R, color: MOON, intensity: 1 }), at = v => { const e = 1 - v; return [x - 2.6 * e, .9 + 11 * e, z + 1.2 * e]; }; snd('castDark', x, z, .3, 1.7); halo('streak', 12, x, .4, z, MF.R + .8, -9, .3, .09, .02, SILVER, 4, .8, 0, 2.4);

@@ -232,7 +232,7 @@ function raise(h) {
 
 // ───────────── 전설 '혼자 걷는 기사' ─────────────
 /** 무리 하나(4명, 늘어나는 무리면 6명)를 한 몸에 담은 해골 기사. mul: 해골 하나치에 곱하는 한 번의 무게(노린 적), side: 함께 베인 적의 몫 */
-const KN = { scale: 1.6, life: 22, reach: 2.75, half: 1.2, dur: 1.3, mul: 1.35, side: .3, arrow: 1.6 };
+const KN = { scale: 1.6, life: 22, reach: 2.75, half: 1.2, dur: 1.3, mul: 1.2, side: .3, arrow: 1.6 };
 /** 시체의 혼과 먼저 일어난 해골을 모아 기사 하나를 일으킨다. 기사가 서 있으면 힘을 되찾아 준다 */
 function muster(h, S, C, n, cap, front) {
   const w = W(h), fx = G.fx, k0 = w.knight, c0 = C[0]; let x, z; if (k0) { x = k0.x; z = k0.z; } else { const p = c0 || landing(h, h.x + Math.sin(front) * 2.2, h.z + Math.cos(front) * 2.2); x = p.x; z = p.z; const q = G.level?.clamp(x, z, h.x, h.z, .5); if (q && Number.isFinite(q.x) && G.level.blocked(x, z, .5)) { x = q.x; z = q.z; } }
@@ -323,7 +323,7 @@ function throwLance(h, S, yaw, k, got, back = 0) {
   const e0 = e.end; e.end = () => { e0.call(e); b?.kill(); };
 }
 /** 되돌아오는 창의 피해 몫. 세 갈래면 셋이 무녀 앞에서 모이므로 낮춘다 */
-const RET = { one: 1, three: .65 };
+const RET = { one: .8, three: .5 };
 /** 돌아오는 창: 끝에서 떠올라 몸을 돌리고, 무녀에게 날아오며 한 번 더 꿰뚫는다. 무녀가 벽에 가려 안 보이면 던진 자리까지만 온다. 묶기·영혼은 한 번 던질 때 적마다 한 번(got) */
 function turnBack(h, S, x, z, yaw, k, got, back, x0, z0) {
   const b = bone('lance', 1.8), hit = new Set(), sc = k < 1 ? .72 : 1.12, fx = G.fx, TURN = .17, to = O2; let t = 0, y = 1.25, cy = yaw; snd('swing2', x, z, .6 * k + .15, .8); snd('wail', x, z, .16 * k, 1.7); puff('ring', x, 1.4, z, 0, 0, 0, .24, .4, 2.4 * sc, SOUL, 2.2, 0, 0);
