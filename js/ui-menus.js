@@ -9,6 +9,7 @@ import { AREA_ICON, slotIcon, svg } from './ui-icons.js';
 import { KEYS } from './ui-controls.js';
 import { setSetting, settings } from './ui-settings.js';
 import { snd } from './ui-sheets.js';
+import { skillInfo } from './ui-skills.js';
 
 const BAG = 24, COMMON_ICON = { vigor: 'vigor', might: 'might', precision: 'precision', haste: 'haste', dodge3: 'dodge3', insight: 'insight' };
 /** 특성 아이콘: 스킬 특성은 그 스킬 그림, 공통은 전용 그림 */
@@ -35,11 +36,11 @@ function sure(e, label, ask, fn) { let t = 0; const back = () => { t = 0; e.clas
 /** leaf(h): 인물 탭에 넣을 악마와 흡수한 힘(ui-souls.js) */
 export function createMenus(sheets, leaf) {
   // ── 가방 ──
-  function inventory() {
-    const o = sheets.find('bag'); if (o) return o.close(); const h = G.hero; if (!h) return; snd('open'); let tab = 'gear', sel = null, top = ''; const tabs = el('div.tabs', { role: 'tablist' }), s = sheets.open('bag', { title: tr('가방'), cls: 'bag', key: 'KeyI', extra: tabs, onClose() { for (const i of h.bag) i.fresh = false; } });
+  function inventory(at) {
+    const o = sheets.find('bag'); if (o) return o.close(); const h = G.hero; if (!h) return; snd('open'); let tab = at === 'tal' ? at : 'gear', sel = null, top = ''; const tabs = el('div.tabs', { role: 'tablist' }), s = sheets.open('bag', { title: tr('가방'), cls: 'bag', key: at === 'tal' ? 'KeyK' : 'KeyI', extra: tabs, onClose() { for (const i of h.bag) i.fresh = false; } });
     const pickSel = () => { if (sel && !h.bag.includes(sel) && h.gear[sel.slot] !== sel) sel = null; sel ||= h.bag.find(i => i.fresh) || h.bag.find(i => better(h, i)) || h.bag[0] || Object.values(h.gear).find(Boolean) || null; };
     s.draw = () => {
-      tabs.replaceChildren(...[['gear', tr('장비')], ['stat', tr('능력치')], ['tal', tr('특성')]].map(([k, n]) => el('button.tab' + (tab === k ? '.on' : ''), { role: 'tab', 'aria-selected': String(tab === k), tap: () => { if (tab !== k) { tab = k; snd('click'); s.draw(); } } }, n))); const y = s.body.scrollTop, y2 = s.body.querySelector('.b-left')?.scrollTop || 0; s.el.dataset.tab = tab; s.body.replaceChildren(...(tab === 'gear' ? gear() : tab === 'stat' ? stat() : tal())); s.body.scrollTop = tab === top ? y : 0; if (tab === top && y2) s.body.querySelector('.b-left').scrollTop = y2; top = tab;
+      tabs.replaceChildren(...[['gear', tr('장비')], ['stat', tr('능력치')], ['tal', tr('스킬')]].map(([k, n]) => el('button.tab' + (tab === k ? '.on' : ''), { role: 'tab', 'aria-selected': String(tab === k), tap: () => { if (tab !== k) { tab = k; snd('click'); s.draw(); } } }, n))); const y = s.body.scrollTop, y2 = s.body.querySelector('.b-left')?.scrollTop || 0; s.el.dataset.tab = tab; s.body.replaceChildren(...(tab === 'gear' ? gear() : tab === 'stat' ? stat() : tal())); s.body.scrollTop = tab === top ? y : 0; if (tab === top && y2) s.body.querySelector('.b-left').scrollTop = y2; top = tab;
     };
     const choose = it => () => { sel = it; it.fresh = false; snd('click'); s.draw(); };
     function gear() {
@@ -55,7 +56,8 @@ export function createMenus(sheets, leaf) {
     }
     function tal() {
       const C = CLASSES[h.cls], row = t => { const r = h.talents[t.id] || 0; return el('li' + (r ? '.on' : ''), null, el('span.t-ic', { svg: svg(talentIcon(h.cls, t)) }), el('div', null, el('b', { text: t.name + (t.max > 1 ? ` ${r}/${t.max}` : '') }), el('span', { text: t.desc })), r ? el('i.t-ok', { svg: svg('check') }) : ''); };
-      return [...[1, 2, 3].map(i => el('div.tgroup', null, el('h3', { text: C.skills[i].name }), el('ul', null, C.talents.filter(t => t.skill === i).map(row)))), el('div.tgroup', null, el('h3', { text: tr('공통') }), el('ul', null, COMMON_TALENTS.map(row)))];
+      const group = i => { const L = C.talents.filter(t => t.skill === i); return el('div.tgroup' + (i ? '' : '.sk-w'), null, skillInfo(h, i), L.length ? el('ul', null, L.map(row)) : ''); };
+      return [el('p.note.sk-n', { text: tr('흐린 글은 아직 배우지 않은 특성이에요. 레벨이 오를 때 하나씩 골라요.') }), ...[0, 1, 2, 3, 4].map(group), ...[5, 6].map(i => h.equip?.[i - 5] ? el('div.tgroup', null, skillInfo(h, i)) : ''), el('div.tgroup', null, el('h3', { text: tr('공통 특성') }), el('ul', null, COMMON_TALENTS.map(row)))];
     }
     s.draw();
   }
@@ -111,7 +113,7 @@ export function createMenus(sheets, leaf) {
     const o = sheets.find('set'); if (o) return o.close(); snd('open'); const s = sheets.open('set', { title: tr('설정'), cls: 'set' }), YN = [[true, tr('켬')], [false, tr('끔')]], ingame = G.mode === 'play' && G.hero, foot = el('div.set-foot'), tower = ingame && G.area === 'tower', /** 탑에서는 나가면 도전이 끝나므로 먼저 묻는다 */ leave = (yes, fn) => { snd('click'); tower ? ask(tr('지금 나가면 이번 도전이 끝나요. 최고 층은 남아요.'), yes, fn) : fn(); };
     const ask = (msg, yes, fn) => foot.replaceChildren(el('p', { text: msg }), el('div.acts', null, el('button.plaque.wax', { tap: fn }, yes), el('button.plaque.iron', { tap: () => { snd('click'); base(); } }, tr('그만두기'))));
     const base = () => foot.replaceChildren(tower ? el('button.plaque.iron.wide', { tap: () => leave(tr('야영지로 나가기'), () => { s.close(); G.emit('travelCamp'); }) }, tr('탑에서 나가기')) : ingame && G.area && G.area !== 'camp' ? el('button.plaque.iron.wide', { tap: () => { s.close(); G.emit('travelCamp'); } }, tr('야영지로 돌아가기')) : '', el('div.acts', null, el('button.plaque.iron.small.to-chars', { tap: () => leave(tr('나가기'), () => G.emit('quit')) }, tr('캐릭터 선택으로')), el('button.plaque.iron.small', { tap: () => leave(tr('나가기'), () => setSetting('title', true)) }, tr('첫 화면으로')))); base();
-    s.body.append(el('div.set-col', null, slider('music', tr('음악')), slider('sfx', tr('효과음')), seg('quality', tr('화질'), [['auto', tr('자동')], ['low', tr('낮음')], ['mid', tr('보통')], ['high', tr('높음')]]), seg('zones', tr('적 공격 장판'), [['big', tr('큰 공격만')], ['all', tr('작은 공격까지')]]), seg('shake', tr('화면 흔들림'), YN), seg('vibration', tr('진동'), YN)), el('div.set-col', null, seg('size', tr('버튼 크기'), [['small', tr('작게')], ['normal', tr('보통')], ['large', tr('크게')]]), seg('swap', tr('조이스틱 위치'), [[false, tr('왼쪽')], [true, tr('오른쪽')]]), langRow(leave), el('div.keys', null, el('h3', { text: tr('키보드와 마우스') }), el('ul', null, [['WASD', tr('이동')], [tr('마우스'), tr('조준')], [KEYS.attack, tr('공격')], [tr('1 2 3 4 또는 Q E R F'), tr('스킬')], [tr('우클릭'), tr('첫 번째 스킬')], [`${KEYS.s5} ${KEYS.s6}`, tr('흡수한 힘')], ['Space', tr('회피')], ['C', tr('물약')], ['G', tr('열기, 말 걸기')], ['I  M  Esc', tr('가방, 지도, 설정')]].map(([k, t]) => el('li', null, el('b', { text: k }), el('span', { text: t }))))), el('div.touchhelp', null, el('h3', { text: tr('손가락 조작') }), el('p', { text: tr('스킬을 톡 누르면 알아서 조준하고, 누른 채 끌면 직접 겨눌 수 있어요. 취소 표시 위에서 떼면 쓰지 않아요.') }))), foot);
+    s.body.append(el('div.set-col', null, slider('music', tr('음악')), slider('sfx', tr('효과음')), seg('quality', tr('화질'), [['auto', tr('자동')], ['low', tr('낮음')], ['mid', tr('보통')], ['high', tr('높음')]]), seg('zones', tr('적 공격 장판'), [['big', tr('큰 공격만')], ['all', tr('작은 공격까지')]]), seg('shake', tr('화면 흔들림'), YN), seg('vibration', tr('진동'), YN)), el('div.set-col', null, seg('size', tr('버튼 크기'), [['small', tr('작게')], ['normal', tr('보통')], ['large', tr('크게')]]), seg('swap', tr('조이스틱 위치'), [[false, tr('왼쪽')], [true, tr('오른쪽')]]), langRow(leave), el('div.keys', null, el('h3', { text: tr('키보드와 마우스') }), el('ul', null, [['WASD', tr('이동')], [tr('마우스'), tr('조준')], [KEYS.attack, tr('공격')], [tr('1 2 3 4 또는 Q E R F'), tr('스킬')], [tr('우클릭'), tr('첫 번째 스킬')], [`${KEYS.s5} ${KEYS.s6}`, tr('흡수한 힘')], ['Space', tr('회피')], ['C', tr('물약')], ['G', tr('열기, 말 걸기')], ['I  K  M  Esc', tr('가방, 스킬, 지도, 설정')]].map(([k, t]) => el('li', null, el('b', { text: k }), el('span', { text: t }))))), el('div.touchhelp', null, el('h3', { text: tr('손가락 조작') }), el('p', { text: tr('스킬을 톡 누르면 알아서 조준하고, 누른 채 끌면 직접 겨눌 수 있어요. 취소 표시 위에서 떼면 쓰지 않아요.') }))), foot);
   }
   return { inventory, smith, map, waystone, settings: settingsSheet };
 }

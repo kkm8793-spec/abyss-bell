@@ -10,6 +10,7 @@ import { createFloat } from './ui-float.js';
 import { createHud } from './ui-hud.js';
 import { createSheets, snd } from './ui-sheets.js';
 import { createMenus } from './ui-menus.js';
+import { createSkillTip } from './ui-skills.js';
 import { createSouls } from './ui-souls.js';
 import { createStory } from './ui-story.js';
 import { createChars, lastOf, where } from './ui-chars.js';
@@ -27,10 +28,11 @@ export function createUI(root) {
   const may = () => hudOn && !sheets.count && G.input?.enabled !== false && G.mode !== 'load', hud = createHud({ map: () => may() && menus.map(), bag: () => may() && menus.inventory(), set: () => may() && menus.settings() }), nick = createNick(sheets), rank = createRank(sheets, nick), move = createMove(sheets), picker = createChars(sheets, rank), tower = createTower(sheets, hud);
   let gone = 0; /** 첫 화면을 치운다. keep이면 뒤로 돌아올 때를 위해 쉬게만 한다 */ const hideTitle = keep => { titleOn = false; clearTimeout(gone); mountTitle(root).box.classList.add('out'); gone = setTimeout(() => keep ? restTitle(true) : dropTitle(), 750); }, freeTitle = () => { if (!titleOn) { clearTimeout(gone); gone = setTimeout(dropTitle, 750); } }, /** 첫 화면을 거치지 않고 바로 열릴 때(캐릭터 선택으로 나왔을 때) */ cover = () => { if (!told) { told = true; emitSettings(); } if (titleOn) hideTitle(true); };
   const going = el('div.going', null, el('span', { svg: svg('heart') }), el('p')); root.prepend(float.el, C.el, hud.el); root.append(going); hud.show(false); const wh = el('div.whisper', { 'aria-live': 'polite' }); hud.el.append(wh); let wT = 0;
+  const tip = createSkillTip(C, root, may);
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return; const s = sheets.top, c = e.code;
     if (s) { if (e.repeat) return; if (typeof s.key === 'function') { if (['Space', 'Enter'].includes(c) && document.activeElement?.closest?.('.sheet button')) return; if (c === 'Space') e.preventDefault(); s.key(c); } else if (c === 'Escape' || c === s.key) { e.preventDefault(); if (!s.sticky) s.close(); } return; }
-    if (e.repeat || !may()) return; if (c === 'KeyI' || c === 'Tab') { e.preventDefault(); menus.inventory(); } else if (c === 'KeyM') menus.map(); else if (c === 'Escape') menus.settings();
+    if (e.repeat || !may()) return; if (c === 'KeyI' || c === 'Tab') { e.preventDefault(); menus.inventory(); } else if (c === 'KeyK') menus.inventory('tal'); else if (c === 'KeyM') menus.map(); else if (c === 'Escape') menus.settings();
   });
   // 준비하다 멈추면 로딩 줄에 매달려 있지 않고 이유를 보여 준다
   addEventListener('unhandledrejection', e => { if (!titleOn || ready) return; const m = String(e.reason?.message || e.reason || ''); fail(/webgl/i.test(m) ? tr('이 기기에서는 3D 화면을 열 수 없어요. 다른 브라우저로 열어 보세요') : /import|fetch|module|load/i.test(m) ? undefined : tr('게임을 준비하다 문제가 생겼어요. 다시 불러와 보세요')); });
@@ -52,9 +54,9 @@ export function createUI(root) {
     dialog: story.dialog, talents: story.talents, absorb: power.absorb, souls: power.souls, death: story.death, ending: story.ending,
     /** 몸속 악마의 속삭임. 싸움을 멈추지 않는다. 새 말이 오면 앞의 말을 밀어낸다 */
     whisper(text) { if (!text) return; const D = demonOf(), e = el('div.wh', { style: { '--ac': D.color } }, el('span.wh-ic', { svg: svg(D.icon) }), el('p', null, voice(text))); clearTimeout(wT); for (const o of [...wh.children]) { o.classList.add('out'); setTimeout(() => o.remove(), 260); } wh.append(e); wT = setTimeout(() => { e.classList.add('out'); setTimeout(() => e.remove(), 700); }, 3000 + Math.min(2400, text.length * 40)); },
-    showHud(on) { hudOn = !!on; if (hudOn && !told) { told = true; emitSettings(); } if (hudOn) titleOn ? hideTitle() : freeTitle(); hud.show(hudOn); if (!on) { float.clear(); clearTimeout(wT); wh.replaceChildren(); } },
+    showHud(on) { hudOn = !!on; if (hudOn && !told) { told = true; emitSettings(); } if (hudOn) titleOn ? hideTitle() : freeTitle(); hud.show(hudOn); if (!on) { tip.hide(); float.clear(); clearTimeout(wT); wh.replaceChildren(); } },
     /** 매 프레임. dt는 실제 시간(초) */
-    update(dt) { const load = G.mode === 'load' && !titleOn; if (load !== area) { area = load; going.classList.toggle('on', load); going.lastChild.textContent = load ? tower.climbing ? tr('위로 올라가는 중') : tr('아래로 내려가는 중') : ''; } if (!hudOn) return; hud.update(dt); float.draw(dt); },
+    update(dt) { const load = G.mode === 'load' && !titleOn; if (load !== area) { area = load; going.classList.toggle('on', load); going.lastChild.textContent = load ? tower.climbing ? tr('위로 올라가는 중') : tr('아래로 내려가는 중') : ''; } if (!hudOn) return; hud.update(dt); float.draw(dt); tip.tick(); },
     number: float.number, banner: hud.banner, toast: hud.toast, objective: hud.objective, boss: hud.boss, prompt: hud.prompt, loot: float.loot,
     inventory: menus.inventory, smith: menus.smith, map: menus.map, settings: menus.settings, waystone: menus.waystone,
     refresh: () => sheets.refresh(), get blocking() { return sheets.count > 0 || titleOn; },
