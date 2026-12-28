@@ -190,9 +190,9 @@ export const LEGENDS = [
   { id: 'returnspear', slot: 'weapon', cls: 'witch', name: tr('돌아오는 뼈'), desc: tr('뼈창이 끝까지 날아갔다가 되돌아오며 한 번 더 꿰뚫는다.') },
   { id: 'boneknight', slot: 'armor', cls: 'witch', name: tr('혼자 걷는 기사'), desc: tr('망자 소환이 해골 여럿 대신 커다란 해골 기사 하나를 일으킨다.') },
   { id: 'riseagain', slot: 'charm', cls: 'witch', name: tr('다시 일어난 것들'), desc: tr('시체 폭발로 시체를 터뜨리면 그 자리에서 해골 전사 하나가 일어난다.') },
-  { id: 'moonfall', slot: 'weapon', cls: 'lancer', name: tr('떨어지는 초승달'), desc: tr('받아치면 하늘에서 초승달이 떨어져 주변에 250% 피해를 준다.') },
+  { id: 'moonfall', slot: 'weapon', cls: 'lancer', name: tr('떨어지는 초승달'), desc: tr('받아치면 때린 적에게 초승달이 떨어져 그 주변에 300% 피해를 준다.') },
   { id: 'fourthstep', slot: 'boots', cls: 'lancer', name: tr('네 번째 걸음'), desc: tr('월광 찌르기를 4단까지 잇는다. 마지막 찌르기는 두 배 멀리 뻗는다.') },
-  { id: 'moonreturn', slot: 'armor', cls: 'lancer', name: tr('달로 돌아가는 길'), desc: tr('초승달 낙하 뒤 3초 안에 다시 누르면 뛰어오른 자리로 돌아간다.') },
+  { id: 'moonreturn', slot: 'armor', cls: 'lancer', name: tr('달로 돌아가는 길'), desc: tr('초승달 낙하 뒤 3초 안에 다시 누르면 뛰어오른 자리로 돌아간다. 떠날 때와 돌아올 때 주변에 150% 피해를 준다.') },
 ];
 /** hp: 투구·갑옷·장화를 한 단계 강화할 때마다 늘어나는 최대 체력. 방어력만으로는 강화한 티가 거의 안 난다 */
 export const UPGRADE = { max: 5, perLevel: .12, hp: .03, cost: (ilvl, up) => Math.round((25 + ilvl * 14) * (1 + up * .9)) };
