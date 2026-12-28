@@ -174,6 +174,25 @@ export const LEGENDS = [
   { id: 'bell', slot: 'charm', name: tr('멎은 심장'), desc: tr('간파에 성공하면 주변 적의 심장이 멎어 1.5초 얼어붙는다.') },
   { id: 'twin', slot: 'helm', name: tr('쌍둥이 그림자'), desc: tr('첫 번째 스킬이 30% 확률로 대기시간 없이 다시 준비된다.') },
   { id: 'comet', slot: 'boots', name: tr('혜성 발자국'), desc: tr('회피한 자리가 폭발해 150% 피해를 준다.') },
+  // 직업 전용(cls): 그 직업에게만 떨어진다. 효과는 player-*.js에서 h.leg('id')로 읽는다
+  { id: 'redtide', slot: 'weapon', cls: 'knight', name: tr('붉은 파도'), desc: tr('피의 회오리를 멈추면 붉은 충격파가 터진다. 오래 돌수록 세진다(100~400%).') },
+  { id: 'spindash', slot: 'boots', cls: 'knight', name: tr('멈추지 않는 발'), desc: tr('돌진 베기가 끝나면 분노를 쓰지 않는 회오리가 1초 동안 돈다.') },
+  { id: 'quakeult', slot: 'armor', cls: 'knight', name: tr('심판을 부르는 갑옷'), desc: tr('대지 파쇄로 맞힌 적마다 심판의 검비 대기시간이 1초 줄어든다(한 번에 6초까지).') },
+  { id: 'stormcloud', slot: 'weapon', cls: 'mage', name: tr('먹구름 지팡이'), desc: tr('유성이 떨어진 자리에 번개 구름이 3초 동안 남아 적을 친다.') },
+  { id: 'icestrike', slot: 'armor', cls: 'mage', name: tr('얼음에 내린 벼락'), desc: tr('서릿발에 얼어붙은 적마다 벼락이 떨어져 180% 피해를 준다.') },
+  { id: 'secondstar', slot: 'charm', cls: 'mage', name: tr('두 번째 별'), desc: tr('별의 종말이 끝나면 작은 별이 하나 더 터진다.') },
+  { id: 'fifthmark', slot: 'weapon', cls: 'rogue', name: tr('다섯 번째 상처'), desc: tr('표식이 5개 모이면 저절로 터진다.') },
+  { id: 'mistcloak', slot: 'armor', cls: 'rogue', name: tr('안개 외투'), desc: tr('연막이 나를 따라다닌다.') },
+  { id: 'killfan', slot: 'boots', cls: 'rogue', name: tr('뒤따르는 칼날'), desc: tr('그림자 걸음으로 적을 처치하면 칼날 부채가 저절로 나간다.') },
+  { id: 'ricochet', slot: 'weapon', cls: 'gunner', name: tr('두 번째 총성'), desc: tr('관통탄이 벽에 맞으면 한 번 튕겨 더 날아간다.') },
+  { id: 'sentry', slot: 'armor', cls: 'gunner', name: tr('잠들지 않는 덫'), desc: tr('덫이 터지기 전까지 가까운 적을 스스로 쏜다.') },
+  { id: 'partingshot', slot: 'boots', cls: 'gunner', name: tr('물러서며 한 발'), desc: tr('산탄 도약을 쓴 뒤 3초 안의 다음 관통탄은 기다림과 화약 없이 나간다.') },
+  { id: 'returnspear', slot: 'weapon', cls: 'witch', name: tr('돌아오는 뼈'), desc: tr('뼈창이 끝까지 날아갔다가 되돌아오며 한 번 더 꿰뚫는다.') },
+  { id: 'boneknight', slot: 'armor', cls: 'witch', name: tr('혼자 걷는 기사'), desc: tr('망자 소환이 해골 여럿 대신 커다란 해골 기사 하나를 일으킨다.') },
+  { id: 'riseagain', slot: 'charm', cls: 'witch', name: tr('다시 일어난 것들'), desc: tr('시체 폭발로 시체를 터뜨리면 그 자리에서 해골 전사 하나가 일어난다.') },
+  { id: 'moonfall', slot: 'weapon', cls: 'lancer', name: tr('떨어지는 초승달'), desc: tr('받아치면 하늘에서 초승달이 떨어져 주변에 250% 피해를 준다.') },
+  { id: 'fourthstep', slot: 'boots', cls: 'lancer', name: tr('네 번째 걸음'), desc: tr('월광 찌르기를 4단까지 잇는다. 마지막 찌르기는 두 배 멀리 뻗는다.') },
+  { id: 'moonreturn', slot: 'armor', cls: 'lancer', name: tr('달로 돌아가는 길'), desc: tr('초승달 낙하 뒤 3초 안에 다시 누르면 뛰어오른 자리로 돌아간다.') },
 ];
 /** hp: 투구·갑옷·장화를 한 단계 강화할 때마다 늘어나는 최대 체력. 방어력만으로는 강화한 티가 거의 안 난다 */
 export const UPGRADE = { max: 5, perLevel: .12, hp: .03, cost: (ilvl, up) => Math.round((25 + ilvl * 14) * (1 + up * .9)) };

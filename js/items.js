@@ -9,7 +9,7 @@ export const DROP = { legend: 1 };
 export function makeItem(ilvl, { rar, slot, cls = 'knight', leg, luck = 1 } = {}) {
   if (rar === undefined) { const r = Math.random() / luck; rar = r < .025 * DROP.legend ? 3 : r < .15 ? 2 : r < .52 ? 1 : 0; }
   let L = null;
-  if (rar === 3) { const pool = LEGENDS.filter(l => (!slot || l.slot === slot) && (!leg || l.id === leg)); L = pick(pool.length ? pool : LEGENDS); slot = L.slot; }
+  if (rar === 3) { const mine = LEGENDS.filter(l => !l.cls || l.cls === cls), pool = mine.filter(l => (!slot || l.slot === slot) && (!leg || l.id === leg)), own = pool.filter(l => l.cls); L = pick(own.length && !leg && chance(.45) ? own : pool.length ? pool : mine); slot = L.slot; } /* 직업 전용이 절반쯤 나온다 */
   slot ??= pick(Object.keys(SLOTS)); ilvl = Math.max(1, Math.round(ilvl));
   const k = RARITY[rar].k * rand(.93, 1.07), main = Math.round((slot === 'weapon' ? 5 + ilvl * 3.3 : slot === 'charm' ? 4 + ilvl * .8 : slot === 'armor' ? 5 + ilvl * 2 : 3 + ilvl * 1.2) * k);
   const keys = Object.keys(AFFIX).sort(() => Math.random() - .5), aff = [];
