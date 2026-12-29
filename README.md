@@ -13,7 +13,8 @@
 - `js/player*.js` 직업별 스킬, `js/foes*.js` 몬스터·보스 AI
 - `js/model*.js` 캐릭터와 모션(IK), `js/level*.js` 맵 생성, `js/gfx.js` `js/fx.js` 렌더링·이펙트
 - `js/ui*.js` `js/input.js` 화면과 조작, `js/audio.js` 소리
-- `tools/make_tex.py` `tools/make_snd.py`: 텍스처와 소리 생성 스크립트
+- `tools/make_tex.py` `tools/make_snd.py`: 텍스처와 효과음 생성 스크립트
+- `tools/make_bgm.py`: 받은 배경음악 13곡을 게임용 mp3로 바꾸는 스크립트
 - `js/pact.js` 흡수 스킬과 조합, `js/story.js` 대본
 - `js/bosses-ch*.js` 장별 보스, `sculpt/` 캐릭터 조각(C++ SDF → 메시·텍스처, `mdl/`). 모델 파일 `.mpk`는 거리별 단순 모양까지 담아 압축한 것(`tools/pack_mesh.mjs`로 만들고 `js/meshpack.js`로 읽는다)
 - 모듈 사이 약속은 `CONTRACT.md`, `SOULS.md`, `CHAPTERS.md`

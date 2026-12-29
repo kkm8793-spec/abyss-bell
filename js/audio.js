@@ -1,8 +1,8 @@
-// 소리: 효과음(모음 파일에서 잘라 재생), 반복음, 음악(어둠 위에 전투 겹치기), 거리·좌우, 먹먹함, 음악 눌림.
+// 소리: 효과음(모음 파일에서 잘라 재생), 반복음, 음악(싸우면 커지고 조용하면 작아진다), 거리·좌우, 먹먹함, 음악 눌림.
 // WebAudio가 없거나 막혀 있어도 모든 함수가 조용히 넘어간다.
 import { G, CAM_YAW, clamp } from './core.js';
 
-const RATE_SFX = 44100, RATE_MUSIC = 32000;          // 디코드 표본율. 음악은 32 kHz로 풀어 폰 메모리를 1/3 아낀다
+const RATE_SFX = 44100, RATE_MUSIC = 44100;          // 디코드 표본율
 const MAX_VOICES = 24, SAME = .04, FAR = 27;          // 동시 발음, 같은 소리 최소 간격(초), 들리는 한계(m)
 const MUSIC_VOL = .62, SFX_VOL = 1;
 const RX = Math.cos(CAM_YAW), RZ = -Math.sin(CAM_YAW); // 화면 오른쪽의 월드 방향
@@ -13,9 +13,9 @@ const MAX_SAME = { step: 2, coin: 3, swing: 3, swing2: 3, whoosh: 2, foeDie: 4, 
 /** 자리가 없을 때 끝까지 지킬 소리 */
 const KEEP = new Set(['supernova', 'perfect', 'die', 'heart', 'devour', 'ashburn', 'demonRise', 'whisper', 'bossRoar', 'bossDie', 'legend', 'levelup', 'questDone', 'hurt', 'crit', 'seal']);
 /** 음악 이름 → 울릴 트랙과 크기 */
-const LAYERS = { title: { title: 1 }, camp: { camp: .95 }, dark: { dark: 1, battle: 0 }, battle: { dark: .8, battle: 1 }, boss: { boss: 1 } };
+const LAYERS = { title: { title: 1 }, camp: { camp: 1 }, boss: { boss: 1 }, final: { final: 1 } }; for (const i of [1, 2, 3]) { LAYERS['ch' + i] = { ['ch' + i]: .68 }; LAYERS[`ch${i}fight`] = { ['ch' + i]: 1 }; LAYERS['tower' + i] = { ['tower' + i]: 1 }; LAYERS['clear' + i] = { ['clear' + i]: 1 }; }
 /** 지금 음악 → 다음에 올 법한 음악. music()의 next로 바꿀 수 있다 */
-const NEXT = { title: 'camp', camp: 'dark', dark: 'boss', battle: 'boss', boss: 'dark' };
+const NEXT = { title: 'camp', camp: 'ch1', ch1: 'boss', ch1fight: 'boss', ch2: 'boss', ch2fight: 'boss', ch3: 'boss', ch3fight: 'boss', tower1: 'boss', tower2: 'boss', tower3: 'boss', boss: 'camp', final: 'camp', clear1: 'camp', clear2: 'camp', clear3: 'camp' };
 const LATE = 2500;                                     // 새 곡이 이만큼(ms) 늦으면 앞 곡을 먼저 끈다
 const NOOP = { vol() { return NOOP; }, rate() { return NOOP; }, pos() { return NOOP; }, stop() {} };
 
@@ -44,7 +44,7 @@ export function createAudio() {
       if (!AC) { onProgress?.(1); return; } after = first;
       try {
         const k = {}, tell = () => onProgress?.(Math.min(.99, ((k.t || 0) * .02 + (k.a || 0) * .5 + (k.w || 0) * .4)));
-        table = JSON.parse(new TextDecoder().decode(await grab('table.json', v => { k.t = v; tell(); }))); wake();
+        table = JSON.parse(new TextDecoder().decode(await grab('table.json?2' /* 목록이 크게 바뀌면 수를 올린다: 예전 목록이 브라우저에 남아 있을 수 있다 */, v => { k.t = v; tell(); }))); wake();
         await Promise.all(Object.entries(table.files).map(async ([id, f]) => { const b = await decode(await grab(f, v => { k[id] = v; tell(); }), RATE_SFX); bufs[id] = { b, off: offset(b) }; if (live()) for (const l of loops) l.begin(); }));
         ready = true;
       } catch (e) { console.info('소리를 불러오지 못함:', e?.message || e); }
@@ -149,8 +149,8 @@ export function createAudio() {
     if (!need.length) return leave(); const late = setTimeout(() => { if (my === token) leave(); }, LATE); for (const n of need) rawMusic(n).catch(() => {});
     for (const n of need) {                                                     // 새 곡이 준비되는 순간 앞 곡과 엇갈린다
       let b; try { b = await music4(n); } catch { missed = true; continue; } if (my !== token) return trim(); leave();
-      const m = table.music[n], g = ctx.createGain(), src = ctx.createBufferSource(); g.gain.value = 0; src.buffer = b; src.loop = true; src.loopStart = m.pre; src.loopEnd = m.pre + m.len; src.connect(g).connect(musBus);
-      const lead = n === 'battle' ? tracks.dark : null, t = now() + .04; src.start(t, m.pre + (lead ? (t - lead.t0) % m.len : 0)); tracks[n] = { src, g, t0: t, lv: L[n] };                                  // 전투 층은 어둠과 박자를 맞춰 들어온다
+      const m = table.music[n], g = ctx.createGain(), src = ctx.createBufferSource(); g.gain.value = 0; src.buffer = b; src.loop = !m.once; src.loopStart = m.pre; src.loopEnd = m.pre + m.len; src.connect(g).connect(musBus);
+      const t = now() + .04, k = tracks[n] = { src, g, t0: t, lv: L[n] }; src.start(t, m.pre); if (m.once) src.onended = () => { if (tracks[n] !== k) return; delete tracks[n]; if (want === n) music(next, 2.5); };                                  // 한 번만 트는 곡(챕터 끝)은 다 울리면 다음 곡으로 넘어간다
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(L[n], t + Math.max(.03, fade));
     }
     clearTimeout(late); leave();
