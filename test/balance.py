@@ -3,6 +3,7 @@ python3 test/balance.py run knight [skilled] [up] [night] [n=1] [out=/tmp/bal/x.
 python3 test/balance.py area x.jsonl city,bed [skilled] [n=3] [diff=0] [out=…]          남겨 둔 영웅으로 그 구역만 다시(죽으면 다시 하되 여섯 번까지)
 python3 test/balance.py table a.jsonl b.jsonl … [diff=1]                                        표로 보기
 dodge=0.7: 예고를 보고 구를 초당 확률(서툰 봇 2.5, 능숙한 봇 9). 봇은 조준이 완벽해서 1장에서도 안 죽는다. 사람에 가깝게 보려면 낮춘다
+ads: 광고 상자(중간 보스, 시련의 제단)를 모두 광고를 보고 연다   noaltar: 시련의 제단을 지나친다
 up: 골드가 되는 대로 장비를 강화한다(사람은 강화한다. autoplay의 봇은 안 한다)   upto=1,2,3: 1장, 2장, 3장에서 이 단계까지만(기본 5,5,5)"""
 import sys, json, time, pathlib, statistics as st
 H = pathlib.Path(__file__).parent; sys.path.insert(0, str(H.parent / 'tools')); sys.path.insert(0, str(H))
@@ -58,14 +59,16 @@ def play(pg, stop):
 # 예고를 본 뒤 피할지 정하는 틈을 게임 시간 0.6초로 묶는다(autoplay는 실제 시간 40ms라 컴퓨터가 바쁘면 봇이 서툴러진다)
 WARN = "()=>{let u=0;Object.defineProperty(window,'warned',{configurable:true,get:()=>G.time<u,set(v){if(v)u=G.time+.6}})}"
 SET = json.loads(opt.get('set', '{}'))   # 고치지 않고 수치만 바꿔 재기: set='{"city":{"hp":2}}'
-def start(pg, cls): pg.wait_for_function('window.READY&&READY()'); pg.evaluate(WARN); pg.add_script_tag(content=(H / 'bot.js').read_text().replace('window.SKILLED ? 9 : 2.5', str(float(opt['dodge'])) if 'dodge' in opt else 'window.SKILLED ? 9 : 2.5')); pg.evaluate(SETUP, [cls, sk]); pg.evaluate('u=>{window.UPTO=u}', [int(x) for x in opt.get('upto', '5,5,5').split(',')]); pg.evaluate(PROBE, [up, diff]); pg.evaluate("async s=>{const D=await import('./js/data.js');for(const k in s)D.AREAS[k].up={...D.AREAS[k].up,...s[k]}}", SET)
+MOCK = """window.WATCH=true;window.adsbygoogle={push(o){if(o.onReady)setTimeout(o.onReady,0);if(o.type==='reward')(window.ADN||=[]).push(o.name),setTimeout(()=>o.beforeReward(()=>{o.beforeAd?.();o.afterAd?.();o.adViewed();o.adBreakDone({})}),0);else if(o.type==='next')setTimeout(()=>o.adBreakDone?.(),0)}}"""
+def ads(pg): src = (H.parent / 'js/ads.js').read_text().replace("client: ''", "client: 'ca-pub-test'"); pg.route('**/js/ads.js*', lambda r: r.fulfill(body=src, content_type='text/javascript')); pg.add_init_script(MOCK); pg.reload(wait_until='commit')
+def start(pg, cls): 'ads' in A and ads(pg); 'noaltar' in A and pg.add_init_script('window.NOALTAR=1'); pg.wait_for_function('window.READY&&READY()'); 'noaltar' in A and pg.evaluate('window.NOALTAR=1'); pg.evaluate(WARN); pg.add_script_tag(content=(H / 'bot.js').read_text().replace('window.SKILLED ? 9 : 2.5', str(float(opt['dodge'])) if 'dodge' in opt else 'window.SKILLED ? 9 : 2.5')); pg.evaluate(SETUP, [cls, sk]); pg.evaluate('u=>{window.UPTO=u}', [int(x) for x in opt.get('upto', '5,5,5').split(',')]); pg.evaluate(PROBE, [up, diff]); pg.evaluate("async s=>{const D=await import('./js/data.js');for(const k in s)D.AREAS[k].up={...D.AREAS[k].up,...s[k]}}", SET)
 if mode == 'run':
     for i in range(n):
         for cls in A[1].split(','):
             if time.time() - T0 > limit: break
             tag = dict(cls=cls, sk=sk, up=up, run=i, diff=diff)
             with open_page('index.html', w=200, h=300, query='?test') as pg:
-                start(pg, cls); t = time.time(); rows, bad = play(pg, lambda r: r['ended'] if 'night' not in A else pg.evaluate('(()=>{const e=(window.ENDS||[]).length;window.ENDED=null;return e>=6})()')); rows += pg.evaluate('X.cur?[Object.assign(X.cur,{done:!!window.ENDED||zone?.bossState===3})]:[]'); put(rows, **tag); print(cls, 'sk' if sk else '--', 'up' if up else '--', bad or '완주', f'{time.time()-t:.0f}초', {r['area']: r['deaths'] for r in got[-10:]}, '오류', len(pg.errors), pg.errors[:2], flush=True)
+                start(pg, cls); t = time.time(); rows, bad = play(pg, lambda r: r['ended'] if 'night' not in A else pg.evaluate('(()=>{const e=(window.ENDS||[]).length;window.ENDED=null;return e>=6})()')); rows += pg.evaluate('X.cur?[Object.assign(X.cur,{done:!!window.ENDED||zone?.bossState===3})]:[]'); put(rows, **tag); print(cls, 'sk' if sk else '--', 'up' if up else '--', bad or '완주', f'{time.time()-t:.0f}초', {r['area']: r['deaths'] for r in got[-10:]}, '오류', len(pg.errors), pg.errors[:2], *(['광고', pg.evaluate("(window.ADN||[]).reduce((o,k)=>(o[k]=(o[k]||0)+1,o),{})")] if 'ads' in A else []), flush=True)
 else:
     snaps = {}
     for l in open(A[1]):

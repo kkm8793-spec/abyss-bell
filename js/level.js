@@ -136,7 +136,7 @@ export async function buildLevel(areaId, { seed = 1, diff = 0, theme: stage } = 
     }
     else if (t.type === 'exit') S.exit = portal(t);
   }
-  if (hasAds() && areaId !== 'tower') { // 광고 상자: 숨겨 두었다가 main의 gift()가 자리를 정해 꺼낸다
+  if (hasAds() && areaId !== 'tower') for (let n = g.things.some(t => t.type === 'shrine') ? 2 : 1; n--;) { // 광고 상자(중간 보스, 시련의 제단): 숨겨 두었다가 main의 gift()가 자리를 정해 꺼낸다
     const base = single(buildProp('bigBase'), 0, 0, 0, 0, {}, false), lid = single(buildProp('bigLid'), 0, .66, -.41, 0, {}, false), w = new T.Group(), t = { type: 'adchest', x: 0, z: 0, yaw: 0, r: .8, used: true, col: [] }; w.add(base, lid); w.visible = false; group.add(w); g.things.push(t);
     t.place = (x, z, yaw) => { Object.assign(t, { x, z, yaw, used: false }); lid.rotation.x = 0; w.position.set(x, 0, z); w.rotation.y = yaw; w.visible = true; w.updateMatrixWorld(true); }; t.open = () => { t.used = true; anim(.55, k => { lid.rotation.x = -1.95 * (1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2); }); };
   }

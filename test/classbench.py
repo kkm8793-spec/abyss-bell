@@ -166,7 +166,7 @@ OUT = pathlib.Path(opt.get('out', '/tmp/cb/bench/last.jsonl')); OUT.parent.mkdir
 jobs = [spec(c, a, i) for i in range(int(opt.get('from', 0)), int(opt.get('from', 0)) + int(opt.get('n', 1))) for c in opt.get('cls', ','.join(CLS)).split(',') for a in opt.get('area', MAIN).split(',')]
 jobs = [o for o in jobs if key(o) not in done]; T0 = time.time(); limit = float(opt.get('limit', 270)); longest = 20; left = len(jobs)
 def bot():
-    s = (H / 'bot.js').read_text(); a, b = 'window.SKILLED ? 9 : 2.5', "setTimeout(() => I.queue.push({ type: 'up', slot: q }), 60)"
+    s = 'window.NOALTAR = 1; /* 시련의 적은 난수를 맞출 수 없어 지나친다 */\n' + (H / 'bot.js').read_text(); a, b = 'window.SKILLED ? 9 : 2.5', "setTimeout(() => I.queue.push({ type: 'up', slot: q }), 60)"
     if a not in s or b not in s: sys.exit('bot.js가 바뀌어 dodge·hold를 끼울 자리를 못 찾는다: classbench.py의 bot()을 고칠 것')
     return (s.replace(a, str(float(opt['dodge']))) if 'dodge' in opt else s).replace(b, f"G.after({float(opt.get('hold', .5))}, () => I.queue.push({{ type: 'up', slot: q }}))")
 def until(pg, what, wall=120):

@@ -31,7 +31,7 @@ const ROOMS = {
   crypt: { path: ['sarcophagi', 'cages', 'ossuary', 'ritual', 'prison', 'embalm'], side: ['prison', 'ossuary', 'ritual', 'embalm', 'sarcophagi'], start: 'stairs', end: 'gateDown' },
   ...ROOMS2,
 };
-const NAMES = { chest: tr('낡은 상자'), bigchest: tr('봉인된 궤짝'), urn: tr('항아리'), shrine: tr('기도하는 성소'), seal: tr('봉인의 촛대'), waystone: tr('이정표 돌'), anvil: tr('대장간 모루'), gate: tr('쇠창살 문'), bell: tr('군주의 심장'), tower: tr('무한의 탑') };
+const NAMES = { chest: tr('낡은 상자'), bigchest: tr('봉인된 궤짝'), urn: tr('항아리'), shrine: tr('시련의 제단'), seal: tr('봉인의 촛대'), waystone: tr('이정표 돌'), anvil: tr('대장간 모루'), gate: tr('쇠창살 문'), bell: tr('군주의 심장'), tower: tr('무한의 탑') };
 const EXITN = { camp: tr('묘지로 가는 북문'), grave: tr('수도원 문'), abbey: tr('납골당 문'), crypt: tr('거꾸로 선 탑으로 내려가는 문'), belfry: tr('빛의 문'), ...EXITN2 };
 const NPCN = { nun: tr('엘리즈 수녀'), smith: tr('대장장이 브람'), boy: tr('눈먼 소년 이안') };
 
@@ -351,10 +351,10 @@ class Gen {
     if (!ws) { const keep = this.R; this.R = seeded(this.seed * 17 + 5); for (let d = 2.6; d < 6 && !ws; d += .4) for (let k = 0; k < 16 && !ws; k++) { const x = start.cx + Math.sin(k * .393) * d, z = start.cz + Math.cos(k * .393) * d; ws = this.thing('waystone', x, z, PI / 4, { room: start.id }); } this.R = keep; if (!ws) return this.fail('waystone'); } // 네 자리가 다 막힌 지도: 둘레를 훑어 놓는다
     if (def.seals) { const c = [...this.shuffle(sides), ...this.shuffle(mains)].filter(r => r.type !== 'narthex'), use = []; for (const r of c) { if (use.length >= def.seals) break; use.push(r); }
       for (const R of use) { let t = null; const f = R.f0 || this.focus(R); R.f = f; if (R.type === 'cloister') { for (const [dx, dz] of [[-2.9, -2.9], [-3.3, 0], [0, -3.3]]) if ((t = this.thing('seal', R.cx + dx, R.cz + dz, PI / 4, { room: R.id }))) break; } else for (const off of [f.apse ? 4.3 : 4.1, 4.8, 5.4, 3.6]) if ((t = this.thing('seal', f.x + f.nx * off, f.z + f.nz * off, f.yaw, { room: R.id }))) break; for (let k = 0; k < 80 && !t; k++) t = this.thing('seal', this.r(R.X0 + 2.5, R.X1 - 2.5), this.r(R.Z0 + 2.5, R.Z1 - 2.5), 0, { room: R.id }); if (!t) return this.fail('seal'); R.seal = t; this.lamp('cold', t.x, 2.35, t.z, { fl: 0 }); t.lampI = this.lights.length - 1; this.decal('rune', t.x, t.z, 4.2); this.block(t.x, t.z, t.x, t.z, 1.6); } }
-    // 성소 2곳
-    let n = 0; for (const R of this.shuffle([...sides, ...mains.slice(1)])) { if (n >= 2) break; if (R.seal || R.shrine) continue; const f = this.focus(R); let t = null; for (const off of f.apse ? [1.1, 1.4] : [.72]) if ((t = this.thing('shrine', f.x + f.nx * off, f.z + f.nz * off, f.yaw, { room: R.id, loose: true }))) break; if (!t) continue; if (f.e) f.e.used = true; R.shrine = t; R.f = f; this.lamp('wisp', t.x + f.nx * .3, 1.5, t.z + f.nz * .3, { c: '#ffd27a', i: 2, r: 1.5 }); t.lampI = this.lights.length - 1; this.block(t.x, t.z, t.x + f.nx * 2, t.z + f.nz * 2, .9); n++; }
+    // 시련의 제단 1곳: 되도록 길에서 벗어난 방. 중간 보스가 설 방은 마지막에 본다
+    const boss = def.mid && this.midPick(mains, { x: start.cx, z: start.cz }), away = [...this.shuffle(sides), ...this.shuffle(mains.slice(1))]; let n = 0; for (const R of [...away.filter(q => q !== boss), ...away.filter(q => q === boss)]) { if (n) break; if (R.seal || R.shrine) continue; const f = this.focus(R); let t = null; for (const off of f.apse ? [1.1, 1.4] : [.72]) if ((t = this.thing('shrine', f.x + f.nx * off, f.z + f.nz * off, f.yaw, { room: R.id, loose: true }))) break; if (!t) continue; if (f.e) f.e.used = true; R.shrine = t; R.f = f; this.lamp('wisp', t.x + f.nx * .3, 1.5, t.z + f.nz * .3, { c: '#ffd27a', i: 2, r: 1.5 }); t.lampI = this.lights.length - 1; this.block(t.x, t.z, t.x + f.nx * 2, t.z + f.nz * 2, .9); n++; }
     // 봉인된 궤짝(정예 방)·상자
-    this.eliteRooms = []; for (const R of [...this.shuffle(sides.filter(r => !r.seal)), ...this.shuffle(sides.filter(r => r.seal)), ...mains.slice().reverse()]) { if (this.eliteRooms.length >= (def.elites || 0)) break; this.eliteRooms.push(R); }
+    this.eliteRooms = []; for (const R of [...this.shuffle(sides.filter(r => !r.seal && !r.shrine)), ...this.shuffle(sides.filter(r => r.seal || r.shrine)), ...mains.slice().reverse()]) { if (this.eliteRooms.length >= (def.elites || 0)) break; this.eliteRooms.push(R); }
     this.eliteRooms.slice(0, 2).forEach(R => { if (this.chestAt(R, true)) R.chest = 1; }); let c = 0; const want = this.i(4, 5); for (const R of [...sides, ...this.shuffle(mains)]) { if (c >= want) break; if (R.chest) continue; if (this.chestAt(R)) { R.chest = 1; c++; } } for (const R of this.shuffle([...sides, ...mains])) { if (c >= 3) break; if (this.chestAt(R)) { R.chest = 1; c++; } } if (n < 1 || c < 3) return this.fail('chest'); return true;
   }
   scatterUrns() { const spots = []; for (const R of this.rooms) { if (R.role === 'end' && this.theme === 'grave') { for (const c of this.corners(R)) spots.push([c.x, c.z]); continue; } for (const c of this.corners(R)) spots.push([c.x + c.dx * .4, c.z + c.dz * .4]); for (const e of this.shuffle(this.edges.filter(q => q.room === R.id)).slice(0, 4)) spots.push([e.x + e.nx * .6, e.z + e.nz * .6]); } for (let t = 0; t < 4 && this.urnN < 26 || t < 1; t++) for (const [x, z] of this.shuffle(spots)) { if (this.urnN >= this.urnMax) break; this.urns(x, z, this.i(1, 4), .95); } return this.urnN >= 25; }
@@ -374,8 +374,9 @@ class Gen {
   }
 
   /** 중간 보스 방: 끝 방 바로 앞 방 가운데를 지름 9m 넘게 비운다. 다른 방의 배치가 흔들리지 않도록 다 놓은 뒤에 치우고, 난수도 따로 쓴다 */
+  midPick(mains, st) { return mains.slice().reverse().find(r => !r.seal && Math.min(r.w, r.h) >= 6 && Math.hypot(r.cx - st.x, r.cz - st.z) > 16); }
   midRoom({ start, end, mains }) {
-    const { nav } = this, P = this.packs, st = this.start, R = mains.slice().reverse().find(r => !r.seal && Math.min(r.w, r.h) >= 6 && Math.hypot(r.cx - st.x, r.cz - st.z) > 16); if (!R) return this.fail('mid'); const { cx, cz } = R, D = 4.75;
+    const { nav } = this, P = this.packs, st = this.start, R = this.midPick(mains, st); if (!R) return this.fail('mid'); const { cx, cz } = R, D = 4.75;
     const near = c => { const q = c.l2 > 1e-6 ? Math.max(0, Math.min(1, ((cx - c.x0) * c.dx + (cz - c.z0) * c.dz) / c.l2)) : 0; return Math.hypot(cx - c.x0 - c.dx * q, cz - c.z0 - c.dz * q) - c.r; }, own = new Set(this.things.map(t => t.lampI).filter(i => i !== undefined)), gone = [], drop = new Set();
     for (const t of this.things) if (t.col.length && t.type !== 'gate' && t.col.some(c => near(c) < D)) { if (t.type !== 'urn') return this.fail('mid thing'); t.dead = true; t.col.forEach(c => drop.add(c)); this.urnN--; }
     this.things = this.things.filter(t => !t.dead); this.props = this.props.filter(p => { if (!p.col?.length || !p.col.some(c => near(c) < D)) return true; p.col.forEach(c => drop.add(c)); gone.push(p); return false; });

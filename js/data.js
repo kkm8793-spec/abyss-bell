@@ -281,6 +281,10 @@ export const BOONS = [
   { id: 'crit', name: tr('벌어진 틈'), icon: 'insight', desc: tr('치명타 확률 +10%'), fx: { crit: .1 } }, { id: 'leech', name: tr('마른 목'), icon: 'whirl', desc: tr('적을 쓰러뜨릴 때마다 체력 2% 회복'), fx: { leech: .02 } }, { id: 'soul', name: tr('열린 가슴'), icon: 'soul_ringer', desc: tr('흡수 스킬 피해 +10%, 대기시간 -20%(절반까지)'), fx: { soul: .1, soulCd: .2 } },
 ];
 
+// ── 시련의 제단 ── 구역마다 하나(보스 방과 탑에는 없다)
+/** 그 구역의 시련: 물결마다 { n: 적의 수, elite: 정예가 가진 성질 수 }. 뒤로 갈수록 많다 */
+export const TRIALS = ORDER.filter(a => AREAS[a].packs), trialOf = area => { const i = Math.max(0, TRIALS.indexOf(area)), n = 4 + Math.floor(i / 2); return i ? [{ n }, { n: n + 1 }, { n: n + 1, elite: AREAS[area].ch > 1 ? 2 : 1 }] : [{ n }, { n: n + 1, elite: 1 }]; };
+
 // ── 이야기 ── who: nun 엘리즈 수녀, smith 대장장이 브람, boy 눈먼 소년 이안
 export { NPC, TALK } from './story.js';
 
