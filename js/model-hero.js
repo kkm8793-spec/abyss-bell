@@ -1,4 +1,4 @@
-// 영웅 셋: 혈기사, 원소술사, 그림자 칼잡이
+// 영웅 셋: 광전사, 마법사, 암살자
 import { ball, blade, box, curve, extrude, horn, loft, mix, mul, noise, ring, shell, ss, tube } from './model-geo.js';
 import { B, S2, U, armTube, armW, band, boot, claw, drape, eyes, fist, hood, jag, lame, legTube, legW, strap, torsoW } from './model-parts.js';
 import { C, V, Q, eul, pose } from './model-rig.js';
@@ -7,7 +7,7 @@ import { witch } from './model-witch.js';
 import { lancer } from './model-lancer.js';
 const P = (o, b) => pose(o, b).p;
 
-// ═════════════════════ 혈기사 ═════════════════════
+// ═════════════════════ 광전사 ═════════════════════
 const STEEL = '#5a5f6c', BLACK = '#262830', BRASS = '#b07c34', CRIM = '#a3151c', CRIMD = '#3d070c', LEATH = '#3d2a1f', MAIL = '#343842', EMBER = '#ff4a1c';
 const kI = P({ tw: -14, pi: 4, hy: -8, F: [.2, .1, -.2, -.08], R: [-.26, -.24, .3], B: [170, 52, 0], L: [.32, -.5, .08], er: -6, hn: 2 });
 const kW = P({ tw: -10, pi: 8, F: [.14, 0, -.14, 0], R: [-.26, -.24, .3], B: [172, 50, 0], L: [.31, -.49, .06], er: -6 });
@@ -85,7 +85,7 @@ const knight = {
   },
 };
 
-// ═════════════════════ 원소술사 ═════════════════════
+// ═════════════════════ 마법사 ═════════════════════
 const NIGHT = '#263f8f', NIGHTD = '#121b48', GOLD = '#d9a441', PALE = '#8fd0ff', VIOL = '#3a2a72';
 const mI = P({ tw: -10, pi: 3, hy: -4, F: [.13, .06, -.13, -.05], R: [-.24, -.3, .3], B: [-12, 80, 0], L: [.25, -.36, .22], pl: 60, hn: 4 });
 const mW = P({ tw: -6, pi: 7, F: [.11, 0, -.11, 0], R: [-.26, -.32, .27], B: [-10, 72, 0], L: [.24, -.42, .12], pl: 40 });
@@ -145,7 +145,7 @@ const mage = {
 };
 const V3a = V(), QA = Q();
 
-// ═════════════════════ 그림자 칼잡이 ═════════════════════
+// ═════════════════════ 암살자 ═════════════════════
 const TEAL = '#1fc7a6', TEALD = '#0b4f4a', HIDE = '#343b4c', HIDED = '#141820', STRAPC = '#6b4a30';
 const rI = P({ tw: -16, pi: 13, hh: -.07, hy: -10, F: [.17, .13, -.16, -.13], R: [-.24, -.3, .27], B: [14, 24, 0], L: [.24, -.24, .3], C: [128, -14, 0], hn: -4, er: 6, el: 8 });
 const rW = P({ tw: -10, pi: 17, hh: -.06, F: [.12, 0, -.12, 0], R: [-.27, -.36, .16], B: [10, 10, 0], L: [.27, -.34, .18], C: [140, -10, 0], hn: -6 });

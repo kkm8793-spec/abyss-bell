@@ -1,4 +1,4 @@
-// 그림자 칼잡이: 쌍검 난격, 되돌아오는 칼날 부채, 그림자 걸음, 연막, 무영난무
+// 암살자: 쌍검 난격, 되돌아오는 칼날 부채, 그림자 걸음, 연막, 무영난무
 import { tr } from './lang.js';
 import { G, V, clamp, lerp, rand, smooth, wrap, yawTo } from './core.js';
 import { addStatus, foesIn, foesInCone, healHero } from './combat.js';

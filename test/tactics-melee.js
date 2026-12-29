@@ -1,4 +1,4 @@
-// 근접 직업 셋(혈기사·그림자 칼잡이·월식창)의 싸움법. bot.js가 싸우는 동안 부른다(약속은 bot.js의 window.TACTIC 자리).
+// 근접 직업 셋(광전사·암살자·창기사)의 싸움법. bot.js가 싸우는 동안 부른다(약속은 bot.js의 window.TACTIC 자리).
 // 보통 솜씨의 사람이 기술 설명대로 쓰는 정도: 손가락은 하나, 누를 마음을 먹은 뒤 평균 0.25초 늦고, 예고는 셋 중 둘만 알아보며 받아치는 때도 들쭉날쭉하다.
 // 시간은 모두 게임 시간(G.time)이다. 재사용 고리(h.cds)는 충전이 남았거나 찌르기를 이을 수 있을 때도 0보다 크므로, 쓸 수 있는지는 h.charges로 본다.
 window.TACTIC = Object.assign(window.TACTIC || {}, (() => {
@@ -27,7 +27,7 @@ window.TACTIC = Object.assign(window.TACTIC || {}, (() => {
   };
   function veto(I) { const Q = I.queue; if (Q.veto) return; Q.veto = true; const push = Q.push; Q.push = function (o) { return o?.type === 'dodge' && HOLD[G.hero?.cls]?.(G.hero) ? this.length : push.call(this, o); }; }
 
-  // ── 혈기사 ── 땅을 찍고 들어가, 분노가 모이면 무리 한복판에서 바닥날 때까지 돈다. 모자라면 베어서 다시 채운다
+  // ── 광전사 ── 땅을 찍고 들어가, 분노가 모이면 무리 한복판에서 바닥날 때까지 돈다. 모자라면 베어서 다시 채운다
   const letGo = (I, s) => { if (s.down) { s.down = false; I.queue.push({ type: 'up', slot: 2 }); } };
   /** 싸움이 끝나 bot.js가 부르지 않게 되어도 손을 뗀다 */
   const watch = (I, s) => G.after(.2, () => { if (!s.down) return; if (G.time - s.seen > .3) letGo(I, s); else watch(I, s); });
@@ -47,7 +47,7 @@ window.TACTIC = Object.assign(window.TACTIC || {}, (() => {
     return { x, z, attack: d < 2.6 };
   }
 
-  // ── 그림자 칼잡이 ── 부채로 표식을 새기고, 그림자 걸음으로 터뜨린다. 연막에 숨으면 첫 공격(3배)을 걸음에 싣는다
+  // ── 암살자 ── 부채로 표식을 새기고, 그림자 걸음으로 터뜨린다. 연막에 숨으면 첫 공격(3배)을 걸음에 싣는다
   const marks = f => f.st?.mark?.n || 0;
   function rogue(c) {
     const { h, f, d, near, ux, uz } = c, s = state(h); let best = 0; for (const [e, q] of near) if (e < 8) best = Math.max(best, marks(q));
@@ -62,7 +62,7 @@ window.TACTIC = Object.assign(window.TACTIC || {}, (() => {
     const wait = G.time - s.smoke < .8 && G.time >= s.smoke && can(h, 2) && best > 2; return { x, z, attack: d < 2.2 && !wait };
   }
 
-  // ── 월식창 ── 창끝 거리에서 베고, 예고를 보고 받아치고, 찌르기 셋을 끝까지 잇는다
+  // ── 창기사 ── 창끝 거리에서 베고, 예고를 보고 받아치고, 찌르기 셋을 끝까지 잇는다
   function lancer(c) {
     const { h, I, f, d, ux, uz } = c, s = state(h); veto(I); s.plan = false; let x = 0, z = 0;
     if (d > 2.7) { x = ux; z = uz; } else if (d < 1.5 && count(c, 3.5) < 4) { x = -ux; z = -uz; }   // 붙은 적에게서는 반 걸음 물러나 창끝을 맞춘다. 둘러싸이면 그냥 벤다

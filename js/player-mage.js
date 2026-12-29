@@ -1,4 +1,4 @@
-// 원소술사: 원소 화살 3연발, 유성, 연쇄 번개, 서릿발, 별의 종말, 점멸
+// 마법사: 원소 화살 3연발, 유성, 연쇄 번개, 서릿발, 별의 종말, 점멸
 import { G, V, clamp, rand, wrap, yawTo } from './core.js';
 import { addStatus, foesIn } from './combat.js';
 import { bestSpot, cutLine, during, flashLight, halo, landing, later, live, pickFoe, propFx, puff, shoot, smash, snd, star as sparkle, strike } from './player-common.js';

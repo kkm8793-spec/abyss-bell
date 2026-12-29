@@ -1,4 +1,4 @@
-// 마탄사수: 달아오르는 연발 석궁, 관통탄, 폭렬 덫, 산탄 도약, 일곱 번째 마탄, 구르기
+// 사냥꾼: 달아오르는 연발 석궁, 관통탄, 폭렬 덫, 산탄 도약, 일곱 번째 마탄, 구르기
 import { G, V, clamp, lerp, rand, wrap, yawTo } from './core.js';
 import { addStatus, foesIn, foesInCone, foesInLine } from './combat.js';
 import { FOES } from './data.js';

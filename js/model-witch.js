@@ -1,4 +1,4 @@
-// 뼈무녀: 사슴 두개골 관과 뿔, 검은 자두빛 누더기 제의, 갈비뼈 조끼, 등뼈 자루에 갈비 날을 단 혼불 낫
+// 강령술사: 사슴 두개골 관과 뿔, 검은 자두빛 누더기 제의, 갈비뼈 조끼, 등뼈 자루에 갈비 날을 단 혼불 낫
 import { ball, blade, box, curve, horn, loft, mix, ring, ss, tube } from './model-geo.js';
 import { B, S2, U, armTube, bareFoot, claw, drape, eyes, fist, legTube, legW, torsoW, armW } from './model-parts.js';
 import { C, V, Q, eul, pose } from './model-rig.js';

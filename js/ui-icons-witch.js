@@ -1,4 +1,4 @@
-// 뼈무녀 아이콘. ui-icons.js와 같은 목판화풍: 뼈색(currentColor) + 직업색(--ac) + 어두운 칼집(--ink)
+// 강령술사 아이콘. ui-icons.js와 같은 목판화풍: 뼈색(currentColor) + 직업색(--ac) + 어두운 칼집(--ink)
 const I = 'var(--ink,#120e0a)', A = 'var(--ac,#c77dff)';
 /** 해골 얼굴. 가운데 (0,0), 폭 약 26 */
 const sk = (x, y, r, s, f = 'currentColor', e = I) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M0-15C10-15 14-8 13 0C13 4 10 6 9 8L8 15H-8L-9 8C-10 6-13 4-13 0C-14-8-10-15 0-15Z" fill="${f}"/><path d="M-10-1Q-6-5-2 0Q-3 5-7 5Q-10 4-10-1ZM10-1Q6-5 2 0Q3 5 7 5Q10 4 10-1Z" fill="${e}"/><path d="M0 4L2.4 9H-2.4Z" fill="${I}"/><path d="M-4 11V15M0 11.5V15M4 11V15" stroke="${I}" stroke-width="1.5"/></g>`;

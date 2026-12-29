@@ -1,4 +1,4 @@
-// 마탄사수 아이콘 6종. 그림체는 ui-icons.js와 같다(뼈색 덩어리 + 직업색 --ac + 칼집선 --ink). 순환 import를 피하려고 색 이름만 다시 적는다.
+// 사냥꾼 아이콘 6종. 그림체는 ui-icons.js와 같다(뼈색 덩어리 + 직업색 --ac + 칼집선 --ink). 순환 import를 피하려고 색 이름만 다시 적는다.
 const I = 'var(--ink,#120e0a)', A = 'var(--ac,#c9a35c)';
 const rep = (n, a, f) => Array.from({ length: n }, (_, i) => `<g transform="rotate(${a * i} 32 32)">${typeof f === 'function' ? f(i) : f}</g>`).join('');
 /** 위를 겨눈 굵은 볼트. 촉이 (0,-26), 깃이 (0,24) */

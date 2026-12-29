@@ -9,9 +9,9 @@ const say = {
   witch: 'Sends skeletons ahead and bursts the corpses of the fallen. The more enemies die, the stronger she gets.',
   lancer: 'A long spear that hurts most at the very tip. Counter an attack and it cuts everything around you.' };
 const CH = [null,
-  ['The demons you cut down are walking again by morning. Take the gravedigger\'s key, cross the sunken abbey, and go down after a giant who went to take in a lord and never came back.', 'The Elementalist fighting Morvan the Giant beneath a hanging heart'],
-  ['The tower floor gave way, and there are more stairs. In a city that sank a hundred years ago, people walk around asleep.', 'The Hexshot surrounded by sleepwalkers in a flooded bathhouse'],
-  ['The night after you take in the Lord of Sleep, inside your own sleeping head. The places you passed through are bent out of shape, and there is a door you locked so you could forget it.', 'The Blood Knight fighting an enemy with his own face in a room with a broken mirror']];
+  ['The demons you cut down are walking again by morning. Take the gravedigger\'s key, cross the sunken abbey, and go down after a giant who went to take in a lord and never came back.', 'The Mage fighting Morvan the Giant beneath a hanging heart'],
+  ['The tower floor gave way, and there are more stairs. In a city that sank a hundred years ago, people walk around asleep.', 'The Hunter surrounded by sleepwalkers in a flooded bathhouse'],
+  ['The night after you take in the Lord of Sleep, inside your own sleeping head. The places you passed through are bent out of shape, and there is a door you locked so you could forget it.', 'The Berserker fighting an enemy with his own face in a room with a broken mirror']];
 const head = (t, d, f, og) => `<!doctype html>
 <html lang="en">
 <head>

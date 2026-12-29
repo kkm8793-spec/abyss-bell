@@ -1,4 +1,4 @@
-// 혈기사: 묵직한 대검 3연격, 돌진, 회오리, 도약, 검비
+// 광전사: 묵직한 대검 3연격, 돌진, 회오리, 도약, 검비
 import { tr } from './lang.js';
 import { G, clamp, rand, yawTo } from './core.js';
 import { addStatus, foesIn, foesInCone, foesInLine, sap } from './combat.js';

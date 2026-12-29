@@ -1,4 +1,4 @@
-// 월식창: 초승달 언월도의 무희. 창 동작은 "세계 기준"(발밑 원점, 앞 +z, 왼쪽 +x)으로 짜고, 가슴 기준 채널로 촘촘히 옮겨 굽는다.
+// 창기사: 초승달 언월도의 무희. 창 동작은 "세계 기준"(발밑 원점, 앞 +z, 왼쪽 +x)으로 짜고, 가슴 기준 채널로 촘촘히 옮겨 굽는다.
 import { ball, blade, box, curve, loft, mix, ring, ss, tube } from './model-geo.js';
 import { B, S2, U, armTube, armW, band, boot, drape, fist, lame, legTube, legW, torsoW } from './model-parts.js';
 import { C, NC, Q, V, clip, eul, pose, sample } from './model-rig.js';

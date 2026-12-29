@@ -20,7 +20,7 @@
 - 색은 '#rrggbb'. HDR 강조는 intensity(1~8)로. 블룸 임계값 약 1.0(선형).
 
 ## 미술 방향
-어둡고 습한 고딕. 바탕은 차갑고 채도 낮은 돌·안개(청회색·이끼·검붉은 천), 빛은 따뜻한 횃불. **스킬 이펙트만 채도 높고 눈부시게** 해서 어둠과 대비. 실루엣이 폰에서도 한눈에 구별되어야 한다. 혈기사=진홍/불씨, 원소술사=푸른별빛(불 주황·얼음 하늘·번개 보라), 칼잡이=청록 그림자. 적의 위험 예고는 항상 붉은색 계열, 영웅 것은 절대 붉은 원 예고로 헷갈리지 않게.
+어둡고 습한 고딕. 바탕은 차갑고 채도 낮은 돌·안개(청회색·이끼·검붉은 천), 빛은 따뜻한 횃불. **스킬 이펙트만 채도 높고 눈부시게** 해서 어둠과 대비. 실루엣이 폰에서도 한눈에 구별되어야 한다. 광전사=진홍/불씨, 마법사=푸른별빛(불 주황·얼음 하늘·번개 보라), 암살자=청록 그림자. 적의 위험 예고는 항상 붉은색 계열, 영웅 것은 절대 붉은 원 예고로 헷갈리지 않게.
 
 ## gfx.js (담당 1)
 ```js
@@ -85,7 +85,7 @@ rig.tint(color|null, k)       // 상태이상 색(얼음 등), rig.freeze(bool) 
 rig.dissolve(k 0..1, color)   // 타서 사라짐
 rig.glow(color|null, k)       // 무기 발광(등급색), rig.aura(color|null) 정예 테두리빛(rim)
 rig.alpha(a)                  // 은신·망령 반투명
-rig.tip(out), rig.base(out)   // 오른손 무기 날 끝/시작 월드좌표. rig.tip2/base2는 왼손(칼잡이)
+rig.tip(out), rig.base(out)   // 오른손 무기 날 끝/시작 월드좌표. rig.tip2/base2는 왼손(암살자)
 rig.hand(out, 'R'|'L'), rig.head(out)
 rig.afterimage(color, life)   // 현재 자세 그대로 빛나는 잔상(풀 8개, 스스로 사라짐: rig 모듈의 updateGhosts(dt)를 main이 호출)
 rig.die(dirX, dirZ, force)    // 쓰러지는 모션 시작(그 방향으로). rig.deadT 증가
@@ -187,7 +187,7 @@ audio.set({music:0..1, sfx:0..1}); audio.muffle(bool)  // 간파 슬로모션·�
 ```
 효과음 이름(전부): swing swing2 heavy hit hit2 hitHeavy hitBone crit slam dash whirl(loop) leap sword boltFire boltIce boltLight fire(loop) meteorFall boom zap thunder nova shatter freeze blackhole supernova knife shadow stab smoke dodge blink perfect hurt lowhp(loop) die foeDie foeDie2 growl howl skelRise bow arrowHit castDark orbHit bloat burst wail bruteRoar chain clang heart whisper devour ashburn demonRise bossRoar bossDie dig urn chest coin item legend equip potion levelup click open close portal gate seal shrine step questDone hammer
 
-# 추가 직업 3종 (gunner 마탄사수, witch 뼈무녀, lancer 월식창)
+# 추가 직업 3종 (gunner 사냥꾼, witch 강령술사, lancer 창기사)
 수치·스킬·특성은 `js/data.js`에 확정. 모두 여성. 직업마다 **조각+모션 담당**과 **스킬 담당**이 동시에 작업하니 아래 약속을 정확히 지킨다.
 - 조각+모션 담당 파일: `sculpt/<kind>.cpp`, `js/model-<kind>.js`(`export const <kind> = { height, reach, glow, glowK, D, cloth, clips, build, ... }`, 형식은 js/model-hero.js의 직업과 같다. 순환 import 금지: model-geo/parts/rig만 import). `build()`는 조각 파일을 못 읽었을 때의 예비이므로 단순해도 된다.
 - 스킬 담당 파일: `js/player-<kind>.js`(`export const <kind> = {...}`, 형식은 js/player-rogue.js 끝), `js/ui-icons-<kind>.js`(`export const icons = { 이름: '<path .../>' }`, viewBox 64, 기존 ui-icons.js의 그림체. 스킬 icon 5개 + `weapon_<kind>`).

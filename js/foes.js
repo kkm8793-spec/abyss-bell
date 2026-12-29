@@ -19,7 +19,7 @@ export const eliteName = (type, elite) => { const n = elite.map(a => AFFIXES[a].
 
 /** 반환: foe(CONTRACT 참고). 추가 인자 summoned: 보스가 부른 부하(경험치·전리품 적게) */
 export function spawnFoe(type, x, z, { level = 1, elite = [], pack = null, asleep = true, rise = false, summoned = false } = {}) {
-  const B = FOES[type], boss = !!B.boss, el = !boss && elite.length > 0, size = el ? 1.25 : 1, U = riseOf(G.area, G.diff), hp = Math.round(B.hp * HPK[type] * SCALE.hp(level) * (el ? 3.2 : 1) * (boss ? 1 + (U.bhp - 1) * (G.hero?.cls === 'lancer' ? .5 : 1) : U.hp) /* 월식창은 혼자 있는 적에게 약해 보스전이 늘어진다 */), rig = createRig(type === 'self' ? G.hero.cls : type, { scale: size, seed: Math.random() * 1e9 | 0, elite: el });
+  const B = FOES[type], boss = !!B.boss, el = !boss && elite.length > 0, size = el ? 1.25 : 1, U = riseOf(G.area, G.diff), hp = Math.round(B.hp * HPK[type] * SCALE.hp(level) * (el ? 3.2 : 1) * (boss ? 1 + (U.bhp - 1) * (G.hero?.cls === 'lancer' ? .5 : 1) : U.hp) /* 창기사는 혼자 있는 적에게 약해 보스전이 늘어진다 */), rig = createRig(type === 'self' ? G.hero.cls : type, { scale: size, seed: Math.random() * 1e9 | 0, elite: el });
   const f = {
     type, name: el ? eliteName(type, elite) : B.name, title: B.title || (el ? elite.map(a => AFFIXES[a].desc).join(', ') : ''), x, z, y: 0, yaw: rand(-Math.PI, Math.PI), r: B.r * (el ? 1.12 : 1), h: TALL[type] * size, mass: B.mass * (el ? 2.4 : 1), hp, maxHp: hp, level, dmg: B.dmg * SCALE.dmg(level) * (el ? 1.25 : 1), speed: B.speed * rand(.94, 1.06),
     elite, aff: {}, boss, phase: 1, vx: 0, vz: 0, mvx: 0, mvz: 0, wx: 0, wz: 0, rvx: 0, rvz: 0, st: {}, dead: false, awake: false, hidden: false, invuln: false, shield: 0, shieldMax: 0, slowK: 1, disabled: false, pack, rig, summoned, xpBase: B.xp,

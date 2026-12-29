@@ -6,7 +6,7 @@ export const CLASS_ORDER = ['knight', 'mage', 'rogue', 'gunner', 'witch', 'lance
 /** aim: self 자기중심 / dir 방향 / point 지점 / foe 적 지정. hold: 누르는 동안 유지 */
 export const CLASSES = {
   knight: {
-    name: tr('혈기사'), tag: tr('대검 · 근접 · 묵직함'), color: '#ff3b2f', res: tr('분노'), resColor: '#d8322a', resMax: 100, resStart: 0, resRegen: -1.5,
+    name: tr('광전사'), tag: tr('대검 · 근접 · 묵직함'), color: '#ff3b2f', res: tr('분노'), resColor: '#d8322a', resMax: 100, resStart: 0, resRegen: -1.5,
     hp: 165, armor: 16, speed: 5.3, desc: tr('맞을수록, 때릴수록 분노가 찬다. 적진 한복판에서 대검을 휘두르는 전사.'), diff: 1,
     skills: [
       { id: 'cleave', name: tr('대검 연격'), icon: 'sword', aim: 'dir', range: 2.7, cd: 0, cost: 0, mul: 1.2, desc: tr('3연속 베기. 마지막 일격은 땅을 울리며 크게 때린다. 맞힐 때마다 분노 획득.') },
@@ -28,7 +28,7 @@ export const CLASSES = {
     ],
   },
   mage: {
-    name: tr('원소술사'), tag: tr('불·얼음·번개 · 원거리'), color: '#5aa8ff', res: tr('마나'), resColor: '#3f74ff', resMax: 100, resStart: 100, resRegen: 9,
+    name: tr('마법사'), tag: tr('불·얼음·번개 · 원거리'), color: '#5aa8ff', res: tr('마나'), resColor: '#3f74ff', resMax: 100, resStart: 100, resRegen: 9,
     hp: 100, armor: 4, speed: 5.4, desc: tr('원소를 번갈아 쓰면 공명이 쌓여 더 강해진다. 멀리서 화면을 터뜨리는 마법사.'), diff: 2,
     skills: [
       { id: 'bolt', name: tr('원소 화살'), icon: 'bolt', aim: 'dir', range: 11, cd: 0, cost: 0, mul: .8, desc: tr('적을 살짝 쫓아가는 화살. 세 번째는 세 갈래로 나간다. 맞히면 마나 회복.') },
@@ -50,7 +50,7 @@ export const CLASSES = {
     ],
   },
   rogue: {
-    name: tr('그림자 칼잡이'), tag: tr('쌍단검 · 기동 · 처형'), color: '#28e0b8', res: tr('기력'), resColor: '#e8c33a', resMax: 100, resStart: 100, resRegen: 16,
+    name: tr('암살자'), tag: tr('쌍단검 · 기동 · 처형'), color: '#28e0b8', res: tr('기력'), resColor: '#e8c33a', resMax: 100, resStart: 100, resRegen: 16,
     hp: 118, armor: 7, speed: 5.9, desc: tr('표식을 새기고 그림자로 파고들어 터뜨린다. 손이 바쁜 만큼 강한 암살자.'), diff: 3,
     skills: [
       { id: 'flurry', name: tr('쌍검 난격'), icon: 'daggers', aim: 'dir', range: 2.2, cd: 0, cost: 0, mul: .62, desc: tr('4연속 빠른 베기. 뒤에서 찌르면 반드시 치명타.') },
@@ -72,7 +72,7 @@ export const CLASSES = {
     ],
   },
   gunner: {
-    name: tr('마탄사수'), tag: tr('연발 석궁 · 저격 · 덫'), color: '#ffb43a', res: tr('화약'), resColor: '#d98a1e', resMax: 100, resStart: 100, resRegen: 13,
+    name: tr('사냥꾼'), tag: tr('연발 석궁 · 저격 · 덫'), color: '#ffb43a', res: tr('화약'), resColor: '#d98a1e', resMax: 100, resStart: 100, resRegen: 13,
     hp: 108, armor: 6, speed: 5.5, desc: tr('멀리 있는 적일수록 아프게 때린다. 덫을 깔고 물러서며 전장을 설계하는 사냥꾼.'), diff: 1,
     skills: [
       { id: 'shot', name: tr('연발 사격'), icon: 'crossbow', aim: 'dir', range: 11.5, cd: 0, cost: 0, mul: .72, desc: tr('누르고 있으면 점점 빨라진다. 6m보다 먼 적에게는 피해 25% 증가. 회피 직후 첫 발은 3갈래로 나간다.') },
@@ -94,8 +94,8 @@ export const CLASSES = {
     ],
   },
   witch: {
-    name: tr('뼈무녀'), tag: tr('망자 소환 · 시체 폭발'), color: '#c77dff', res: tr('영혼'), resColor: '#9a52e0', resMax: 100, resStart: 50, resRegen: 3,
-    hp: 104, armor: 5, speed: 5.2, desc: tr('쓰러진 적이 많을수록 강해진다. 해골을 앞세우고 시체를 터뜨리는 망자의 무녀.'), diff: 2,
+    name: tr('강령술사'), tag: tr('망자 소환 · 시체 폭발'), color: '#c77dff', res: tr('영혼'), resColor: '#9a52e0', resMax: 100, resStart: 50, resRegen: 3,
+    hp: 104, armor: 5, speed: 5.2, desc: tr('쓰러진 적이 많을수록 강해진다. 해골을 앞세우고 시체를 터뜨리며 죽은 자를 부린다.'), diff: 2,
     skills: [
       { id: 'soul', name: tr('원혼 화살'), icon: 'soul', aim: 'dir', range: 10.5, cd: 0, cost: 0, mul: .74, desc: tr('적을 쫓는 원혼을 날린다. 맞히면 영혼을 얻고, 세 번째는 큰 원혼이 관통한다.') },
       { id: 'raise', name: tr('망자 소환'), icon: 'raise', aim: 'self', range: 6, cd: 7, cost: 28, mul: .55, desc: tr('해골 전사 2명을 일으킨다(최대 4명, 22초). 근처에 시체가 있으면 그 자리에서 더 강하게 일어난다.') },
@@ -116,8 +116,8 @@ export const CLASSES = {
     ],
   },
   lancer: {
-    name: tr('월식창'), tag: tr('언월도 · 연계 · 받아치기'), color: '#dfe8ff', res: tr('월광'), resColor: '#8fa6e8', resMax: 100, resStart: 60, resRegen: 7,
-    hp: 124, armor: 8, speed: 5.7, desc: tr('긴 창끝의 거리를 지배한다. 받아치고, 찌르고, 달처럼 떨어지는 무희.'), diff: 3,
+    name: tr('창기사'), tag: tr('언월도 · 연계 · 받아치기'), color: '#dfe8ff', res: tr('월광'), resColor: '#8fa6e8', resMax: 100, resStart: 60, resRegen: 7,
+    hp: 124, armor: 8, speed: 5.7, desc: tr('긴 창끝의 거리를 지배한다. 받아치고, 찌르고, 달처럼 내리꽂힌다.'), diff: 3,
     skills: [
       { id: 'glaive', name: tr('언월무'), icon: 'glaive', aim: 'dir', range: 3.4, cd: 0, cost: 0, mul: .87, desc: tr('4연속 넓은 베기. 창끝(먼 거리)으로 맞히면 피해 30% 증가.') },
       { id: 'thrust', name: tr('월광 찌르기'), icon: 'thrust', aim: 'dir', range: 6, cd: 5.5, cost: 12, mul: 1.6, desc: tr('앞으로 파고들며 찌른다. 2초 안에 다시 누르면 3단까지 이어지고 점점 강해진다.') },

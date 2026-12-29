@@ -1,4 +1,4 @@
-// 월식창 아이콘. 그림체는 ui-icons.js와 같다: 뼈색(currentColor) 덩어리 + 직업색(--ac) + 어두운 칼집 선(--ink)
+// 창기사 아이콘. 그림체는 ui-icons.js와 같다: 뼈색(currentColor) 덩어리 + 직업색(--ac) + 어두운 칼집 선(--ink)
 const I = 'var(--ink,#120e0a)', A = 'var(--ac,#dfe8ff)', C = 'currentColor';
 /** 언월도. 원점은 자루 가운데, 날이 위(-y) */
 const gl = (x, y, r, s, f = C) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M-1.9-6H1.9V31L0 34L-1.9 31Z" fill="${f}"/><path d="M-4-5C-14-15-12-31 7-38C1-30 3-21 6-15L13-17C11-11 8-7 4.5-5Z" fill="${f}"/><path d="M-3-9C-8-16-7-26 1-32" stroke="${I}" stroke-width="1.6" fill="none"/><path d="M-5-6H5.5V-2H-5Z" fill="${A}"/><path d="M-2 14H2M-2 18H2" stroke="${I}" stroke-width="1.3"/></g>`;

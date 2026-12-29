@@ -1,4 +1,4 @@
-// 뼈무녀: 원혼 화살, 망자 소환(실제로 싸우는 해골), 뼈창, 시체 폭발, 백골 거인, 흩어지기
+// 강령술사: 원혼 화살, 망자 소환(실제로 싸우는 해골), 뼈창, 시체 폭발, 백골 거인, 흩어지기
 // 흐름: 적을 잡으면 시체가 9초 남는다(보랏빛 표식) → 그 자리에서 해골을 일으키거나 터뜨린다. 표식이 밝으면 지금 터뜨릴 때다.
 import { tr } from './lang.js';
 import * as T from 'three';
@@ -90,7 +90,7 @@ function shrapnel(h, x, y, z, n, v, o = {}) {
 }
 
 // ───────────── 영혼 ─────────────
-/** 떠올랐다가 무녀에게 빨려 오는 영혼. o: {gain, heal, size, color, delay} */
+/** 떠올랐다가 강령술사에게 빨려 오는 영혼. o: {gain, heal, size, color, delay} */
 function wisp(h, x, y, z, o = {}) {
   const w = W(h), got = () => { if (o.gain) h.gain(o.gain); if (o.heal) healHero(o.heal, true); }; if (w.souls >= 26 || h.dead) { got(); return; } w.souls++;
   const a = rand(TAU), v0 = rand(1.4, 3), c = o.color || SOUL, sz = o.size ?? .3; let vx = Math.sin(a) * v0, vz = Math.cos(a) * v0, vy = rand(2.4, 3.8), acc = 0;
@@ -156,7 +156,7 @@ function walk(h, a, tx, tz, v, dt) {
 }
 function face(a, yaw, rate, dt) { a.yaw = wrap(a.yaw + wrap(yaw - a.yaw) * damp(rate, dt)); }
 function draw(h, a, dt, look) { const far = Math.hypot(a.x - h.x, a.z - h.z) > 22; a.rig.object.visible = !far; POSE.x = a.x; POSE.z = a.z; POSE.y = a.y; POSE.yaw = a.yaw; POSE.vx = a.vx; POSE.vz = a.vz; if (look) { LOOK.x = look.x; LOOK.z = look.z; POSE.look = LOOK; } else POSE.look = null; a.rig.update(dt, POSE); }
-/** 연기로 흩어졌다가 무녀 곁에 나타난다(멀거나 끼었을 때) */
+/** 연기로 흩어졌다가 강령술사 곁에 나타난다(멀거나 끼었을 때) */
 function rejoin(h, a) { G.fx.burst('shadowPuff', a.x, .9, a.z, { color: SOUL, scale: .6 }); const y = h.yaw + Math.PI + rand(-1, 1), c = G.level?.clamp(h.x + Math.sin(y) * 1.5, h.z + Math.cos(y) * 1.5, h.x, h.z, a.r), ok = c && Number.isFinite(c.x); a.x = ok ? c.x : h.x; a.z = ok ? c.z : h.z; a.vx = a.vz = 0; a.stuck = 0; a.act = null; a.target = null; a.rig.stop(); G.fx.burst('shadowPuff', a.x, .9, a.z, { color: SOUL, scale: .6 }); snd('shadow', a.x, a.z, .25, 1.4); }
 function chooseFoe(h, a, reach) {
   const w = W(h); let best = null, bs = 1e9; for (const f of G.foes) {
@@ -193,7 +193,7 @@ export function skeleton(h, x, z, strong, ranged) {
       if (d < reach) { face(a, yaw, 14, dt); walk(h, a, ranged && d < 3 ? a.x * 2 - f.x : a.x, ranged && d < 3 ? a.z * 2 - f.z : a.z, ranged && d < 3 ? 3 : 0, dt); if (a.cd <= 0) { const clip = ranged ? 'shoot' : (a.alt = !a.alt) ? 'atk' : 'atk2', dur = ranged ? .95 : .74; a.act = { f, t: 0, dur, at: dur * HIT[clip], hit: false }; rig.play(clip, { dur }); if (!ranged) snd('swing', a.x, a.z, .16, rand(.8, 1)); } }
       else { let tx = f.x, tz = f.z; if (!ranged && d < 3.5) { let i = 0; for (const b of w.allies) { if (b === a) break; if (b.target === f && !b.ranged) i++; } const q = yawTo(f.x, f.z, h.x, h.z) + RING[i % 6], r = f.r + .72; tx += Math.sin(q) * r; tz += Math.cos(q) * r; }   // 한 적을 둘러싼다
         const m = walk(h, a, tx, tz, 5.3, dt); face(a, Math.atan2(a.vx, a.vz), 12, dt); a.stuck = m < .25 ? a.stuck + dt : Math.max(0, a.stuck - dt * 2); if (a.stuck > .7) { a.stuck = 0; a.side = -a.side; a.target = null; a.pickT = .6; } }
-    } else { // 무녀 앞에 부채꼴로 늘어선다
+    } else { // 강령술사 앞에 부채꼴로 늘어선다
       const n = w.allies.length, i = w.allies.indexOf(a), b = ranged ? Math.PI + (i % 2 ? .5 : -.5) : (i - (n - 1) / 2) * Math.min(.85, 3 / n), q = w.fy + b, r = ranged ? 1.7 : 2.1; let tx = h.x + Math.sin(q) * r, tz = h.z + Math.cos(q) * r; const clear = hd < 2.5 || sees(a.x, a.z, h.x, h.z); if (!clear && G.level?.flow) { G.level.flow(a.x, a.z, FL); if (Number.isFinite(FL.x) && (FL.x || FL.z)) { tx = a.x + FL.x * 3; tz = a.z + FL.z * 3; } } else if (G.level?.blocked(tx, tz, .3)) { tx = h.x; tz = h.z; }
       const d = Math.hypot(tx - a.x, tz - a.z), m = walk(h, a, tx, tz, d < .35 ? 0 : Math.min(hd > 6 ? 8 : 6.2, .6 + d * 3.4), dt); if (Math.hypot(a.vx, a.vz) > .7) face(a, Math.atan2(a.vx, a.vz), 11, dt); else face(a, w.fy, 5, dt); a.stuck = m < .25 && hd > 3 ? a.stuck + dt : 0; if (a.stuck > 1.3) rejoin(h, a);
     }
@@ -270,7 +270,7 @@ function boneKnight(h, S, x, z, strong, n, cap) {
       const d = Math.hypot(f.x - a.x, f.z - a.z) - f.r; if (h.tal('raiseMage') && a.shot <= 0 && d > .4 && d < 9) { a.shot = 2.4; puff('flare', a.x, 2.6, a.z, 0, 0, 0, .18, 1.3, .1, SOUL, 4, 0, 0); arrow(h, a, f, S, KN.arrow * a.pow, 2.3, 1.7); }   // 해골 술사: 걷거나 숨을 고르는 사이 뼈 화살을 던진다
       if (d < 1.6) { face(a, yawTo(a.x, a.z, f.x, f.z), 11, dt); walk(h, a, a.x, a.z, 0, dt); if (a.cd <= 0) { a.alt = !a.alt; a.act = { f, t: 0, dur: KN.dur, at: KN.dur * HIT.atk, hit: false }; rig.play('atk', { dur: KN.dur }); snd('swing2', a.x, a.z, .3, .62); } }
       else { const m = walk(h, a, f.x, f.z, 5, dt); face(a, Math.atan2(a.vx, a.vz), 10, dt); a.stuck = m < .25 ? a.stuck + dt : Math.max(0, a.stuck - dt * 2); if (a.stuck > .7) { a.stuck = 0; a.side = -a.side; a.target = null; a.pickT = .6; } }
-    } else { // 무녀의 한 걸음 앞을 지킨다
+    } else { // 강령술사의 한 걸음 앞을 지킨다
       const q = w.fy + .35; let tx = h.x + Math.sin(q) * 2.5, tz = h.z + Math.cos(q) * 2.5; const clear = hd < 2.8 || sees(a.x, a.z, h.x, h.z); if (!clear && G.level?.flow) { G.level.flow(a.x, a.z, FL); if (Number.isFinite(FL.x) && (FL.x || FL.z)) { tx = a.x + FL.x * 3; tz = a.z + FL.z * 3; } } else if (G.level?.blocked(tx, tz, .45)) { tx = h.x; tz = h.z; }
       const d = Math.hypot(tx - a.x, tz - a.z), m = walk(h, a, tx, tz, d < .4 ? 0 : Math.min(hd > 6 ? 8 : 6, .6 + d * 3), dt); if (Math.hypot(a.vx, a.vz) > .7) face(a, Math.atan2(a.vx, a.vz), 9, dt); else face(a, w.fy, 4, dt); a.stuck = m < .25 && hd > 3.4 ? a.stuck + dt : 0; if (a.stuck > 1.3) rejoin(h, a);
     }
@@ -322,9 +322,9 @@ function throwLance(h, S, yaw, k, got, back = 0) {
     } });
   const e0 = e.end; e.end = () => { e0.call(e); b?.kill(); };
 }
-/** 되돌아오는 창의 피해 몫. 세 갈래면 셋이 무녀 앞에서 모이므로 낮춘다 */
+/** 되돌아오는 창의 피해 몫. 세 갈래면 셋이 강령술사 앞에서 모이므로 낮춘다 */
 const RET = { one: .8, three: .5 };
-/** 돌아오는 창: 끝에서 떠올라 몸을 돌리고, 무녀에게 날아오며 한 번 더 꿰뚫는다. 무녀가 벽에 가려 안 보이면 던진 자리까지만 온다. 묶기·영혼은 한 번 던질 때 적마다 한 번(got) */
+/** 돌아오는 창: 끝에서 떠올라 몸을 돌리고, 강령술사에게 날아오며 한 번 더 꿰뚫는다. 강령술사가 벽에 가려 안 보이면 던진 자리까지만 온다. 묶기·영혼은 한 번 던질 때 적마다 한 번(got) */
 function turnBack(h, S, x, z, yaw, k, got, back, x0, z0) {
   const b = bone('lance', 1.8), hit = new Set(), sc = k < 1 ? .72 : 1.12, fx = G.fx, TURN = .17, to = O2; let t = 0, y = 1.25, cy = yaw; snd('swing2', x, z, .6 * k + .15, .8); snd('wail', x, z, .16 * k, 1.7); puff('ring', x, 1.4, z, 0, 0, 0, .24, .4, 2.4 * sc, SOUL, 2.2, 0, 0);
   const crumble = () => { snd('shatter', x, z, .5 * k + .15, .95); fx.burst('bone', x, y, z, { color: BONE, scale: 1.1 * k + .2 }); shrapnel(h, x, y, z, k < 1 ? 3 : 6, 5, { s: 1.2 }); return true; };
@@ -402,7 +402,7 @@ function giant(h, aim) {
   const rune = fx.decal('rune', x, z, { size: S.radius, color: VIO, intensity: .9, fadeIn: .25 }), light = fx.light(x, .8, z, { color: VIO, intensity: 26, dist: 11 }); h.add({ t: 0, up(dt) { return (this.t += dt) > 2.2; }, end() { rune?.kill(); light?.kill(); } }); halo('streak', 24, x, .2, z, S.radius, -S.radius / .5, .45, .13, .02, SOUL, 5, 1, 0, 2.4);
   h.start({ id: 'giant', clip: 'ult', dur: .95, slot: 4, cancelSkill: .66, cancelDodge: .54, cancelAtk: .7, cancelMove: .7, move: 0, turn: false,
     up() { for (let i = 0; i < 3; i++) { const a = rand(TAU), r = S.radius * Math.sqrt(Math.random()); puff(i ? 'flame' : 'streak', x + Math.sin(a) * r, .1, z + Math.cos(a) * r, 0, rand(2, 6), 0, .5, i ? .5 : .1, .03, i ? VIO : PALE, i ? 2 : 5, 0, 0, 1, i ? 0 : 2); } G.shake(.12); },
-    ev: [[.475, () => { // 낫이 땅을 찢는다: 무녀에게서 표적까지 갈라지고, 두 손이 틈을 벌린다
+    ev: [[.475, () => { // 낫이 땅을 찢는다: 강령술사에게서 표적까지 갈라지고, 두 손이 틈을 벌린다
       h.look2(h.x + (x - h.x) * .55, h.z + (z - h.z) * .55, 2.4); snd('slam', h.x, h.z, 1, .7); snd('thunder', x, z, .6, .7); G.shake(.9); G.hitstop(.06); G.input?.vibrate?.(60); const n = Math.max(2, Math.ceil(far / 1.1)), L = []; for (let i = 0; i <= n; i++) { const k = i / n, o = (i % 2 ? .5 : -.5) * (i < n ? 1 : 0), qx = lerp(h.x + s * .8, x, k) + c * o, qz = lerp(h.z + c * .8, z, k) - s * o; fx.decal('crack', qx, qz, { size: 1 + k * .7, color: VIO, intensity: 3, life: 3, delay: k * .16 }); L.push({ x: qx + c * o, z: qz - s * o, yaw: yaw + Math.sign(o || 1) * 1.4, pitch: .45, s: .7 + k * .35, delay: k * .16 }); smash(qx, qz, 1); } erupt(h, L, .95, 2);
       later(h, .17, () => { if (!h.dead) rift(h, S, x, z, yaw); });
     }]] });

@@ -73,7 +73,7 @@ for (const cls of ['witch']) for (const legs of [['thunder', 'ember', 'frost', '
 }
 
 
-// ── 뼈무녀 전용 ──
+// ── 강령술사 전용 ──
 const some = c => c > 0, W = CLASSES.witch, dummy = (x, z, o = {}) => foe(x, z, { hp: 1e7, maxHp: 1e7, mass: 1e6, type: 'zombie', ...o }), cast = (slot, aim = null) => { const h = G.hero; h.res = Math.max(h.res, 60); h.cds[slot] = 0; h.charges[slot] = h.chargeMax[slot]; input.queue.push({ type: 'skill', slot, aim }); }, muls = f => { const m = {}; for (const x of hits) if ((!f || x.f === f) && !x.q.dot && x.mul !== undefined && !x.kill) { const k = (Math.round(x.mul * 1000) / 1000).toString(); m[k] = (m[k] || 0) + 1; const h = G.hero, e = h.stats.atk * x.mul * (x.q.skill ? h.stats.elem : 1); T(x.c || x.n >= e * .92 - 1 && x.n <= e * 1.08 + 1, `피해 ${x.n} 기대 ${e.toFixed(1)} (${k})`); } return m; }, start = tal => { const h = fresh('witch', { talents: tal || {} }); h.stats.crit = 0; hits.length = 0; return h; }, dieAt = (x, z, r = .45) => { const f = foe(x, z, { hp: 1, r }); hurtFoe(f, { flat: 5, element: 'phys' }); G.foes = G.foes.filter(q => !q.dead); hits.length = 0; }, say = (n, m) => console.log('  ' + n, JSON.stringify(m));
 { const h = start(), f = dummy(0, 6); input.attack = true; h.res = 0; run(1.3); input.attack = false; run(1.5); const m = muls(f); say('원혼', m); T(m[.74] >= 2 && m[1.11] === 1, '원혼 배율'); T(h.res > 10 && h.res < 40, '영혼 획득 ' + h.res.toFixed(1)); }
 { const h = start(), a = dummy(0, 5), b = dummy(.5, 8), c = dummy(-.6, 10.5); h.stats.crit = 0; for (let i = 0; i < 160; i++) { input.attack = true; world(1 / 60); } input.attack = false; run(1); T([a, b, c].every(f => hits.some(x => x.f === f && Math.abs(x.mul - 1.11) < .01)), '큰 원혼 관통'); }

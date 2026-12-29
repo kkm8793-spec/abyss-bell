@@ -25,7 +25,7 @@ The central verb is **absorb** in rules and buttons. In dialogue "take in / take
 - Sister Elise: tired, kind, practical. Morvan: huge, gentle, embarrassed. Bram: measures everything. Ian: blind boy, listens.
 
 ## Names
-Classes: 혈기사 Blood Knight · 원소술사 Elementalist · 그림자 칼잡이 Shadowblade · 마탄사수 Hexshot · 뼈무녀 Bone Witch · 월식창 Eclipse Lancer
+Classes: 광전사 Berserker · 마법사 Mage · 암살자 Assassin · 사냥꾼 Hunter · 강령술사 Necromancer · 창기사 Lancer
 Resources: 분노 Rage · 마나 Mana · 기력 Energy · 화약 Powder · 영혼 Souls · 월광 Moonlight
 Demons: 카르무크 Karmuk · 벨조라 Belzora · 니스카 Niska · 자미엘 Zamiel · 우르나 Urna · 셀카르 Selkar · 바르낙 Barnak · 누메아 Numea
 People: 엘리즈 (수녀) (Sister) Elise · 브람 Bram · 이안 Ian · 모르반 Morvan · 그롬 Grom · 베른 Abbot Verne · 오스카 Oskar · 도로테 Dorothea · 구스타프 Gustav

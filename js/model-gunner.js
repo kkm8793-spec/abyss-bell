@@ -1,4 +1,4 @@
-// 마탄사수: 삼각모와 사냥 외투, 까마귀 연발 쇠뇌. 무기 좌표: +Y 총열, -Z 위, +X 왼쪽. 오른손 방아쇠 손잡이가 원점, 왼손 앞받침은 +.27(D.gap 음수).
+// 사냥꾼: 삼각모와 사냥 외투, 까마귀 연발 쇠뇌. 무기 좌표: +Y 총열, -Z 위, +X 왼쪽. 오른손 방아쇠 손잡이가 원점, 왼손 앞받침은 +.27(D.gap 음수).
 import { Matrix4 } from 'three';
 import { ball, blade, box, curve, loft, mix, mul, noise, ring, shell, ss, tube } from './model-geo.js';
 import { B, S2, U, armTube, armW, band, boot, drape, fist, jag, legTube, legW, strap, torsoW } from './model-parts.js';

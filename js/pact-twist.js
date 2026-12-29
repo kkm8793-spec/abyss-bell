@@ -22,7 +22,7 @@ const soak = (h, f, el) => { if (!live(f)) return; if (el === 'fire') addStatus(
 const bones = (h, x, z, n, r = 1.1) => { for (let i = 0; i < n; i++) { const a = i / n * 6.283 + rand(.6), p = landing(h, x + Math.sin(a) * (n > 1 ? r : 0), z + Math.cos(a) * (n > 1 ? r : 0)); spill(p.x, p.z); } };
 /** 해골 전사. 거느릴 수 있는 수를 넘으면 오래된 것부터 무너진다 */
 const rise = (h, x, z) => { if (h.dead) return; const cap = h.tal('raise3') ? 6 : 4, A = h.necro?.allies || []; while (A.length >= cap) { const n = A.length; A[0].fall(true); if (A.length >= n) break; } const p = landing(h, x, z), px = p.x, pz = p.z; skeleton(h, px, pz, true, false); G.fx.burst('boneRise', px, 0, pz, { color: '#a94dff', scale: 1 }); snd('skelRise', px, pz, .7); };
-/** 잠깐 받아치기 자세(월식창) */
+/** 잠깐 받아치기 자세(창기사) */
 const brace = (h, t) => { h.braced = Math.max(h.braced || 0, G.time + t); h.parry = Math.max(h.parry || 0, t); h.onParry = o => riposte(h, sk(h, 2), o); G.fx.decal('rune', h.x, h.z, { size: 1.5, color: '#5a6cff', life: Math.min(t, 1), intensity: .7 }); };
 
 export const TWIST = {

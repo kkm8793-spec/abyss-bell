@@ -1,4 +1,4 @@
-// 월식창: 창끝 거리의 4연무, 3단 찌르기, 받아치기, 초승달 낙하, 개기월식
+// 창기사: 창끝 거리의 4연무, 3단 찌르기, 받아치기, 초승달 낙하, 개기월식
 import { tr } from './lang.js';
 import { G, V, clamp, damp, rand, yawTo } from './core.js';
 import { ELEM, addStatus, foesIn, foesInCone, foesInLine, healHero, nearestFoe } from './combat.js';

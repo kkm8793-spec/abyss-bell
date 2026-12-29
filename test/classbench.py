@@ -14,7 +14,7 @@ limit=270: 이 초가 지나면 새 판을 시작하지 않는다. 같은 out으
 import sys, json, time, pathlib, re, hashlib, statistics as st
 H = pathlib.Path(__file__).parent; sys.path.insert(0, str(H.parent / 'tools'))
 A = sys.argv[1:]; opt = dict(a.split('=', 1) for a in A if '=' in a); A = [a for a in A if '=' not in a]; mode = A[0] if A else ''
-CLS = 'knight mage rogue gunner witch lancer'.split(); KO = dict(zip(CLS, '혈기사 원소술사 칼잡이 마탄사수 뼈무녀 월식창'.split()))
+CLS = 'knight mage rogue gunner witch lancer'.split(); KO = dict(zip(CLS, '광전사 마법사 암살자 사냥꾼 강령술사 창기사'.split()))
 ORDER = 'grave abbey crypt belfry city bath bed regrave rehouse mirror'.split(); MAIN = 'abbey,belfry,city,bath,bed,regrave,rehouse,mirror,t10,t30,t50'
 # 구역에 처음 들어설 때의 보통 레벨: 봇 여섯 직업의 완주 기록(/tmp/bal/fin.jsonl)의 가운데 값. 탑은 적 레벨(TOWER.lv: 10층 10, 30층 28, 50층 60)과 난이도마다 레벨 끝(보통 24, 악몽 44)을 보고 정했다
 LV = dict(grave=1, abbey=5, crypt=9, belfry=11, city=14, bath=16, bed=18, regrave=20, rehouse=21, mirror=24, t10=11, t30=24, t50=44)

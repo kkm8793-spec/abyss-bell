@@ -166,7 +166,7 @@ function trap(f, x, z) {
   if (K.haz.filter(h => h.type === 'trap' && !h.dead).length > 5) return; const p = G.fx.prop('bomb', { color: f.L.c, scale: .95 }), d = G.fx.decal('rune', x, z, { size: 1.25, color: CORE, intensity: 1.2, life: 9 }); p?.set(x, .12, z); let t = 0, s = 0, w = null;
   addHaz({ foe: f, type: 'trap', x, z, update(dt) { t += dt; if (!s) { if (t > .5 && G.hero && Math.hypot(G.hero.x - x, G.hero.z - z) < 1.25) { s = 1; t = 0; w = tele(f, 'circle', { x, z, r: 2.5, t: .55, free: true }); snd('click', { x, z }, 1, .7); } return s || t < 8.5; } p?.set(x, .12, z, t * 9); if (t < .55) return true; strike(w, .95, { far: true, knock: 6, element: 'fire' }); boom(f, x, z, 2.5, { s: 'boom' }); return false; }, kill() { p?.kill(); d?.kill?.(); if (w && !w.done) killTele(w); } });
 }
-/** 구르기(마법사·무녀는 점멸). 도는 동안 거의 다치지 않는다 */
+/** 구르기(마법사·강령술사는 점멸). 도는 동안 거의 다치지 않는다 */
 function* roll(f, yaw) {
   const L = f.L, c = spot(f, f.x + Math.sin(yaw) * L.roll, f.z + Math.cos(yaw) * L.roll), d = Math.hypot(c.x - f.x, c.z - f.z); f.rollAt = G.time + [4.2, 3.4, 2.7][f.phase - 1]; f.vuln = .12; f.dodged = true; snd(L.blink ? 'blink' : 'dodge', f, .9); ghost(f, .4);
   if (L.blink) { f.rig.play('dodge', { dur: .34 }); G.fx.burst('arcane', f.x, 1, f.z, { color: L.c }); yield .08; line(f.x, 1, f.z, c.x, 1, c.z, L.c, .16, .2); f.x = c.x; f.z = c.z; G.level.move(f, 0, 0, f.r); G.fx.burst('arcane', f.x, 1, f.z, { color: L.c }); yield .2; }
