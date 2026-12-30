@@ -35,7 +35,7 @@ export function createFloat() {
   function bars() {
     const h = G.hero; if (!h) return; let n = 0;
     for (const f of G.foes) {
-      if (f.dead || f.hidden || f.boss || n > 17) continue; const el = f.elite?.length, hurt = f.hp < f.maxHp && G.time - (f.lastHit ?? -9) < 4; if (!hurt && !(el && f.awake !== false)) continue; const dx = f.x - h.x, dz = f.z - h.z; if (dx * dx + dz * dz > 260 || !screen(f.x, (f.h || 1.8) + .45, f.z)) continue;
+      if (f.dead || f.hidden || f.boss || f.prop || n > 17) continue; const el = f.elite?.length, hurt = f.hp < f.maxHp && G.time - (f.lastHit ?? -9) < 4; if (!hurt && !(el && f.awake !== false)) continue; const dx = f.x - h.x, dz = f.z - h.z; if (dx * dx + dz * dz > 260 || !screen(f.x, (f.h || 1.8) + .45, f.z)) continue;
       n++; dirty = true; const w = (el ? 64 : f.type === 'brute' ? 56 : 36) * D * U, t = (el ? 6 : 4) * D * U, x = Math.round(P.x * D - w / 2), y = Math.round(P.y * D), k = clamp(f.hp / f.maxHp, 0, 1); f.uiHp = Math.max(k, (f.uiHp ?? k) - .012);
       g.fillStyle = '#070504'; g.fillRect(x - D, y - D, w + 2 * D, t + 2 * D); g.fillStyle = '#e9d9b2'; g.fillRect(x, y, w * f.uiHp, t); g.fillStyle = el ? '#e8862a' : '#c42a1f'; g.fillRect(x, y, w * k, t); g.fillStyle = '#ffffff30'; g.fillRect(x, y, w * k, t * .4); if (f.shield > 0) { g.fillStyle = '#c4ffd0'; g.fillRect(x, y - 2 * D, w * clamp(f.shield / (f.shieldMax || f.maxHp * .4), 0, 1), 2 * D); }
       if (el && !f.horde /* 제단의 시련: 정예가 여럿이라 이름은 적지 않는다 */) { let c = foeTag.get(f); if (!c) { c = document.createElement('canvas'); const a = AFFIXES[f.elite[0]]; render(c, f.name, [500, NUM], 13, 4, a?.color || '#ffd84a'); foeTag.set(f, c); } g.drawImage(c, Math.round(P.x * D - c.width / 2), y - c.height - 1 * D); }

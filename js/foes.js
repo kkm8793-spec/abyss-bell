@@ -109,6 +109,7 @@ function search(f, dt) { // 영웅을 놓쳤다: 마지막 본 곳까지 가서 
   f.lostT += dt; const d = Math.hypot(f.tx - f.x, f.tz - f.z); f.wx = f.wz = 0; if (d > 1.4 && f.lostT < 3.5 && !G.hero.dead) { go(f, f.tx, f.tz, f.speed * .45); turn(f, Math.atan2(f.wx, f.wz) + Math.sin(f.age * 3) * .6, 3, dt); } else turn(f, f.lookY + Math.sin(f.age * 1.5) * 1.3, 2.2, dt);
 }
 function update(f, dt) {
+  if (f.prop) { f.tick(dt); return; } // 조작 연습용 허수아비(tutorial.js)
   const h = G.hero, d0 = Math.hypot(h.x - f.x, h.z - f.z); f.age += dt; tickStatus(f, dt); if (f.dead) return; paint(f, dt); f.rig.object.visible = !f.vanish && d0 < 25;
   if (!f.awake) { sleep(f, dt, d0); if (d0 < 21) { f.wx = f.wz = f.mvx = f.mvz = 0; slide(f, dt); draw(f, dt); } return; }
   // 목표: 영웅, 유인물(G.lure), 또는 마지막으로 본 자리
@@ -142,7 +143,7 @@ function unstick(f, dt) { const w = Math.hypot(f.wx, f.wz); if (w < .6 || f.act)
 const byD = (a, b) => a.d - b.d, near = [];
 export function updateFoes(dt) {
   if (!(dt > 0) || !G.hero || !G.level) return; const F = G.foes;
-  if ((sortT -= dt) <= 0) { sortT = .3; near.length = awakeN = 0; for (const f of F) if (f.awake && !f.dead && !f.boss) { awakeN++; if (AI[f.type].pool !== 'ranged') near.push(f); } near.sort(byD); const U = riseOf(G.area, G.diff); K.maxMelee = U.gang + (G.diff > 0 ? 1 : 0) + (G.horde ? 2 : 0); K.maxRanged = U.shots + (G.horde ? 1 : 0); /* horde: 제단의 시련 */ K.pace = U.cd; K.crowd = U.crowd; for (let i = 0; i < near.length; i++) near[i].engaged = i <= K.maxMelee; }
+  if ((sortT -= dt) <= 0) { sortT = .3; near.length = awakeN = 0; for (const f of F) if (f.awake && !f.dead && !f.boss && !f.prop) { awakeN++; if (AI[f.type].pool !== 'ranged') near.push(f); } near.sort(byD); const U = riseOf(G.area, G.diff); K.maxMelee = U.gang + (G.diff > 0 ? 1 : 0) + (G.horde ? 2 : 0); K.maxRanged = U.shots + (G.horde ? 1 : 0); /* horde: 제단의 시련 */ K.pace = U.cd; K.crowd = U.crowd; for (let i = 0; i < near.length; i++) near[i].engaged = i <= K.maxMelee; }
   for (let i = 0; i < F.length; i++) if (!F[i].dead) update(F[i], dt);
   updateHaz(dt); let n = 0; for (let i = 0; i < F.length; i++) if (!F[i].gone) F[n++] = F[i]; F.length = n;
   for (let i = 0; i < corpses.length; i++) if (corpses.length > 14 && i < corpses.length - 14 && !corpses[i].boss) corpses[i].corpseLife = Math.min(corpses[i].corpseLife, corpses[i].deadT);

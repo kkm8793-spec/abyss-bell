@@ -5,6 +5,7 @@ import { G, chance, clamp, dist, pick, rand } from './core.js';
 import { adopt, lap, ranking, sync, whoami } from './rank.js';
 import { decode, encode } from './pack.js';
 import { createAltar } from './altar.js';
+import { createTutorial } from './tutorial.js';
 import { AFFIX, AFFIXES, AREAS, CLASS_ORDER, CLASSES, DIFFS, FOES, MAX_LEVEL, ORDER, RARITY, REROLL, SCALE, SLOTS, SOULS, UPGRADE, BOONS, BOON_MAX, boonsAt, startOf, CHAPTERS, TOWER } from './data.js';
 import { DROP, calcStats, hasLegend, makeItem, mendPick, power, rename, repick, reroll, sellPrice, talentOffer } from './items.js';
 import { createUI } from './ui.js';
@@ -15,7 +16,7 @@ import { BOSS } from './foes-boss.js';
 import { absorb, mendEquip, mendSouls, soulOf } from './pact.js';
 import { createDemon } from './demon.js';
 import { createInput } from './input.js';
-import { settings } from './ui-settings.js';
+import { setSetting, settings } from './ui-settings.js';
 import { between, hasAds, reward, startAds } from './ads.js';
 import { box, portal, settled } from './box.js';
 import { cheer, watchPlay } from './portal.js';
@@ -92,12 +93,13 @@ async function titleFlow(to) {
 }
 /** 모델이 아직 안 왔으면 mode 'load'가 까만 화면 대신 기다림 표시를 띄운다 */
 async function begin(cls) {
-  G.mode = 'load'; await Promise.race([mods.model.preload([cls]), nap(20000)]); P = freshP(); makeHero(cls, { level: 1, xp: 0, gold: 30, gear: { weapon: makeItem(1, { slot: 'weapon', rar: 0, cls }), armor: makeItem(1, { slot: 'armor', rar: 0, cls }) }, bag: [], talents: {}, potions: 3, kills: 0 });
-  await travel('camp'); G.ui.banner(CHAPTERS[1].name, CHAPTERS[1].title); await wait(1.6); await talk('intro'); P.flags.intro = true; objective(); save();
+  const first = !settings.tut && (TEST ? !!self.TUT : !briefs().length); /* 이 기기의 첫 캐릭터만 조작을 연습한다 */
+  G.mode = 'load'; await Promise.race([mods.model.preload([cls]), nap(20000)]); P = freshP(); if (first) P.flags.tut = true; makeHero(cls, { level: 1, xp: 0, gold: 30, gear: { weapon: makeItem(1, { slot: 'weapon', rar: 0, cls }), armor: makeItem(1, { slot: 'armor', rar: 0, cls }) }, bag: [], talents: {}, potions: 3, kills: 0 });
+  await travel('camp'); G.ui.banner(CHAPTERS[1].name, CHAPTERS[1].title); await wait(1.6); await talk('intro'); P.flags.intro = true; objective(); save(); if (first) tutorial.start();
 }
 async function resume(sv, floor = 0) {
   P = { ...freshP(), ...sv.P }; if (P.done.grave && !P.flags.owe && !sv.hero.souls?.digger) P.flags.owe = 'digger'; /* 이야기가 바뀌기 전의 저장 */ G.mode = 'load'; await Promise.race([mods.model.preload([sv.hero.cls]), nap(20000)]); makeHero(sv.hero.cls, sv.hero);
-  if (floor) return climb(floor); if (P.done.mirror && deeper()) { await travel('camp'); deepToast(); } else await travel(sv.area);
+  if (floor) return climb(floor); if (P.done.mirror && deeper()) { await travel('camp'); deepToast(); } else await travel(sv.area); if (P?.flags.tut && zone?.id === 'camp') { /* 첫 대화나 연습 중에 나갔다 */ if (!P.flags.intro) { await talk('intro'); if (moving) return; P.flags.intro = true; objective(); save(); } tutorial.start(); }
 }
 /** 3장까지 마치면 다음 난이도로. 결말을 보다가 창을 닫아도 이어하기에서 넘어간다 */
 function deeper() { if (P.maxDiff <= P.diff) return false; P.diff = P.maxDiff; P.done = {}; P.open = 1; P.flags.end = true; P.flags.seen = {}; P.flags.spent = {}; return true; }
@@ -136,7 +138,7 @@ function stopPreview() { G.gfx.setFloor(.6); G.demon.clear(); if (!preview) retu
 let zone = null, moving = false;
 const lvOf = id => id === 'tower' ? Math.max(1, Math.round(TOWER.lv(run.floor))) : Math.max(1, AREAS[id].lv + DIFFS[P.diff].lv);
 async function travel(id, seed = (Math.random() * 1e9) | 0) {
-  if (moving) return; moving = true; G.horde = false; const prev = G.mode; G.mode = 'load'; G.input.enabled = false; if (prev !== 'boot') G.audio.play('portal', { vol: .6 });
+  if (moving) return; moving = true; tutorial.left(); if (id !== 'camp' && P.flags.tut) { delete P.flags.tut; setSetting('tut', 1); } /* 연습을 마치지 않고 떠난 캐릭터 */ G.horde = false; const prev = G.mode; G.mode = 'load'; G.input.enabled = false; if (prev !== 'boot') G.audio.play('portal', { vol: .6 });
   for (let i = G.level ? 0 : 8; i <= 8; i++) { G.gfx.fade(i / 8); await frame(); } /* 처음에는 보이던 지역이 없으니 바로 까맣게 */
   disposeNpcs(); G.ui.boss(null); G.ui.prompt(null); G.ui.loot([]); G.clearTimers(); clearLoot(); corpses.length = 0; mods.foes.clearFoes(); G.fx.clear(); G.demon.clear(); G.level?.dispose(); G.level = null; G.gfx.gray(0); G.slowT = G.stopT = 0;
   const lv = lvOf(id), A = AREAS[id]; G.area = id; G.diff = P.diff; promptT = null; if (G.input.queue) G.input.queue.length = 0;
@@ -342,6 +344,10 @@ async function towerOver() {
 /** 이긴 보상: 희귀 장비 하나는 그냥, 전설 하나는 광고를 보고 */
 const altar = createAltar({ zone: () => zone, spawn: (...a) => mods.foes.spawnFoe(...a), objective, busy: bossBusy, prize: t => { const s = Math.sin(t.yaw || 0), c = Math.cos(t.yaw || 0), p = G.level.near(t.x + s * 1.6, t.z + c * 1.6, 0, 1.2) || G.hero; dropItem(makeItem(zone.lv + 1, { cls: G.hero.cls, luck: DIFFS[P.diff].loot, rar: 2, slot: weakSlot(1) }), p.x, p.z); (P.flags.spent ||= {})[zone.id] = 1; save(); gift('altarchest', t.x + s * 1.2, t.z + c * 1.2, true); } });
 
+// ── 조작 연습 ──
+const tutorial = createTutorial({ ended: () => { if (P) { delete P.flags.tut; objective(); save(); } }, gate: () => zone?.id === 'camp' && !P.done.grave && nextArea() === 'grave' ? G.level.things.find(t => t.type === 'exit') : null });
+G.on('practice', () => { if (zone?.id === 'camp' && G.mode === 'play') tutorial.start(true); });
+
 // ── 성장 ──
 G.on('kill', f => {
   const h = G.hero; if (!zone || !h) return; zone.kills++; if (run) run.kills++; if (h.boons?.leech) healHero(h.stats.maxHp * h.boons.leech, true); if (f.summoned) { if (chance(.12)) dropOrb(f.x, f.z); gainXp(f, .25); return; }
@@ -394,7 +400,7 @@ function step(rdt, render = true) {
 function idle(rdt) { for (const n of zone.npcs) n.rig.update(rdt, { x: n.t.x, z: n.t.z, y: n.t.y || 0, yaw: n.yaw }); }
 function world(dt) {
   const h = G.hero; zone.t += dt; P.time += dt; flowT -= dt; if (flowT <= 0) { flowT = .22; G.level.updateFlow(h.x, h.z); G.level.reveal(h.x, h.z, 9); if (zone.id !== 'camp') spawnPacks(); }
-  h.update(dt); if (!G.level || moving) return; mods.foes.updateFoes(dt); updateLoot(dt); G.level.update(dt); mods.model.updateGhosts(dt); idle(dt); G.runTimers(dt); if (moving) return; if (zone.trial) altar.tick(dt);
+  h.update(dt); if (!G.level || moving) return; mods.foes.updateFoes(dt); updateLoot(dt); G.level.update(dt); mods.model.updateGhosts(dt); idle(dt); G.runTimers(dt); if (moving) return; if (zone.trial) altar.tick(dt); tutorial.tick(dt, zone.calm);
   for (let i = G.input.queue.length - 1; i >= 0; i--) if (G.input.queue[i].type === 'use') { G.input.queue.splice(i, 1); if (promptT && G.mode === 'play' && !h.dead) { const t = promptT; G.ui.prompt(null); promptT = null; use(t); return; } }
   // 상호작용 안내
   let best = null, bd = 9; if (G.mode === 'play' && !h.dead) for (const t of G.level.things) { if (t.used || t.type === 'urn' || t.type === 'seal' || t.type === 'bell' || t.type === 'gate' || t.hidden) continue; const d = Math.hypot(t.x - h.x, t.z - h.z) - (t.r || .5); if (d < 1.5 && d < bd) { bd = d; best = t; } }
@@ -409,5 +415,5 @@ function world(dt) {
 
 G.travel = travel;
 if (TEST) { Object.defineProperty(self, 'zone', { get: () => zone }); Object.defineProperty(self, 'P', { get: () => P }); Object.defineProperty(self, 'run', { get: () => run }); }
-if (TEST) Object.assign(self, { G, step, travel, begin, climb, briefs, wipe, setSlot: i => { slot = i; }, save, use, dropItem, makeItem, READY: () => booted });
+if (TEST) Object.assign(self, { G, tutorial, settings, step, travel, begin, climb, briefs, wipe, setSlot: i => { slot = i; }, save, use, dropItem, makeItem, READY: () => booted });
 const hot = self.claude?.hot; hot?.ready ? hot.ready(boot) : boot(hot?.data);

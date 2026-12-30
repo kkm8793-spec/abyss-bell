@@ -1,0 +1,21 @@
+{
+  "허수아비": "Training Dummy",
+  "[W] [A] [S] [D] 키로 움직이세요": "Move with [W] [A] [S] [D]",
+  "화면 오른쪽을 끌어서 움직이세요": "Drag on the right side of the screen to move",
+  "화면 왼쪽을 끌어서 움직이세요": "Drag on the left side of the screen to move",
+  "허수아비를 겨누고 마우스 왼쪽 버튼을 꾹 누르세요": "Aim at the dummy and hold the left mouse button",
+  "공격 버튼을 꾹 누르세요": "Hold the attack button",
+  "마우스로 겨누고 [1] 키로 스킬을 쓰세요": "Aim with the mouse and press [1] to use a skill",
+  "스킬을 써 보세요": "Use a skill",
+  "스킬을 써 보세요. 누른 채 끌면 방향을 정해요": "Use a skill. Hold and drag to aim it",
+  "빨간 바닥이 뜨면 [Space] 키로 피하세요": "Press [Space] to dodge when the ground turns red",
+  "빨간 바닥이 뜨면 회피하세요": "Dodge when the ground turns red",
+  "맞기 직전에 피하면 잠깐 더 세게 때려요": "Dodge right before a hit lands to deal more damage for a moment",
+  "[C] 키로 물약을 마셔 체력을 채우세요": "Press [C] to drink a potion and heal",
+  "물약을 마셔 체력을 채우세요": "Drink a potion to heal",
+  "더 강한 장비를 주웠어요. [I] 키로 가방을 열어 입으세요": "You found stronger gear. Press [I] to open your bag and equip it",
+  "더 강한 장비를 주웠어요. 가방을 열어 입으세요": "You found stronger gear. Open your bag and equip it",
+  "흡수한 힘이에요. [Z] 키로 써 보세요": "This is your absorbed power. Press [Z] to use it",
+  "흡수한 힘이에요. 눌러서 써 보세요": "This is your absorbed power. Tap it to use it",
+  "조작 연습하기": "Practice Controls"
+}

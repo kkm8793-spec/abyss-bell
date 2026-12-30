@@ -17,6 +17,7 @@ import { createChars, lastOf, where } from './ui-chars.js';
 import { createTower } from './ui-tower.js';
 import { createRank, titleRank } from './ui-rank.js';
 import { createMove } from './ui-move.js';
+import { createCoach } from './ui-coach.js';
 import { createNick } from './ui-nick.js';
 import { portal } from './box.js';
 import { whoami } from './rank.js';
@@ -28,7 +29,7 @@ export function createUI(root) {
   const may = () => hudOn && !sheets.count && G.input?.enabled !== false && G.mode !== 'load', hud = createHud({ map: () => may() && menus.map(), bag: () => may() && menus.inventory(), set: () => may() && menus.settings() }), nick = createNick(sheets), rank = createRank(sheets, nick), move = createMove(sheets), picker = createChars(sheets, rank), tower = createTower(sheets, hud);
   let gone = 0; /** 첫 화면을 치운다. keep이면 뒤로 돌아올 때를 위해 쉬게만 한다 */ const hideTitle = keep => { titleOn = false; clearTimeout(gone); mountTitle(root).box.classList.add('out'); gone = setTimeout(() => keep ? restTitle(true) : dropTitle(), 750); }, freeTitle = () => { if (!titleOn) { clearTimeout(gone); gone = setTimeout(dropTitle, 750); } }, /** 첫 화면을 거치지 않고 바로 열릴 때(캐릭터 선택으로 나왔을 때) */ cover = () => { if (!told) { told = true; emitSettings(); } if (titleOn) hideTitle(true); };
   const going = el('div.going', null, el('span', { svg: svg('heart') }), el('p')); root.prepend(float.el, C.el, hud.el); root.append(going); hud.show(false); const wh = el('div.whisper', { 'aria-live': 'polite' }); hud.el.append(wh); let wT = 0;
-  const tip = createSkillTip(C, root, may);
+  const tip = createSkillTip(C, root, may), coach = createCoach(hud, C);
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return; const s = sheets.top, c = e.code;
     if (s) { if (e.repeat) return; if (typeof s.key === 'function') { if (['Space', 'Enter'].includes(c) && document.activeElement?.closest?.('.sheet button')) return; if (c === 'Space') e.preventDefault(); s.key(c); } else if (c === 'Escape' || c === s.key) { e.preventDefault(); if (!s.sticky) s.close(); } return; }
@@ -56,7 +57,8 @@ export function createUI(root) {
     whisper(text) { if (!text) return; const D = demonOf(), e = el('div.wh', { style: { '--ac': D.color } }, el('span.wh-ic', { svg: svg(D.icon) }), el('p', null, voice(text))); clearTimeout(wT); for (const o of [...wh.children]) { o.classList.add('out'); setTimeout(() => o.remove(), 260); } wh.append(e); wT = setTimeout(() => { e.classList.add('out'); setTimeout(() => e.remove(), 700); }, 3000 + Math.min(2400, text.length * 40)); },
     showHud(on) { hudOn = !!on; if (hudOn && !told) { told = true; emitSettings(); } if (hudOn) titleOn ? hideTitle() : freeTitle(); hud.show(hudOn); if (!on) { tip.hide(); float.clear(); clearTimeout(wT); wh.replaceChildren(); } },
     /** 매 프레임. dt는 실제 시간(초) */
-    update(dt) { const load = G.mode === 'load' && !titleOn; if (load !== area) { area = load; going.classList.toggle('on', load); going.lastChild.textContent = load ? tower.climbing ? tr('위로 올라가는 중') : tr('아래로 내려가는 중') : ''; } if (!hudOn) return; hud.update(dt); float.draw(dt); tip.tick(); },
+    update(dt) { const load = G.mode === 'load' && !titleOn; if (load !== area) { area = load; going.classList.toggle('on', load); going.lastChild.textContent = load ? tower.climbing ? tr('위로 올라가는 중') : tr('아래로 내려가는 중') : ''; } if (!hudOn) return; hud.update(dt); float.draw(dt); tip.tick(); coach.update(); },
+    /** 조작 연습과 첫 안내의 글상자(ui-coach.js) */ coach,
     number: float.number, banner: hud.banner, toast: hud.toast, objective: hud.objective, boss: hud.boss, prompt: hud.prompt, loot: float.loot,
     inventory: menus.inventory, smith: menus.smith, map: menus.map, settings: menus.settings, waystone: menus.waystone,
     refresh: () => sheets.refresh(), get blocking() { return sheets.count > 0 || titleOn; },
