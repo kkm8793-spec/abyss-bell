@@ -624,7 +624,6 @@ globalThis.ABYSS_TEXT = {
 "{0} 「{1}」 길이 열렸다. 야영지의 엘리즈 수녀에게 가 보자.": "The way to {0}, \"{1}\", is open. Go and see Sister Elise at camp.",
 "{0} 난이도가 열렸다. 적이 강해지고 전리품이 좋아진다.": "{0} is unlocked. Enemies are stronger and loot is better.",
 "무한의 탑이 기다린다.": "The Endless Tower is waiting.",
-"정예 떼": "Elite horde",
 "{0}층, 새 기록이에요": "Floor {0}, a new best",
 "{0}층 기록을 {1}로 줄였어요": "Floor {0}, best time cut to {1}",
 "{0}층을 {1}에 깼어요": "Floor {0} cleared in {1}",

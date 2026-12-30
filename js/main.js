@@ -295,7 +295,7 @@ async function climb(n) {
 /** 층에 들어섰다 */
 async function floorIn() {
   const h = G.hero, z = zone; zone.calm = 0; G.demon.taint(h.taint); hudTower(); if (run.floor === run.from && !run.picked) { run.picked = true; await headStart(); if (zone !== z || !run) return; }
-  G.ui.towerFloor?.(run.floor, run.boss ? FOES[run.boss].name : run.horde ? tr('정예 떼') : ''); G.horde = !!run.horde; if (run.floor === run.from) murmur(DEMONS[h.cls].tower); hudTower(); G.after(1.3, () => { if (zone === z) nextWave(); }); }
+  G.ui.towerFloor?.(run.floor, run.boss ? FOES[run.boss].name : ''); G.horde = !!run.horde; if (run.floor === run.from) murmur(DEMONS[h.cls].tower); hudTower(); G.after(1.3, () => { if (zone === z) nextWave(); }); }
 /** 지금 겹칠 수 있는 은총. 흡수한 힘을 끼우지 않았으면 「열린 가슴」은 빠진다 */
 const boonList = () => BOONS.filter(b => run.boons.filter(x => x.id === b.id).length < BOON_MAX && (b.id !== 'soul' || G.hero.equip.some(Boolean)));
 function wearBoons() { const S = {}, h = G.hero; for (const x of run.boons) for (const k in x.fx) S[k] = (S[k] || 0) + x.fx[k]; h.boons = S; h.refresh(); }
@@ -310,7 +310,7 @@ function nextWave() {
   if (run.boss) { const f = mods.foes.spawnFoe(run.boss, 0, 0, { level: lv, pack: 'boss', asleep: true }); zone.foe = null; zone.bossState = 2; f.wake(); G.audio.play('bossRoar'); G.shake(.8); G.ui.banner(f.name, f.title); G.ui.boss(f); hudTower(); return; }
   if (run.horde) { // 정예 떼: 차례표를 짜 두면 towerTick이 빈자리마다 채운다
     const w = run.horde.waves[run.wave - 1], last = run.wave === run.waves, L = Array.from({ length: w.n }, () => ({ aff: w.aff })); for (let i = 0; i < w.brute; i++) L.splice(2 + i * 4, 0, { type: 'brute' }); run.list.push(...L); run.next = 0; zone.spawning = .2;
-    G.audio.play('skelRise'); G.audio.play(last ? 'bruteRoar' : 'growl'); G.shake(last ? .6 : .35); if (last) G.ui.banner(tr('마지막 무리'), tr('가장 센 놈들이 온다')); hudTower(); return;
+    G.audio.play('skelRise'); G.audio.play(last ? 'bruteRoar' : 'growl'); G.shake(last ? .6 : .35); hudTower(); return;
   }
   const el = n > 20 && run.wave === run.waves && chance(.5), affs = Object.keys(AFFIXES).sort(() => Math.random() - .5), N = Math.min(16, 5 + Math.floor(n * .3)); G.audio.play('skelRise'); for (let i = 0; i < N; i++) G.after(i * .07, () => { if (zone.id !== 'tower' || !run) return; const p = spot(4.5, 16); mods.foes.spawnFoe(pick(run.foes), p.x, p.z, { level: lv, pack: 't' + run.wave, asleep: false, rise: true }); });
   if (el) for (let i = 0; i < 1 + Math.floor(n / 25); i++) { const p = spot(6, 16), t = pick(run.foes.filter(x => x !== 'bloater')); mods.foes.spawnFoe(t, p.x, p.z, { level: lv, pack: 't' + run.wave, asleep: false, elite: affs.slice(i, i + Math.min(3, 1 + Math.floor(n / 15))) }); } zone.spawning = N * .07 + .3;
