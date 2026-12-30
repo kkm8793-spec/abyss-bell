@@ -54,7 +54,7 @@ export function createHud(act) {
   }
   function drawMap(h) {
     if (!G.level?.map || !sizeM) return; const d = mini.width / sizeM; mg.setTransform(d, 0, 0, d, 0, 0); mg.clearRect(0, 0, sizeM, sizeM); try { G.level.map(mg, sizeM, sizeM, { x: h.x, z: h.z, yaw: h.yaw, scale: sizeM / 44, full: false }); } catch { /* 지도 준비 전 */ }
-    mg.setTransform(d, 0, 0, d, 0, 0); mg.globalAlpha = 1; const s = sizeM / 44, c = sizeM / 2; for (const f of G.foes) { if (f.dead || f.hidden || f.awake === false) continue; const dx = f.x - h.x, dz = f.z - h.z, x = (dx - dz) * Math.SQRT1_2 * s, y = (dx + dz) * Math.SQRT1_2 * s; if (x * x + y * y > c * c * .8) continue; const r = f.boss ? 4 : f.elite?.length ? 2.8 : 1.9; mg.fillStyle = f.elite?.length || f.boss ? '#ffb03a' : '#ff5a44'; mg.beginPath(); mg.arc(c + x, c + y, r, 0, 7); mg.fill(); }
+    mg.setTransform(d, 0, 0, d, 0, 0); mg.globalAlpha = 1; const s = sizeM / 44, c = sizeM / 2; for (const f of G.foes) { if (f.dead || f.hidden || f.prop || f.awake === false) continue; const dx = f.x - h.x, dz = f.z - h.z, x = (dx - dz) * Math.SQRT1_2 * s, y = (dx + dz) * Math.SQRT1_2 * s; if (x * x + y * y > c * c * .8) continue; const r = f.boss ? 4 : f.elite?.length ? 2.8 : 1.9; mg.fillStyle = f.elite?.length || f.boss ? '#ffb03a' : '#ff5a44'; mg.beginPath(); mg.arc(c + x, c + y, r, 0, 7); mg.fill(); }
   }
   function update(dt) {
     const h = G.hero; if (!h || !h.stats || root.hidden) return; if (h !== hero) { hero = h; last.clear(); buffs.replaceChildren(); res.color = resColor(h.cls); document.documentElement.style.setProperty('--rc', resColor(h.cls)); resBox.setAttribute('aria-label', CLASSES[h.cls].res); }

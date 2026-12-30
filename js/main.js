@@ -5,7 +5,7 @@ import { G, chance, clamp, dist, pick, rand } from './core.js';
 import { adopt, lap, ranking, sync, whoami } from './rank.js';
 import { decode, encode } from './pack.js';
 import { createAltar } from './altar.js';
-import { createTutorial } from './tutorial.js';
+import { createTutorial, raiseDummies } from './tutorial.js';
 import { AFFIX, AFFIXES, AREAS, CLASS_ORDER, CLASSES, DIFFS, FOES, MAX_LEVEL, ORDER, RARITY, REROLL, SCALE, SLOTS, SOULS, UPGRADE, BOONS, BOON_MAX, boonsAt, startOf, CHAPTERS, TOWER } from './data.js';
 import { DROP, calcStats, hasLegend, makeItem, mendPick, power, rename, repick, reroll, sellPrice, talentOffer } from './items.js';
 import { createUI } from './ui.js';
@@ -148,6 +148,7 @@ async function travel(id, seed = (Math.random() * 1e9) | 0) {
   if (P.flags.spent?.[id]) { const t = G.level.things.find(t => t.type === 'shrine'); if (t) { t.spent = true; t.snuff(); } }
   const h = G.hero, s = G.level.start, was = h.hp / h.stats.maxHp; if (!h.rig.object.parent) G.scene.add(h.rig.object); h.revive(); if (id === 'tower' && run.floor > run.from) h.hp = Math.round(h.stats.maxHp * Math.min(1, Math.max(.05, was) + .3)); h.place(s.x, s.z, s.yaw ?? 0); if (id === 'camp') h.potions = h.potionMax; h.potions = id === 'tower' ? Math.min(h.potionMax, h.potions + (run.floor > run.from ? 1 : 9)) : Math.max(h.potions, 2);
   for (const t of G.level.things) if (t.type === 'npc') { const r = mods.model.createRig(t.npc, {}); r.object.name = t.npc; G.scene.add(r.object); zone.npcs.push({ rig: r, t, yaw: t.yaw ?? Math.PI / 4 }); if (t.npc === 'smith') r.play('hammer', { dur: 1.3, loop: true }); }
+  if (G.level.yard) raiseDummies(G.level.yard);
   P.open = Math.max(P.open, ORDER.indexOf(id)); if (id !== 'tower') G.ui.towerHud?.(null); if (id === 'camp' || P.done[id]) unlockExit(true); objective(); G.gfx.hero(h.x, h.z); G.gfx.follow(h.x, h.z, .016, { snap: true }); await Promise.race([G.gfx.warm(), nap(6000)]).catch(e => console.warn(e)); /* 셰이더와 텍스처를 다 올린 다음에 화면을 연다 */ G.level.updateFlow(h.x, h.z);
   battle = false; G.audio.music(...areaMusic()); G.ui.showHud(true); G.ui.refresh(); G.mode = 'play'; G.input.enabled = true; save(); moving = false;
   for (let i = 8; i >= 0; i--) { G.gfx.fade(i / 8); await frame(); } if (moving || G.area !== id) return; // 밝아지는 사이 벌써 다른 곳으로 떠났으면 그만둔다
@@ -406,7 +407,7 @@ function world(dt) {
   let best = null, bd = 9; if (G.mode === 'play' && !h.dead) for (const t of G.level.things) { if (t.used || t.type === 'urn' || t.type === 'seal' || t.type === 'bell' || t.type === 'gate' || t.hidden) continue; const d = Math.hypot(t.x - h.x, t.z - h.z) - (t.r || .5); if (d < 1.5 && d < bd) { bd = d; best = t; } }
   if (best !== promptT) { promptT = best; if (best?.type === 'adchest' && best !== asking) best.ask?.(); G.ui.prompt(best ? { npc: `${best.label || tr('이야기')}`, chest: tr('상자 열기'), bigchest: tr('큰 상자 열기'), adchest: tr('광고 보고 전설 얻기'), board: tr('랭킹 보기'), shrine: best.spent ? tr('꺼진 제단') : tr('시련 시작하기'), exit: best.type === 'exit' && !zone.exitOpen ? tr('문 살펴보기') : zone.id === 'tower' ? tr`${run?.floor + 1}층으로` : zone.id === 'camp' ? toward(AREAS[nextArea()].name) : toward(AREAS[AREAS[zone.id].next].name), tower: tr('무한의 탑'), waystone: tr('지도석'), anvil: tr('장비 강화') }[best.type] || best.label : null); }
   // 전투 분위기
-  let near = 0; for (const f of G.foes) if (!f.dead && f.awake && Math.hypot(f.x - h.x, f.z - h.z) < 14) near++;
+  let near = 0; for (const f of G.foes) if (!f.dead && f.awake && !f.prop && Math.hypot(f.x - h.x, f.z - h.z) < 14) near++;
   zone.calm = near ? 0 : zone.calm + dt; if (zone.id !== 'camp' && zone.id !== 'tower' && !AREAS[zone.id].arena && zone.bossState !== 1 && zone.bossState !== 2 && !zone.settling) { if (near >= 3 && !battle) { battle = true; G.audio.music(AREAS[zone.id].music + 'fight', 1); } else if (battle && zone.calm > 4) { battle = false; G.audio.music(AREAS[zone.id].music, 3); } } else battle = false;
   if (h.owed && !zone.trial && zone.calm > .9 && !h.dead && G.mode === 'play' && zone.bossState !== 1 && !zone.settling) talents(); if (zone.id === 'tower') towerTick(dt); if (moving) return;
   if (zone.foe && !zone.trial && !zone.bossState && !h.dead && G.mode === 'play' && inArena(zone.foe, h)) bossIntro(zone.foe);

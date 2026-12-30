@@ -20,5 +20,6 @@ export function setLang(l) { if (!LANGS[l] || l === lang) return; try { localSto
 // 한국어 조사. 다른 언어에서는 낱말만 돌려준다
 const tail = w => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c < 0 || c > 11171 ? 0 : c % 28; };
 /** 이/가 */ export const iga = w => KO ? w + (tail(w) ? '이' : '가') : w;
+/** 을/를 */ export const eul = w => KO ? w + (tail(w) ? '을' : '를') : w;
 /** 과/와 */ export const wa = w => KO ? w + (tail(w) ? '과' : '와') : w;
 /** 으로/로 */ export const ro = w => KO ? w + (tail(w) && tail(w) !== 8 ? '으로' : '로') : w;

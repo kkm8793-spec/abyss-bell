@@ -25,7 +25,7 @@ window.Bot = (() => {
   }
   function tick(dt) {
     const h = G.hero, I = G.input; if (G.mode !== 'play' || h.dead) { I.move.x = I.move.z = 0; I.attack = false; return; }
-    dodgeCd -= dt; repath -= dt; const foes = G.foes.filter(f => !f.dead && !f.hidden && (f.awake || Math.hypot(f.x - h.x, f.z - h.z) < 9 && !f.boss)), near = foes.map(f => [Math.hypot(f.x - h.x, f.z - h.z) - f.r, f]).sort((a, b) => a[0] - b[0]); stat.maxFoes = Math.max(stat.maxFoes, foes.length);
+    dodgeCd -= dt; repath -= dt; const foes = G.foes.filter(f => !f.dead && !f.hidden && !f.prop && (f.awake || Math.hypot(f.x - h.x, f.z - h.z) < 9 && !f.boss)), near = foes.map(f => [Math.hypot(f.x - h.x, f.z - h.z) - f.r, f]).sort((a, b) => a[0] - b[0]); stat.maxFoes = Math.max(stat.maxFoes, foes.length);
     const ranged = ['mage', 'gunner', 'witch'].includes(h.cls), want = ranged ? 6 : 1.4; I.attack = false; let mx = 0, mz = 0;
     const [d, f] = near[0] || [99];
     if (f && d < 13 && G.level.los(h.x, h.z, f.x, f.z)) {

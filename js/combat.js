@@ -65,7 +65,7 @@ export const corpsesIn = (x, z, r) => corpses.filter(c => !c.used && G.time - c.
 export const norm = (x, z) => { const d = Math.hypot(x, z) || 1; return { x: x / d, z: z / d }; };
 let crowdT = -1, crowdN = 1;
 /** 7m 안에서 깨어 있는 적의 수(1~6). 0.25초마다 다시 센다 */
-const crowd = h => { if (G.time - crowdT > .25 || G.time < crowdT) { crowdT = G.time; let n = 0; for (const f of G.foes) if (f.awake && !f.dead && (f.x - h.x) ** 2 + (f.z - h.z) ** 2 < 49) n++; crowdN = Math.max(1, Math.min(6, n)); } return crowdN; };
+const crowd = h => { if (G.time - crowdT > .25 || G.time < crowdT) { crowdT = G.time; let n = 0; for (const f of G.foes) if (f.awake && !f.dead && !f.prop && (f.x - h.x) ** 2 + (f.z - h.z) ** 2 < 49) n++; crowdN = Math.max(1, Math.min(6, n)); } return crowdN; };
 /** 때려서 회복(적중당 회복, 피의 갈증, 피의 서약). 모두 더해 1초에 최대 체력의 5%까지, 둘러싸이면 한 마리마다 1%씩 늘어 10%까지. 끝이 없으면 자주 때리는 광전사가 보스 앞에서 맞고만 있어도 안 죽는다 */
 export function sap(n) { const h = G.hero, M = h.stats.maxHp * (.04 + .01 * crowd(h)); h.sapN = Math.max(0, (h.sapN || 0) - M * Math.max(0, G.time - (h.sapT ?? G.time))); h.sapT = G.time; const k = Math.min(n, M - h.sapN); if (k > 0) { h.sapN += k; healHero(k, true); } }
 export function healHero(n, quiet) { const h = G.hero; if (h.dead) return; h.healAcc = (h.healAcc || 0) + n; const k = Math.floor(h.healAcc); if (k < 1) return; h.healAcc -= k; const b = h.hp; h.hp = Math.min(h.stats.maxHp, h.hp + k); if (!quiet && h.hp > b) G.ui?.number(h.x, 2.2, h.z, '+' + Math.round(h.hp - b), 'heal'); }

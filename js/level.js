@@ -165,7 +165,7 @@ export async function buildLevel(areaId, { seed = 1, diff = 0, theme: stage } = 
   const cull = () => { const h = G.hero || level.focus, all = view.aim(G.gfx, h.x, h.z, VR, stale); if (all) for (const s of sheets) s.cull(view); for (const p of pools.values()) if (all || p.dirty) p.cull(view); stale = false; };
   const refresh = (x, z, force) => { if (!force && (x - lx) ** 2 + (z - lz) ** 2 < 4) return; lx = x; lz = z; if (force) stale = true; lightsNear.length = 0; for (const l of hot) if ((l.x - x) ** 2 + (l.z - z) ** 2 < 200) lightsNear.push(l); };
   const level = {
-    id: areaId, theme, seed, diff, gen: g, nav, group, W: g.W, H: g.H, ox: g.ox, oz: g.oz, start: g.start, exit: g.exit, packs: g.packs, things: g.things, rooms: g.rooms, arena: g.arena || null, focus: { x: g.start.x, z: g.start.z }, lap, lightmap: lm,
+    id: areaId, theme, seed, diff, gen: g, nav, group, W: g.W, H: g.H, ox: g.ox, oz: g.oz, start: g.start, exit: g.exit, packs: g.packs, things: g.things, rooms: g.rooms, arena: g.arena || null, /** 야영지 연습장 */ yard: g.yard || null, focus: { x: g.start.x, z: g.start.z }, lap, lightmap: lm,
     floor: (cx, cz) => g.isF(cx, cz), move: (e, dx, dz, r) => nav.move(e, dx, dz, r), blocked: (x, z, r) => nav.blocked(x, z, r), barred: (x, z, r) => nav.barred(x, z, r), los: (a, b, c, d) => nav.los(a, b, c, d), clamp: (x, z, fx, fz, r) => nav.clamp(x, z, fx, fz, r), near: (x, z, a, b) => nav.near(x, z, a, b), updateFlow: (x, z) => nav.updateFlow(x, z), flow: (x, z, o, r) => nav.flow(x, z, o, r), pathLen: (x, z) => nav.pathLen(x, z),
     refresh: (x, z) => refresh(x, z, true),
     update(dt) {
