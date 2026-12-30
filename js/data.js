@@ -3,17 +3,17 @@ export const TITLE = tr('악마를 삼킨 자');
 export const MAX_LEVEL = 24;
 /** 직업 순서(선택 화면) */
 export const CLASS_ORDER = ['knight', 'mage', 'rogue', 'gunner', 'witch', 'lancer'];
-/** aim: self 자기중심 / dir 방향 / point 지점 / foe 적 지정. hold: 누르는 동안 유지 */
+/** aim: self 자기중심 / dir 방향 / point 지점 / foe 적 지정. hold: 누르는 동안 유지, tip: 조작 연습에서 이름 밑에 뜨는 쉬운 한 줄 */
 export const CLASSES = {
   knight: {
     name: tr('광전사'), tag: tr('대검 · 근접 · 묵직함'), color: '#ff3b2f', res: tr('분노'), resColor: '#d8322a', resMax: 100, resStart: 0, resRegen: -1.5,
     hp: 165, armor: 16, speed: 5.3, desc: tr('맞을수록, 때릴수록 분노가 찬다. 적진 한복판에서 대검을 휘두르는 전사.'), diff: 1,
     skills: [
       { id: 'cleave', name: tr('대검 연격'), icon: 'sword', aim: 'dir', range: 2.7, cd: 0, cost: 0, mul: 1.2, desc: tr('3연속 베기. 마지막 일격은 땅을 울리며 크게 때린다. 맞힐 때마다 분노 획득.') },
-      { id: 'dash', name: tr('돌진 베기'), icon: 'dash', aim: 'dir', range: 7, cd: 5, cost: 15, mul: 2.3, desc: tr('조준한 방향으로 돌진하며 경로의 적을 모두 벤다. 돌진 중 무적.') },
-      { id: 'whirl', name: tr('피의 회오리'), icon: 'whirl', aim: 'self', hold: true, range: 3.1, cd: 1.5, cost: 8, drain: 20, mul: .88, desc: tr('누르는 동안 회전하며 이동. 초당 분노 20을 쓰고 주변 적을 계속 벤다. 도는 동안 받는 피해가 25%, 날아오는 공격은 70% 줄어든다.') },
-      { id: 'leap', name: tr('대지 파쇄'), icon: 'leap', aim: 'point', range: 8.5, radius: 3.6, cd: 9, cost: 25, mul: 3.6, desc: tr('조준한 곳으로 뛰어올라 내려찍는다. 넓은 범위 피해와 기절.') },
-      { id: 'judge', name: tr('심판의 검비'), icon: 'judge', aim: 'self', range: 8, cd: 38, cost: 0, mul: 2.7, ult: true, desc: tr('거대한 핏빛 검이 주변에 쏟아지고, 마지막 대검이 모든 것을 가른다.') },
+      { id: 'dash', name: tr('돌진 베기'), tip: tr('달려가며 모두 베어요. 달리는 동안은 안 맞아요'), icon: 'dash', aim: 'dir', range: 7, cd: 5, cost: 15, mul: 2.3, desc: tr('조준한 방향으로 돌진하며 경로의 적을 모두 벤다. 돌진 중 무적.') },
+      { id: 'whirl', name: tr('피의 회오리'), tip: tr('돌면서 움직일 수 있어요. 누르는 동안 분노를 써요'), icon: 'whirl', aim: 'self', hold: true, range: 3.1, cd: 1.5, cost: 8, drain: 20, mul: .88, desc: tr('누르는 동안 회전하며 이동. 초당 분노 20을 쓰고 주변 적을 계속 벤다. 도는 동안 받는 피해가 25%, 날아오는 공격은 70% 줄어든다.') },
+      { id: 'leap', name: tr('대지 파쇄'), tip: tr('뛰어올라 내려찍고 적을 기절시켜요'), icon: 'leap', aim: 'point', range: 8.5, radius: 3.6, cd: 9, cost: 25, mul: 3.6, desc: tr('조준한 곳으로 뛰어올라 내려찍는다. 넓은 범위 피해와 기절.') },
+      { id: 'judge', name: tr('심판의 검비'), tip: tr('주변에 검이 쏟아져요. 적이 많을 때 쓰세요'), icon: 'judge', aim: 'self', range: 8, cd: 38, cost: 0, mul: 2.7, ult: true, desc: tr('거대한 핏빛 검이 주변에 쏟아지고, 마지막 대검이 모든 것을 가른다.') },
     ],
     talents: [
       { id: 'dash2', name: tr('핏빛 잔상'), skill: 1, desc: tr('돌진 베기를 2회까지 연속으로 쓸 수 있다.') },
@@ -32,10 +32,10 @@ export const CLASSES = {
     hp: 100, armor: 4, speed: 5.4, desc: tr('원소를 번갈아 쓰면 공명이 쌓여 더 강해진다. 멀리서 화면을 터뜨리는 마법사.'), diff: 2,
     skills: [
       { id: 'bolt', name: tr('원소 화살'), icon: 'bolt', aim: 'dir', range: 11, cd: 0, cost: 0, mul: .8, desc: tr('적을 살짝 쫓아가는 화살. 세 번째는 세 갈래로 나간다. 맞히면 마나 회복.') },
-      { id: 'meteor', name: tr('유성'), icon: 'meteor', aim: 'point', range: 11, radius: 3.2, cd: 6, cost: 28, mul: 3.6, desc: tr('조준한 곳에 유성을 떨어뜨린다. 화상을 입히고 불타는 땅을 남긴다.') },
-      { id: 'chain', name: tr('연쇄 번개'), icon: 'chain', aim: 'dir', range: 10, cd: 3.5, cost: 18, mul: 1.7, desc: tr('적 6명까지 튀는 번개. 얼어붙은 적에게는 피해가 1.5배.') },
-      { id: 'nova', name: tr('서릿발'), icon: 'nova', aim: 'self', range: 5, cd: 10, cost: 25, mul: 1.5, desc: tr('주변을 얼려 2초간 움직이지 못하게 한다. 포위됐을 때의 생명줄.') },
-      { id: 'star', name: tr('별의 종말'), icon: 'star', aim: 'point', range: 10, radius: 6.5, cd: 42, cost: 0, mul: 11, ult: true, desc: tr('적을 빨아들이는 검은 별을 띄운 뒤 초신성으로 터뜨린다.') },
+      { id: 'meteor', name: tr('유성'), tip: tr('유성이 떨어지고 그 자리가 불타요'), icon: 'meteor', aim: 'point', range: 11, radius: 3.2, cd: 6, cost: 28, mul: 3.6, desc: tr('조준한 곳에 유성을 떨어뜨린다. 화상을 입히고 불타는 땅을 남긴다.') },
+      { id: 'chain', name: tr('연쇄 번개'), tip: tr('번개가 적 여섯까지 옮겨 가요. 얼어붙은 적에게는 더 세요'), icon: 'chain', aim: 'dir', range: 10, cd: 3.5, cost: 18, mul: 1.7, desc: tr('적 6명까지 튀는 번개. 얼어붙은 적에게는 피해가 1.5배.') },
+      { id: 'nova', name: tr('서릿발'), tip: tr('주변 적을 얼려요. 둘러싸였을 때 쓰세요'), icon: 'nova', aim: 'self', range: 5, cd: 10, cost: 25, mul: 1.5, desc: tr('주변을 얼려 2초간 움직이지 못하게 한다. 포위됐을 때의 생명줄.') },
+      { id: 'star', name: tr('별의 종말'), tip: tr('적을 한곳으로 빨아들인 뒤 터뜨려요'), icon: 'star', aim: 'point', range: 10, radius: 6.5, cd: 42, cost: 0, mul: 11, ult: true, desc: tr('적을 빨아들이는 검은 별을 띄운 뒤 초신성으로 터뜨린다.') },
     ],
     talents: [
       { id: 'meteor3', name: tr('유성우'), skill: 1, desc: tr('작은 유성 2개가 근처에 함께 떨어진다.') },
@@ -54,10 +54,10 @@ export const CLASSES = {
     hp: 118, armor: 7, speed: 5.9, desc: tr('표식을 새기고 그림자로 파고들어 터뜨린다. 손이 바쁜 만큼 강한 암살자.'), diff: 3,
     skills: [
       { id: 'flurry', name: tr('쌍검 난격'), icon: 'daggers', aim: 'dir', range: 2.2, cd: 0, cost: 0, mul: .62, desc: tr('4연속 빠른 베기. 뒤에서 찌르면 반드시 치명타.') },
-      { id: 'fan', name: tr('칼날 부채'), icon: 'fan', aim: 'dir', range: 8, cd: 4, cost: 25, mul: .85, desc: tr('단검 7개를 부채꼴로 던지고 되돌아온다. 맞을 때마다 표식 1개(최대 5개).') },
-      { id: 'step', name: tr('그림자 걸음'), icon: 'step', aim: 'foe', range: 9, cd: 6, cost: 15, mul: 1.8, desc: tr('적의 등 뒤로 순간이동해 찌르고 표식을 모두 터뜨린다. 처치하면 즉시 다시 사용 가능.') },
-      { id: 'smoke', name: tr('연막탄'), icon: 'smoke', aim: 'point', range: 7, radius: 3.4, cd: 12, cost: 20, mul: .6, desc: tr('연막 안에서는 은신하고 적은 느려진다. 은신 중 첫 공격은 3배 피해.') },
-      { id: 'dance', name: tr('무영난무'), icon: 'dance', aim: 'self', range: 9, cd: 36, cost: 0, mul: 1.5, ult: true, desc: tr('그림자가 되어 주변 적 사이를 14번 베고, 칼을 거두면 둘레의 적이 한꺼번에 베인다. 사용 중 무적.') },
+      { id: 'fan', name: tr('칼날 부채'), tip: tr('맞은 적에게 표식이 쌓여요. 표식은 다음 스킬로 터뜨려요'), icon: 'fan', aim: 'dir', range: 8, cd: 4, cost: 25, mul: .85, desc: tr('단검 7개를 부채꼴로 던지고 되돌아온다. 맞을 때마다 표식 1개(최대 5개).') },
+      { id: 'step', name: tr('그림자 걸음'), tip: tr('적의 등 뒤로 가서 찌르고, 쌓인 표식을 터뜨려요'), icon: 'step', aim: 'foe', range: 9, cd: 6, cost: 15, mul: 1.8, desc: tr('적의 등 뒤로 순간이동해 찌르고 표식을 모두 터뜨린다. 처치하면 즉시 다시 사용 가능.') },
+      { id: 'smoke', name: tr('연막탄'), tip: tr('연막 안에서는 적이 나를 못 봐요. 숨어서 하는 첫 공격은 세 배예요'), icon: 'smoke', aim: 'point', range: 7, radius: 3.4, cd: 12, cost: 20, mul: .6, desc: tr('연막 안에서는 은신하고 적은 느려진다. 은신 중 첫 공격은 3배 피해.') },
+      { id: 'dance', name: tr('무영난무'), tip: tr('주변 적 사이를 오가며 베어요. 그동안은 안 맞아요'), icon: 'dance', aim: 'self', range: 9, cd: 36, cost: 0, mul: 1.5, ult: true, desc: tr('그림자가 되어 주변 적 사이를 14번 베고, 칼을 거두면 둘레의 적이 한꺼번에 베인다. 사용 중 무적.') },
     ],
     talents: [
       { id: 'fan12', name: tr('칼날 폭풍'), skill: 1, desc: tr('단검을 12개 던진다.') },
@@ -76,10 +76,10 @@ export const CLASSES = {
     hp: 108, armor: 6, speed: 5.5, desc: tr('멀리 있는 적일수록 아프게 때린다. 덫을 깔고 물러서며 전장을 설계하는 사냥꾼.'), diff: 1,
     skills: [
       { id: 'shot', name: tr('연발 사격'), icon: 'crossbow', aim: 'dir', range: 11.5, cd: 0, cost: 0, mul: .72, desc: tr('누르고 있으면 점점 빨라진다. 6m보다 먼 적에게는 피해 25% 증가. 회피 직후 첫 발은 3갈래로 나간다.') },
-      { id: 'pierce', name: tr('관통탄'), icon: 'pierce', aim: 'dir', range: 14, cd: 5, cost: 24, mul: 3.6, desc: tr('모든 적을 꿰뚫는 무거운 한 발. 반동으로 뒤로 밀려난다. 멀리 맞힐수록 강하다.') },
-      { id: 'trap', name: tr('폭렬 덫'), icon: 'trap', aim: 'point', range: 8, radius: 2.9, cd: 8, cost: 18, mul: 2.8, desc: tr('덫을 던져 놓는다. 적이 밟으면 폭발하며 1초간 기절시킨다. 2개까지 모아 둘 수 있다.') },
-      { id: 'blast', name: tr('산탄 도약'), icon: 'blast', aim: 'dir', range: 5.2, cd: 7, cost: 20, mul: 3.4, desc: tr('앞을 산탄으로 날려 버리고 뒤로 크게 물러난다. 뛰는 동안 무적.') },
-      { id: 'seventh', name: tr('일곱 번째 마탄'), icon: 'seventh', aim: 'self', range: 12, cd: 38, cost: 0, mul: 1.15, ult: true, desc: tr('스스로 적을 쫓는 마탄 일곱 발. 적 사이를 튕겨 다니다 가장 강한 적에게 한꺼번에 꽂힌다.') },
+      { id: 'pierce', name: tr('관통탄'), tip: tr('줄지어 선 적을 모두 뚫어요. 멀리 맞힐수록 세요'), icon: 'pierce', aim: 'dir', range: 14, cd: 5, cost: 24, mul: 3.6, desc: tr('모든 적을 꿰뚫는 무거운 한 발. 반동으로 뒤로 밀려난다. 멀리 맞힐수록 강하다.') },
+      { id: 'trap', name: tr('폭렬 덫'), tip: tr('적이 밟으면 터지고 기절해요. 미리 깔아 두세요'), icon: 'trap', aim: 'point', range: 8, radius: 2.9, cd: 8, cost: 18, mul: 2.8, desc: tr('덫을 던져 놓는다. 적이 밟으면 폭발하며 1초간 기절시킨다. 2개까지 모아 둘 수 있다.') },
+      { id: 'blast', name: tr('산탄 도약'), tip: tr('앞을 쏘고 뒤로 물러나요. 적이 붙었을 때 쓰세요'), icon: 'blast', aim: 'dir', range: 5.2, cd: 7, cost: 20, mul: 3.4, desc: tr('앞을 산탄으로 날려 버리고 뒤로 크게 물러난다. 뛰는 동안 무적.') },
+      { id: 'seventh', name: tr('일곱 번째 마탄'), tip: tr('마탄 일곱 발이 알아서 적을 쫓아가요'), icon: 'seventh', aim: 'self', range: 12, cd: 38, cost: 0, mul: 1.15, ult: true, desc: tr('스스로 적을 쫓는 마탄 일곱 발. 적 사이를 튕겨 다니다 가장 강한 적에게 한꺼번에 꽂힌다.') },
     ],
     talents: [
       { id: 'pierceFire', name: tr('소이탄'), skill: 1, desc: tr('관통탄이 지나간 길이 3초간 불탄다.') },
@@ -98,10 +98,10 @@ export const CLASSES = {
     hp: 104, armor: 5, speed: 5.2, desc: tr('쓰러진 적이 많을수록 강해진다. 해골을 앞세우고 시체를 터뜨리며 죽은 자를 부린다.'), diff: 2,
     skills: [
       { id: 'soul', name: tr('원혼 화살'), icon: 'soul', aim: 'dir', range: 10.5, cd: 0, cost: 0, mul: .74, desc: tr('적을 쫓는 원혼을 날린다. 맞히면 영혼을 얻고, 세 번째는 큰 원혼이 관통한다.') },
-      { id: 'raise', name: tr('망자 소환'), icon: 'raise', aim: 'self', range: 6, cd: 7, cost: 28, mul: .55, desc: tr('해골 전사 2명을 일으킨다(최대 4명, 22초). 근처에 시체가 있으면 그 자리에서 더 강하게 일어난다.') },
-      { id: 'spear', name: tr('뼈창'), icon: 'spear', aim: 'dir', range: 12, cd: 4, cost: 20, mul: 3, desc: tr('적을 꿰뚫는 거대한 뼈창. 끝에서 부서지며 파편이 튄다.') },
-      { id: 'corpse', name: tr('시체 폭발'), icon: 'corpse', aim: 'point', range: 10.5, radius: 3.4, cd: 2.2, cost: 16, mul: 2.4, desc: tr('조준한 곳의 시체를 최대 4구까지 터뜨린다. 시체가 없으면 해골 전사 하나를 터뜨린다. 보스는 체력이 깎이면서 시체로 쓸 뼛조각을 흘린다.') },
-      { id: 'giant', name: tr('백골 거인'), icon: 'giant', aim: 'point', range: 8, radius: 4.2, cd: 45, cost: 0, mul: 3.4, ult: true, desc: tr('땅을 찢고 백골 거인을 부른다. 14초 동안 앞장서서 적을 내려찍는다.') },
+      { id: 'raise', name: tr('망자 소환'), tip: tr('해골 전사 둘이 함께 싸워요. 시체 곁에서 부르면 더 강해요'), icon: 'raise', aim: 'self', range: 6, cd: 7, cost: 28, mul: .55, desc: tr('해골 전사 2명을 일으킨다(최대 4명, 22초). 근처에 시체가 있으면 그 자리에서 더 강하게 일어난다.') },
+      { id: 'spear', name: tr('뼈창'), tip: tr('줄지어 선 적을 모두 꿰뚫어요'), icon: 'spear', aim: 'dir', range: 12, cd: 4, cost: 20, mul: 3, desc: tr('적을 꿰뚫는 거대한 뼈창. 끝에서 부서지며 파편이 튄다.') },
+      { id: 'corpse', name: tr('시체 폭발'), tip: tr('쓰러진 적의 시체를 터뜨려요. 시체가 없으면 내 해골이 대신 터져요'), icon: 'corpse', aim: 'point', range: 10.5, radius: 3.4, cd: 2.2, cost: 16, mul: 2.4, desc: tr('조준한 곳의 시체를 최대 4구까지 터뜨린다. 시체가 없으면 해골 전사 하나를 터뜨린다. 보스는 체력이 깎이면서 시체로 쓸 뼛조각을 흘린다.') },
+      { id: 'giant', name: tr('백골 거인'), tip: tr('거인이 14초 동안 앞장서서 싸워요'), icon: 'giant', aim: 'point', range: 8, radius: 4.2, cd: 45, cost: 0, mul: 3.4, ult: true, desc: tr('땅을 찢고 백골 거인을 부른다. 14초 동안 앞장서서 적을 내려찍는다.') },
     ],
     talents: [
       { id: 'raise3', name: tr('늘어나는 무리'), skill: 1, desc: tr('한 번에 3명을 일으키고 최대 6명까지 거느린다.') },
@@ -120,10 +120,10 @@ export const CLASSES = {
     hp: 124, armor: 8, speed: 5.7, desc: tr('긴 창끝의 거리를 지배한다. 받아치고, 찌르고, 달처럼 내리꽂힌다.'), diff: 3,
     skills: [
       { id: 'glaive', name: tr('언월무'), icon: 'glaive', aim: 'dir', range: 3.4, cd: 0, cost: 0, mul: .87, desc: tr('4연속 넓은 베기. 창끝(먼 거리)으로 맞히면 피해 30% 증가.') },
-      { id: 'thrust', name: tr('월광 찌르기'), icon: 'thrust', aim: 'dir', range: 6, cd: 5.5, cost: 12, mul: 1.6, desc: tr('앞으로 파고들며 찌른다. 2초 안에 다시 누르면 3단까지 이어지고 점점 강해진다.') },
-      { id: 'parry', name: tr('달그림자'), icon: 'parry', aim: 'self', range: 4.2, cd: 5, cost: 8, mul: 3.6, desc: tr('0.5초간 받아치기 자세. 이때 맞으면 피해를 무효로 하고 주변을 크게 벤다. 성공하면 바로 다시 쓸 수 있다.') },
-      { id: 'vault', name: tr('초승달 낙하'), icon: 'vault', aim: 'point', range: 8.5, radius: 3.4, cd: 8, cost: 22, mul: 3.5, desc: tr('달까지 뛰어올라 조준한 곳에 내리꽂힌다. 공중에서는 무적.') },
-      { id: 'eclipse', name: tr('개기월식'), icon: 'eclipse', aim: 'self', range: 9.5, cd: 40, cost: 0, mul: 1.7, ult: true, desc: tr('하늘에 검은 달이 뜬다. 달빛 초승달이 사방을 가르고, 마지막에 달이 떨어진다.') },
+      { id: 'thrust', name: tr('월광 찌르기'), tip: tr('2초 안에 또 누르면 세 번까지 이어져요. 갈수록 세요'), icon: 'thrust', aim: 'dir', range: 6, cd: 5.5, cost: 12, mul: 1.6, desc: tr('앞으로 파고들며 찌른다. 2초 안에 다시 누르면 3단까지 이어지고 점점 강해진다.') },
+      { id: 'parry', name: tr('달그림자'), tip: tr('적의 공격이 닿기 직전에 누르세요. 막아 내고 크게 되받아쳐요'), icon: 'parry', aim: 'self', range: 4.2, cd: 5, cost: 8, mul: 3.6, desc: tr('적의 공격이 닿기 직전에 누르는 받아치기. 누르고 0.5초 안에 맞으면 피해를 받지 않고 주변을 크게 되벤다. 성공하면 바로 다시 쓸 수 있고, 아무 공격도 안 맞으면 대기시간만 든다. 화살과 보스 공격에도 통한다.') },
+      { id: 'vault', name: tr('초승달 낙하'), tip: tr('뛰어올라 내리꽂혀요. 떠 있는 동안은 안 맞아요'), icon: 'vault', aim: 'point', range: 8.5, radius: 3.4, cd: 8, cost: 22, mul: 3.5, desc: tr('달까지 뛰어올라 조준한 곳에 내리꽂힌다. 공중에서는 무적.') },
+      { id: 'eclipse', name: tr('개기월식'), tip: tr('달빛이 주변을 모두 베어요. 적이 많을 때 쓰세요'), icon: 'eclipse', aim: 'self', range: 9.5, cd: 40, cost: 0, mul: 1.7, ult: true, desc: tr('하늘에 검은 달이 뜬다. 달빛 초승달이 사방을 가르고, 마지막에 달이 떨어진다.') },
     ],
     talents: [
       { id: 'thrustWave', name: tr('창기'), skill: 1, desc: tr('마지막 찌르기가 앞으로 뻗는 창기를 날린다.') },

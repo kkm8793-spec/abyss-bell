@@ -167,7 +167,7 @@
 "월광 찌르기": "Moonlight Thrust",
 "앞으로 파고들며 찌른다. 2초 안에 다시 누르면 3단까지 이어지고 점점 강해진다.": "Step in and thrust. Press again within 2 seconds to chain up to 3 thrusts, each stronger than the last.",
 "달그림자": "Moonshadow",
-"0.5초간 받아치기 자세. 이때 맞으면 피해를 무효로 하고 주변을 크게 벤다. 성공하면 바로 다시 쓸 수 있다.": "Take a counter stance for 0.5 seconds. If hit, you take no damage and cut all around you, and the stance is ready again at once.",
+"적의 공격이 닿기 직전에 누르는 받아치기. 누르고 0.5초 안에 맞으면 피해를 받지 않고 주변을 크게 되벤다. 성공하면 바로 다시 쓸 수 있고, 아무 공격도 안 맞으면 대기시간만 든다. 화살과 보스 공격에도 통한다.": "A counter you press right before a hit lands. If you are hit within 0.5 seconds, you take no damage and cut all around you. It is ready again at once if it works. If nothing hits you, it just goes on cooldown. Works on arrows and boss attacks too.",
 "초승달 낙하": "Crescent Fall",
 "달까지 뛰어올라 조준한 곳에 내리꽂힌다. 공중에서는 무적.": "Leap as high as the moon and dive to where you aim. You are invulnerable in the air.",
 "개기월식": "Total Eclipse",

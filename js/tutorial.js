@@ -41,12 +41,12 @@ export function createTutorial({ ended, gate }) {
   /** 스킬 하나: 이름을 부르고, 꾹 누르는 것과 끌어서 겨누는 것은 그 말도 붙인다 */
   function skillText(i) {
     const S = CLASSES[G.hero.cls].skills[i], n = eul(S.name); if (kbm()) return S.hold ? tr`[${i}] 키를 꾹 눌러 ${n} 써 보세요` : i === 4 ? tr`궁극기예요. [${i}] 키로 ${n} 써 보세요` : tr`[${i}] 키로 ${n} 써 보세요`;
-    return S.hold ? tr`${n} 꾹 눌러 보세요` : i === 4 ? tr`궁극기예요. ${n} 써 보세요` : i === CLASSES[G.hero.cls].skills.findIndex((s, k) => k && !s.hold && s.aim !== 'self') ? tr`${n} 써 보세요. 누른 채 끌면 방향을 정해요` : tr`${n} 써 보세요`;
+    return S.hold ? tr`${n} 꾹 눌러 보세요` : i === 4 ? tr`궁극기예요. ${n} 써 보세요` : tr`${n} 써 보세요`;
   }
   const TEXT = {
     move: () => kbm() ? tr('[W] [A] [S] [D] 키로 화살표를 따라가세요') : settings.swap ? tr('화면 오른쪽을 끌어서 화살표를 따라가세요') : tr('화면 왼쪽을 끌어서 화살표를 따라가세요'),
     hit: () => kbm() ? tr('허수아비를 겨누고 마우스 왼쪽 버튼을 꾹 누르세요') : tr('공격 버튼을 꾹 누르세요'),
-    s1: () => skillText(1), s2: () => skillText(2), s3: () => skillText(3), s4: () => skillText(4),
+    s1: () => skillText(1), s2: () => parrying() ? parryText() : skillText(2), s3: () => skillText(3), s4: () => skillText(4),
     dodge: () => kbm() ? tr('빨간 바닥이 뜨면 [Space] 키로 피하세요') : tr('빨간 바닥이 뜨면 회피하세요'),
     end: () => tr('맞기 직전에 피하면 잠깐 더 세게 때려요'),
     potion: () => kbm() ? tr('[C] 키로 물약을 마셔 체력을 채우세요') : tr('물약을 마셔 체력을 채우세요'),
@@ -54,6 +54,10 @@ export function createTutorial({ ended, gate }) {
     soul: () => kbm() ? tr('흡수한 힘이에요. [Z] 키로 써 보세요') : tr('흡수한 힘이에요. 눌러서 써 보세요'),
   }, AT = { move: 'stick', hit: 'attack', s1: 's1', s2: 's2', s3: 's3', s4: 's4', dodge: 'dodge', potion: 'potion', bag: 'bag', soul: 's5' };
 
+  /** 이름 밑의 쉬운 한 줄. 받아치기는 때를 맞춰야 하니 연습 방법을 적는다 */
+  const parrying = () => R && G.hero.cls === 'lancer' && id() === 's2', PARRY = 1.8, NOW = .62; // 자세는 0.5초. 「지금!」을 보고 누르는 데 걸리는 틈까지
+  const tipText = () => { const i = slotOf(id()); return !i ? '' : !parrying() ? CLASSES[G.hero.cls].skills[i].tip + (!kbm() && i === CLASSES[G.hero.cls].skills.findIndex((s, k) => k && !s.hold && s.aim !== 'self') ? '. ' + tr('누른 채 끌면 방향을 정해요') : '') : R.won ? tr('성공하면 바로 또 쓸 수 있어요. 화살과 보스 공격도 받아칠 수 있어요') : kbm() ? tr('빨간 바닥이 터지기 직전에 [2] 키를 누르세요. 공격을 막고 크게 되받아쳐요') : tr('빨간 바닥이 터지기 직전에 누르세요. 공격을 막고 크게 되받아쳐요'); };
+  const parryText = () => R.won ? tr('받아쳤어요!') : R.ok ? tr('괜찮아요. 다음에 또 해 봐요') : R.warn?.t > PARRY - NOW && !R.warn.cast ? tr('지금!') : R.miss === 1 ? tr('조금 빨랐어요. 다시 해 봐요') : R.miss === 2 ? tr('늦었어요. 다시 해 봐요') : tr`${CLASSES.lancer.skills[2].name}, 받아치기 스킬이에요`;
   const id = () => STEPS[R.i], yard = () => G.level.yard;
   /** 가장 가까운 허수아비와 그 거리 */
   function nearest() { const h = G.hero; let b = null, bd = 99; for (const f of G.foes) if (f.prop) { const d = Math.hypot(f.x - h.x, f.z - h.z); if (d < bd) { bd = d; b = f; } } return [b, bd]; }
@@ -64,7 +68,7 @@ export function createTutorial({ ended, gate }) {
   }
   function step() {
     R.i++; R.t = R.n = R.ok = 0; if (R.i >= STEPS.length) { G.ui.coach.show({ text: TEXT.end, of: STEPS.length, step: STEPS.length }); return; }
-    if (slotOf(id())) ready(slotOf(id())); if (id() === 'dodge') R.next = 1.3; G.ui.coach.show({ text: TEXT[id()], at: AT[id()], step: R.i, of: STEPS.length, skip: () => stop(2), dim: true });
+    R.miss = 0; R.won = false; if (slotOf(id())) ready(slotOf(id())); if (id() === 'dodge' || parrying()) R.next = parrying() ? 2.6 /* 글을 읽을 틈 */ : 1.3; G.ui.coach.show({ text: TEXT[id()], sub: tipText, at: AT[id()], step: R.i, of: STEPS.length, skip: () => stop(2), dim: true });
   }
   function good() { if (R.ok) return; R.ok = .01; G.ui.coach.good(); G.audio.play('equip', { vol: .7 }); G.input.vibrate?.(20); }
   /** how 1: 끝까지 했다, 2: 건너뛰었다(뒤의 안내도 띄우지 않는다), 0: 지역을 떠났다 */
@@ -78,10 +82,16 @@ export function createTutorial({ ended, gate }) {
     if ((W.t += dt) < WARN) return; R.warn = null; R.next = 1.1; G.fx.burst('explosion', W.x, .4, W.z, { color: '#ff5a2a', scale: .7 }); G.fx.shock(W.x, .4, W.z, { radius: 3, strength: .5, life: .4 }); G.audio.play('boom', { x: W.x, z: W.z, vol: .5 }); G.shake(.25);
     const inside = Math.hypot(h.x - W.x, h.z - W.z) < ZONE + .2, r = inside && h.hp > 5 ? hurtHero({ dmg: 0, x: W.x, z: W.z, level: 1, name: tr('허수아비') }) : 'none'; if (W.rolled && r !== 'hit' || r === 'perfect' || r === 'dodge' || (W.rolled || !inside) && ++R.n >= 3) good(); // 걸어서 벗어나거나 담에 막혀 못 벗어나도 세 번이면 넘어간다
   }
+  /** 받아치기 연습: 빨간 바닥이 터지는 순간 자세 안에 있으면 통과. 빨랐는지 늦었는지 알려 준다. 다섯 번이면 넘어간다 */
+  function spar(dt) {
+    const h = G.hero, W = R.warn; if (!W) { if ((R.next -= dt) > 0) return; const { x, z } = h; R.warn = { x, z, t: 0, cast: 0, d: G.fx.decal('warn', x, z, { size: ZONE, color: RED, life: PARRY, intensity: 1.3 }) }; R.miss = 0; G.audio.play('growl', { x, z, vol: .35, rate: 1.5 }); G.ui.coach.redo(); return; }
+    const was = W.t; W.t += dt; if (was <= PARRY - NOW && W.t > PARRY - NOW) G.ui.coach.redo(!W.cast); if (W.t < PARRY) return; const hit = Math.hypot(h.x - W.x, h.z - W.z) < ZONE + .2, won = hit && h.parry > 0, [f, d] = nearest(), p = d < 6 ? f : W;
+    if (won) { h.inv = 0; R.won = true; hurtHero({ dmg: 0, x: p.x, z: p.z, level: 1, name: tr('허수아비') }); } R.warn = null; G.fx.burst('explosion', W.x, .4, W.z, { color: '#ff5a2a', scale: .7 }); G.audio.play('boom', { x: W.x, z: W.z, vol: .5 }); if (won) { good(); G.ui.coach.redo(); return; }
+    if (hit && h.hp > 5) hurtHero({ dmg: 0, x: W.x, z: W.z, level: 1, name: tr('허수아비') }); G.shake(.25); R.miss = W.cast ? 1 : 2; R.next = 1.9; if (++R.n >= 5) good(); G.ui.coach.redo();
+  }
   G.on('dummy', () => { if (R && id() === 'hit' && !R.ok && ++R.n >= 5) good(); });
   G.on('cast', i => {
-    if (i > 4 && tip?.id === 'soul') hush(true); if (!R || slotOf(id()) !== i || R.ok) return; good();
-    if (G.hero.cls === 'lancer' && i === 2) G.after(.25, () => { const [f, d] = nearest(); if (R && d < 9 && G.hero.parry > 0) hurtHero({ dmg: 0, x: f.x, z: f.z, level: 1, name: f.name }); }); // 받아치기는 맞아야 보인다: 허수아비가 한 번 친 셈으로
+    if (i > 4 && tip?.id === 'soul') hush(true); if (!R || slotOf(id()) !== i || R.ok) return; if (!parrying()) return good(); if (R.warn && !R.warn.cast) { R.warn.cast = R.warn.t || .01; G.ui.coach.redo(); }
   });
 
   // ── 처음 필요할 때 한 번 ──
@@ -105,9 +115,9 @@ export function createTutorial({ ended, gate }) {
     /** calm: 싸움이 멎은 뒤 지난 시간 */
     tick(dt, calm) {
       if (!R) { G.ui.coach.arrow(lead ? gate() : null); return watch(dt, calm); } const h = G.hero, Y = yard(), i = slotOf(id()), far = Math.hypot(Y.x - h.x, Y.z - h.z), away = id() === 'move' || (id() === 'hit' || i) && nearest()[1] > 5.2; /* 허수아비에서 멀어졌다 */ G.ui.coach.arrow(away && far > 1 ? Y : null); R.t += dt;
-      if (R.ok) { if ((R.ok += dt) > (i === 4 ? 3.2 : i ? 1.9 : .8)) step(); return; } // 기술이 끝나는 것까지 보고 넘어간다
+      if (R.ok) { if ((R.ok += dt) > (i === 4 ? 3.2 : R.won && i === 2 ? 3.4 : i ? 1.9 : .8)) step(); return; } // 기술이 끝나는 것까지 보고 넘어간다
       if (R.i >= STEPS.length) { if (R.t > 3.6) stop(1); return; }
-      if (id() === 'move') { if (far < 2.6 || nearest()[1] < 3.6) good(); } else if (id() === 'dodge') danger(dt); else if (i) { ready(i); if (h.held[i] && h.act?.slot === i) good(); /* 앞 단계 쉬는 동안부터 누르고 있었다 */ }
+      if (id() === 'move') { if (far < 2.6 || nearest()[1] < 3.6) good(); } else if (id() === 'dodge') danger(dt); else if (parrying()) { ready(i); spar(dt); } else if (i) { ready(i); if (h.held[i] && h.act?.slot === i) good(); /* 앞 단계 쉬는 동안부터 누르고 있었다 */ }
     },
   };
 }

@@ -15,7 +15,10 @@ with open_page('index.html', w=390, h=844, touch=True, query='?test&lang=ko') as
         J("([c,t])=>{self.TUT=t;self.DONE=0;begin(c).then(()=>{self.DONE=1})}", [cls, tut]); W("self.DONE&&G.mode==='play'&&G.area==='camp'")
     def walk(): J("(()=>{for(let i=0;i<200&&tutorial.step==='move'&&!document.querySelector('.coach.good');i++){const h=G.hero,Y=G.level.yard,x=Y.x-h.x,z=Y.z-h.z,d=Math.hypot(x,z)||1;G.input.move.x=x/d;G.input.move.z=z/d;step(.05,false)}G.input.move.x=G.input.move.z=0})()"); S(18)
     def hit(): J("self.ATK=true;Object.defineProperty(G.input,'attack',{get:()=>self.ATK,configurable:true})"); [S(10) for _ in range(12) if J("tutorial.step") == 'hit']; J("self.ATK=false"); S(20)
-    def cast(i): J("i=>G.input.queue.push({type:G.hero.C.skills[i].hold?'down':'skill',slot:i,aim:null})", i); S(16); J("i=>{G.hero.held[i]=false;G.input.queue.push({type:'up',slot:i})}", i); [S(8) for _ in range(24) if J("tutorial.step") == f's{i}']
+    def red(t): J("t=>{for(let i=0;i<170&&!(tutorial.red>t);i++)step(.05,false)}", t)
+    def cast(i):
+        if J("G.hero.cls==='lancer'") and i == 2: red(1.45)   # 받아치기는 터지기 직전에
+        J("i=>G.input.queue.push({type:G.hero.C.skills[i].hold?'down':'skill',slot:i,aim:null})", i); S(16); J("i=>{G.hero.held[i]=false;G.input.queue.push({type:'up',slot:i})}", i); [S(8) for _ in range(24) if J("tutorial.step") == f's{i}']
     def roll():
         for _ in range(9):
             J("(()=>{for(let i=0;i<90&&!(tutorial.red>.5);i++)step(.05,false)})()"); J("G.input.move.x=-.7;G.input.queue.push({type:'dodge'})"); S(12); J("G.input.move.x=0"); S(22)
@@ -24,7 +27,7 @@ with open_page('index.html', w=390, h=844, touch=True, query='?test&lang=ko') as
     boot()
     for i, c in enumerate(('knight', 'mage', 'rogue', 'gunner', 'witch', 'lancer')):
         fresh(c); S(3); on = J("tutorial.on&&tutorial.step") == 'move'; ok(f'{c}: 연습장에 허수아비 셋, 화살표가 그쪽을 가리킨다', J("G.foes.length===3&&G.foes.every(f=>f.prop)&&document.querySelector('.co-arrow').classList.contains('on')")); t0 = said(); walk(); a = J("tutorial.step"); r1 = ring(); hit(); got, rings, names = [], [], []
-        for k in (1, 2, 3, 4): got.append(J("tutorial.step")); rings.append(f'b-s{k}' in ring()); names.append(J("k=>document.querySelector('.coach p').textContent.includes(G.hero.C.skills[k].name)", k)); cast(k)
+        for k in (1, 2, 3, 4): got.append(J("tutorial.step")); rings.append(f'b-s{k}' in ring()); names.append(J("k=>document.querySelector('.coach p').textContent.includes(G.hero.C.skills[k].name)&&document.querySelector('.co-s').textContent.length>8", k)); cast(k)
         d = J("tutorial.step"); r3 = ring(); roll(); f = J("tutorial.step"); hp = J("G.hero.hp>0"); S(110)
         ok(f'{c}: 이동, 공격, 스킬 넷, 회피를 차례로 마친다', on and '끌어서' in t0 and a == 'hit' and got == ['s1', 's2', 's3', 's4'] and d == 'dodge' and f in ('end', None) and hp and not J("tutorial.on"), (on, t0, a, got, d, f)); ok(f'{c}: 스킬 이름을 부르고 그 버튼에 고리가 있다', 'b-attack' in r1 and all(rings) and all(names) and 'b-dodge' in r3, (r1, rings, names, r3))
         ok(f'{c}: 끝나도 허수아비는 남고 화살표가 문을 가리킨다', J("G.foes.length===3&&settings.tut===1&&!P.flags.tut&&document.querySelector('.co-arrow').classList.contains('on')&&!document.querySelector('.coach.on')&&!document.querySelector('.teach')"), J("[G.foes.length,settings.tut,P.flags,document.querySelector('.co-arrow').className]"))
@@ -52,6 +55,11 @@ with open_page('index.html', w=390, h=844, touch=True, query='?test&lang=ko') as
     walk(); hit(); J("travel('grave')"); W("G.mode==='play'&&G.area==='grave'"); S(5); ok('연습 중에 떠나면 조용히 끝난다', not J("tutorial.on") and J("settings.tut") == 1 and not J("P.flags.tut") and said() == '' and not J("document.querySelector('.teach,.coaching')")); J("travel('camp')"); W("G.mode==='play'&&G.area==='camp'"); S(5); ok('돌아와도 다시 뜨지 않고 허수아비는 다시 서 있다', not J("tutorial.on") and J("G.foes.length===3"))
     fresh('knight'); walk(); J("(()=>{const s=G.level.start;G.hero.place(s.x,s.z,0)})()"); S(3); ok('연습장에서 멀어지면 화살표가 알려 준다', J("tutorial.step==='hit'&&document.querySelector('.co-arrow').classList.contains('on')")); J("(()=>{const Y=G.level.yard;G.hero.place(Y.x,Y.z,0)})()"); S(3); ok('돌아가면 사라진다', not J("document.querySelector('.co-arrow').classList.contains('on')"))
     J("(()=>{const f=G.foes[0];G.hero.inv=0;G.hero.place(f.x,f.z,0)})()"); S(40); ok('허수아비 안에 끼지 않는다', J("Math.hypot(G.hero.x-G.foes[0].x,G.hero.z-G.foes[0].z)") > .6)
+    # 받아치기: 빨리 누르면, 안 누르면, 제때 누르면
+    fresh('lancer'); walk(); hit(); cast(1); st = lambda: J("[...document.querySelectorAll('.coach p')].map(e=>e.textContent).join('|')"); gone = lambda: J("(()=>{for(let i=0;i<60&&tutorial.red>=0;i++)step(.05,false)})()"); press = lambda: J("G.input.queue.push({type:'skill',slot:2,aim:null})")
+    ok('받아치기가 무엇이고 언제 누르는지 알려 준다', J("tutorial.step") == 's2' and '받아치기' in st() and '직전에' in st(), st()); press(); S(6); ok('빨간 바닥이 없을 때 누르면 넘어가지 않는다', J("tutorial.step") == 's2' and '받아쳤' not in st()); red(.5); press(); gone(); S(2); ok('너무 빠르면 빨랐다고 알려 준다', '빨랐' in st() and J("tutorial.step") == 's2', st())
+    red(1.25); ok('누를 때가 되면 「지금!」', '지금!' in st() and J("!!document.querySelector('.coach.now')"), st()); gone(); S(2); ok('안 누르면 늦었다고 알려 준다', '늦었' in st() and J("tutorial.step") == 's2', st()); h1 = J("G.hero.hp"); red(1.5); press(); gone(); S(2); ok('제때 누르면 받아친다', '받아쳤' in st() and J("G.hero.hp") == h1, (st(), h1, J("G.hero.hp"))); [S(8) for _ in range(24) if J("tutorial.step") == 's2']; ok('다음 스킬로 넘어간다', J("tutorial.step") == 's3', J("tutorial.step"))
+    fresh('lancer'); walk(); hit(); cast(1); [(red(.1), gone(), S(2)) for _ in range(5)]; ok('다섯 번 놓치면 그냥 넘어간다', '괜찮아요' in st(), st()); ok('여섯 직업 스킬 24개에 쉬운 설명이 있다', J("import('./js/data.js').then(m=>Object.values(m.CLASSES).every(c=>c.skills.slice(1).every(s=>s.tip?.length>8)))"))
     # 메뉴가 열려 있는 동안은 숨고, 회피하지 않으면 넘어가지 않는다
     fresh('mage'); walk(); hit(); skills(); h0 = J("G.hero.hp"); S(130); ok('가만히 있으면 회피 단계에 머물고 조금만 다친다', J("tutorial.step") == 'dodge' and 0 < h0 - J("G.hero.hp") < 12, (J("tutorial.step"), h0, J("G.hero.hp"))); pg.locator('.hbtn').first.tap(); W("G.ui.blocking"); S(3); ok('가방을 열면 글상자가 숨는다', said() == ''); J("G.ui.closeAll()"); S(3); ok('닫으면 다시 보인다', '회피' in said(), said())
     er = [e for e in pg.errors if 'ERR_FAILED' not in e]; ok('오류 없음', not er, er[:3])
