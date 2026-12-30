@@ -142,7 +142,7 @@ function unstick(f, dt) { const w = Math.hypot(f.wx, f.wz); if (w < .6 || f.act)
 const byD = (a, b) => a.d - b.d, near = [];
 export function updateFoes(dt) {
   if (!(dt > 0) || !G.hero || !G.level) return; const F = G.foes;
-  if ((sortT -= dt) <= 0) { sortT = .3; near.length = awakeN = 0; for (const f of F) if (f.awake && !f.dead && !f.boss) { awakeN++; if (AI[f.type].pool !== 'ranged') near.push(f); } near.sort(byD); const U = riseOf(G.area, G.diff); K.maxMelee = U.gang + (G.diff > 0 ? 1 : 0); K.maxRanged = U.shots; K.pace = U.cd; K.crowd = U.crowd; for (let i = 0; i < near.length; i++) near[i].engaged = i <= K.maxMelee; }
+  if ((sortT -= dt) <= 0) { sortT = .3; near.length = awakeN = 0; for (const f of F) if (f.awake && !f.dead && !f.boss) { awakeN++; if (AI[f.type].pool !== 'ranged') near.push(f); } near.sort(byD); const U = riseOf(G.area, G.diff); K.maxMelee = U.gang + (G.diff > 0 ? 1 : 0) + (G.horde ? 2 : 0); K.maxRanged = U.shots + (G.horde ? 1 : 0); /* horde: 제단의 시련 */ K.pace = U.cd; K.crowd = U.crowd; for (let i = 0; i < near.length; i++) near[i].engaged = i <= K.maxMelee; }
   for (let i = 0; i < F.length; i++) if (!F[i].dead) update(F[i], dt);
   updateHaz(dt); let n = 0; for (let i = 0; i < F.length; i++) if (!F[i].gone) F[n++] = F[i]; F.length = n;
   for (let i = 0; i < corpses.length; i++) if (corpses.length > 14 && i < corpses.length - 14 && !corpses[i].boss) corpses[i].corpseLife = Math.min(corpses[i].corpseLife, corpses[i].deadT);

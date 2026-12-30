@@ -1,8 +1,11 @@
 // tools/lang.mjs가 lang/en/*.json에서 만든다. 손으로 고치지 말 것. 모듈이 아니라 보통 스크립트다(모듈보다 먼저 돈다)
 globalThis.ABYSS_TEXT = {
+"이 구역을 깨면 제단이 다시 켜져요": "Clear this area to relight the altar",
 "지금은 손댈 수 없어요": "You can't use this right now",
 "제단의 시련": "Trial of the Altar",
-"몰려오는 적을 모두 쓰러뜨리면 보상을 얻는다": "Defeat every enemy to earn a reward",
+"몰려오는 정예를 모두 쓰러뜨려라": "Elites are coming. Kill them all",
+"마지막 무리": "Final Wave",
+"가장 센 놈들이 온다": "The strongest are coming",
 "제단에서 너무 멀어졌어요. 돌아가면 다시 도전할 수 있어요": "You strayed too far from the altar. Go back to try again",
 "시련을 이겨 냈어요. 체력과 물약이 가득 찼어요": "Trial complete! Health and potions refilled",
 "제단의 시련 {0}/{1}, 남은 적 {2}": "Trial {0}/{1}, {2} {2|enemy|enemies} left",
@@ -605,6 +608,7 @@ globalThis.ABYSS_TEXT = {
 "봉인의 촛대 부수기 {0}/{1}": "Break the Seal Candles {0}/{1}",
 "{0} 쓰러뜨리기": "Defeat {0}",
 "문이 열렸어요": "The door is open",
+"시련의 제단이 다시 켜졌어요. 지도에 표시했어요": "The Altar of Trials is lit again. It's marked on your map",
 "아직 시련의 제단이 남아 있어요. 지도에 표시했어요": "An Altar of Trials remains here. It's marked on your map",
 "지금은 볼 광고가 없어요": "No ad to watch right now",
 "광고를 끝까지 봐야 열려요": "Watch the whole ad to open it",
@@ -640,6 +644,7 @@ globalThis.ABYSS_TEXT = {
 "상자 열기": "Open chest",
 "큰 상자 열기": "Open large chest",
 "광고 보고 전설 얻기": "Watch ad for a legendary",
+"꺼진 제단": "Unlit altar",
 "시련 시작하기": "Begin the trial",
 "문 살펴보기": "Examine door",
 "{0}층으로": "To floor {0}",

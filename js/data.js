@@ -282,8 +282,11 @@ export const BOONS = [
 ];
 
 // ── 시련의 제단 ── 구역마다 하나(보스 방과 탑에는 없다)
-/** 그 구역의 시련: 물결마다 { n: 적의 수, elite: 정예가 가진 성질 수 }. 뒤로 갈수록 많다 */
-export const TRIALS = ORDER.filter(a => AREAS[a].packs), trialOf = area => { const i = Math.max(0, TRIALS.indexOf(area)), n = 4 + Math.floor(i / 2); return i ? [{ n }, { n: n + 1 }, { n: n + 1, elite: AREAS[area].ch > 1 ? 2 : 1 }] : [{ n }, { n: n + 1, elite: 1 }]; };
+/** 그 구역의 시련: 정예만 떼로 몰려온다(제단 둘레가 좁고 폰이 버벅이지 않게 잡몹은 없다). cap: 한꺼번에 서 있는 수. hp·dmg: 그 구역 정예보다 몇 배 질기고 아픈가(도살꾼은 이미 한 방이 커서 dmg를 곱하지 않는다). waves: 무리마다 { n: 정예 수, aff: 성질 수, up: 더할 레벨, brute: 도살꾼 수 }. 뒤 구역일수록 많고 세다 */
+export const TRIALS = ORDER.filter(a => AREAS[a].packs), trialOf = area => {
+  const i = Math.max(0, TRIALS.indexOf(area)), A = AREAS[area], n = [3, 5, 6, 6, 6, 7, 7][i], deep = A.ch > 1, L = [{ n, aff: 1, up: 0 }, { n: n + 1, aff: deep ? 2 : 1, up: 0 }];
+  if (i) L.push({ n: n + 1, aff: 2, up: 1, brute: A.brutes ? deep ? 2 : 1 : 0 }); return { cap: [4, 6, 7, 7, 7, 8, 8][i], hp: [1, 1.4, 1.5, 1.2, 1.15, 1.25, 1.15][i], dmg: [1, 1.8, 2, 1.4, 1.25, 1.55, 1.3][i], waves: L };
+};
 
 // ── 이야기 ── who: nun 엘리즈 수녀, smith 대장장이 브람, boy 눈먼 소년 이안
 export { NPC, TALK } from './story.js';
