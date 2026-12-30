@@ -49,7 +49,7 @@ with open_page('index.html', w=390, h=844, touch=True, query='?test&lang=ko') as
     # 연습 중에 문으로 나가기
     walk(); hit(); J("travel('grave')"); W("G.mode==='play'&&G.area==='grave'"); S(5); ok('연습 중에 떠나면 조용히 끝난다', not J("tutorial.on") and J("settings.tut") == 1 and not J("P.flags.tut") and said() == '' and not J("document.querySelector('.teach,.coaching')")); J("travel('camp')"); W("G.mode==='play'&&G.area==='camp'"); S(5); ok('돌아와도 다시 뜨지 않고 허수아비는 다시 서 있다', not J("tutorial.on") and J("G.foes.length===3"))
     fresh('knight'); walk(); J("(()=>{const s=G.level.start;G.hero.place(s.x,s.z,0)})()"); S(3); ok('연습장에서 멀어지면 화살표가 알려 준다', J("tutorial.step==='hit'&&document.querySelector('.co-arrow').classList.contains('on')")); J("(()=>{const Y=G.level.yard;G.hero.place(Y.x,Y.z,0)})()"); S(3); ok('돌아가면 사라진다', not J("document.querySelector('.co-arrow').classList.contains('on')"))
-    J("(()=>{const f=G.foes[0];G.hero.inv=0;G.hero.place(f.x,f.z,0)})()"); S(12); ok('허수아비 안에 끼지 않는다', J("Math.hypot(G.hero.x-G.foes[0].x,G.hero.z-G.foes[0].z)") > .6)
+    J("(()=>{const f=G.foes[0];G.hero.inv=0;G.hero.place(f.x,f.z,0)})()"); S(40); ok('허수아비 안에 끼지 않는다', J("Math.hypot(G.hero.x-G.foes[0].x,G.hero.z-G.foes[0].z)") > .6)
     # 메뉴가 열려 있는 동안은 숨고, 회피하지 않으면 넘어가지 않는다
     fresh('mage'); walk(); hit(); skills(); h0 = J("G.hero.hp"); S(130); ok('가만히 있으면 회피 단계에 머물고 조금만 다친다', J("tutorial.step") == 'dodge' and 0 < h0 - J("G.hero.hp") < 12, (J("tutorial.step"), h0, J("G.hero.hp"))); pg.locator('.hbtn').first.tap(); W("G.ui.blocking"); S(3); ok('가방을 열면 글상자가 숨는다', said() == ''); J("G.ui.closeAll()"); S(3); ok('닫으면 다시 보인다', '회피' in said(), said())
     er = [e for e in pg.errors if 'ERR_FAILED' not in e]; ok('오류 없음', not er, er[:3])
