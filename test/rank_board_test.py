@@ -1,0 +1,21 @@
+"""첫 화면 랭킹과 마을 게시판: 보이기, 눌러 열기, 닫으면 첫 화면으로, 끊겼을 때, 게시판 누르기. python3 test/rank_board_test.py [찍을 폴더]"""
+import json, pathlib, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / 'tools')); from shot import open_page
+n = bad = 0; OUT = sys.argv[1] if len(sys.argv) > 1 else None
+def ok(name, v, info=''):
+    global n, bad; n += 1; bad += not v; print('  ok ' if v else 'FAIL ', name, '' if v else info, flush=True)
+R = [dict(me=i == 1, ms=71700 + i, cls=c, nick=k, rank=i + 1, floor=71 - i * 5, level=44) for i, (c, k) in enumerate((('knight', '까모니'), ('rogue', '<b>굵게</b>'), ('mage', 'Ember'), ('witch', '밤'), ('lancer', '창'), ('gunner', '총')))]
+with open_page('index.html', w=390, h=800, query='?test&lang=ko') as pg:
+    S = {'off': False}; hit = []
+    def rpc(r):
+        hit.append(r.request.url.split('/')[-1]); H = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*'}
+        r.abort() if S['off'] else r.fulfill(body=json.dumps(dict(mine=[R[1]], rows=R, total=6)), content_type='application/json', headers=H)
+    pg.route('**/rest/v1/rpc/**', rpc); J = pg.evaluate; W = lambda js, t=60000: pg.wait_for_function(js, timeout=t); title = "window.READY&&READY()&&document.querySelector('.title.ready')"
+    J('localStorage.clear()'); pg.reload(wait_until='commit'); W(title); W("document.querySelectorAll('.tr-r').length===5"); ok('한국어에서도 창 이름은 영어', pg.title() == 'Devour the Devil', pg.title()); ok('제목은 영어 그림', J("document.querySelector('.t-logo img').alt") == 'Devour the Devil' and J("document.querySelector('.t-logo img').naturalWidth") > 500); ok('한글 제목이 없다', '악마를 삼킨' not in J("document.querySelector('.title').outerHTML"))
+    ok('폰에서는 셋만 보인다', J("[...document.querySelectorAll('.tr-r')].filter(e=>e.offsetHeight).length") == 3); ok('남이 쓴 이름은 글자로만', J("document.querySelector('.tr-l b b')===null&&document.querySelectorAll('.tr-n')[1].textContent") == '<b>굵게</b>'); ok('내 순위', J("document.querySelector('.tr-m').textContent") == '내 순위 2위'); ok('시작 단추보다 앞에 있다', J("document.querySelector('.t-rank').getBoundingClientRect().bottom<=document.querySelector('.t-menu').getBoundingClientRect().top"))
+    pg.locator('.tr-box').click(); W("document.querySelectorAll('.sheet .rk.net li').length===6"); ok('누르면 온라인 전체 랭킹이 열린다', J("document.querySelector('.sh-head h2').textContent") == '무한의 탑 랭킹'); pg.wait_for_timeout(300); OUT and pg.screenshot(path=f'{OUT}/r1.png'); pg.locator('.sh-x').click(); W("document.querySelector('.title.ready:not(.rest)')&&document.querySelectorAll('.tr-r').length===5"); ok('닫으면 첫 화면으로 돌아온다', J("getComputedStyle(document.querySelector('.title')).visibility") == 'visible')
+    S['off'] = True; pg.reload(wait_until='commit'); W(title); pg.wait_for_timeout(800); ok('끊겨도 지난번에 본 랭킹이 남아 있다', J("document.querySelectorAll('.tr-r').length") == 5); J("localStorage.removeItem('abyss-top')"); pg.reload(wait_until='commit'); W(title); W("document.querySelector('.tr-0')?.textContent.includes('첫 1위')"); ok('처음부터 끊겼으면 내 기록이나 안내를 보인다', True); S['off'] = False
+    J("void(()=>{const U=G.ui;U.dialog=async()=>{};U.nick=async()=>null;U.talents=async()=>null;begin('knight')})()"); W("G.area==='camp'&&G.mode==='play'&&!G.ui.blocking"); pg.wait_for_timeout(2500); b = J("(()=>{const t=G.level.things.find(t=>t.type==='board');return t&&{label:t.label,d:Math.hypot(t.x-G.hero.x,t.z-G.hero.z)}})()"); ok('마을에 게시판이 있다', b and b['label'] == '랭킹 게시판' and b['d'] < 6, b)
+    OUT and pg.screenshot(path=f'{OUT}/r2.png'); J("(()=>{const t=G.level.things.find(t=>t.type==='board');const p=G.level.near(t.x+.8,t.z+.8,.2,1.2);G.hero.place(p.x,p.z,-2.4)})()"); W("[...document.querySelectorAll('.on')].some(e=>e.textContent.trim().startsWith('랭킹 보기'))", 15000); ok('다가가면 랭킹 보기가 뜬다', True); pg.wait_for_timeout(1200); OUT and pg.screenshot(path=f'{OUT}/r3.png')
+    J("void use(G.level.things.find(t=>t.type==='board'))"); W("document.querySelectorAll('.sheet .rk.net li').length===6"); ok('게시판을 누르면 온라인 랭킹', True); pg.locator('.sh-x').click(); W("!G.ui.blocking"); ok('닫으면 다시 논다', J("G.mode") == 'play'); err = [e for e in pg.errors if e.startswith(('PAGE', 'error')) and 'ERR_FAILED' not in e]; ok('오류 없음', not err, err[:3])
+print(f'{n - bad} 통과, {bad} 실패'); sys.exit(bool(bad))

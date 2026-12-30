@@ -79,6 +79,7 @@ async function titleFlow(to) {
     const L = briefs(); let go = to === 'chars' && L.length ? { go: 'chars' } : await G.ui.title({ slots: L, last: book.last }); to = null;
     if (go.go === 'continue') { const i = go.slot ?? book.last; if (!book.slots[i]) continue; slot = i; return resume(book.slots[i]); }
     if (go.go === 'nick') { await G.ui.nick({ slots: briefs() }); continue; }
+    if (go.go === 'rank') { await G.ui.rankPage(briefs(), book.last); continue; }
     if (go.go === 'move') { await moveSaves(); continue; }
     if (go.go === 'chars' || go.go === 'tower') {
       const c = await G.ui.chars({ slots: L, last: book.last, mode: go.go === 'tower' ? 'tower' : 'play', max: SLOTN, del: wipe, move: portal ? null : async () => { await moveSaves(); return briefs(); } }); if (c.act === 'back') continue;
@@ -212,6 +213,7 @@ async function use(t) {
     case 'npc': return npc(t);
     case 'anvil': return G.ui.smith();
     case 'tower': return enterTower();
+    case 'board': save(); return G.ui.rank(briefs(), slot, { net: true });
     case 'waystone': { if (bossBusy()) { G.ui.toast(tr('지금은 돌아갈 수 없어요'), '#ff8a6a'); return; } const list = ORDER.filter((a, i) => i === 0 ? zone.id !== 'camp' : i <= P.open || P.done[ORDER[i - 1]]).map(a => a); G.audio.play('seal', { vol: .5 }); const to = await chooseTravel(list); if (to) goOn(to); return; }
     case 'chest': case 'bigchest': { if (t.used) return; t.used = true; t.open?.(); G.audio.play('chest', t); G.after(.35, () => { const big = t.type === 'bigchest', q = { cls: h.cls, luck: DIFFS[P.diff].loot * (big ? 2.2 : 1.3) }; G.fx.burst('holy', t.x, .8, t.z, { color: '#ffd27a', scale: .7 }); for (let i = 0; i < (big ? 4 : 2); i++) dropItem(makeItem(lv + (big ? 1 : 0), { ...q, rar: big && i === 0 ? (chance(.3 * DROP.legend) ? 3 : 2) : undefined, slot: i === 0 ? weakSlot(.7) : undefined }), t.x, t.z); dropGold(Math.round(rand(20, 35) * (1 + lv * .4) * (big ? 2.5 : 1) * h.stats.gold), t.x, t.z); if (big) dropOrb(t.x, t.z); }); return; }
     case 'adchest': if (t.show) t.show(); else { G.ui.toast(tr('지금은 볼 광고가 없어요'), '#ff8a6a'); t.ask?.(); } return;
@@ -385,7 +387,7 @@ function world(dt) {
   for (let i = G.input.queue.length - 1; i >= 0; i--) if (G.input.queue[i].type === 'use') { G.input.queue.splice(i, 1); if (promptT && G.mode === 'play' && !h.dead) { const t = promptT; G.ui.prompt(null); promptT = null; use(t); return; } }
   // 상호작용 안내
   let best = null, bd = 9; if (G.mode === 'play' && !h.dead) for (const t of G.level.things) { if (t.used || t.type === 'urn' || t.type === 'seal' || t.type === 'bell' || t.type === 'gate' || t.hidden) continue; const d = Math.hypot(t.x - h.x, t.z - h.z) - (t.r || .5); if (d < 1.5 && d < bd) { bd = d; best = t; } }
-  if (best !== promptT) { promptT = best; if (best?.type === 'adchest' && best !== asking) best.ask?.(); G.ui.prompt(best ? { npc: `${best.label || tr('이야기')}`, chest: tr('상자 열기'), bigchest: tr('큰 상자 열기'), adchest: tr('광고 보고 전설 얻기'), shrine: best.spent ? tr('꺼진 제단') : tr('시련 시작하기'), exit: best.type === 'exit' && !zone.exitOpen ? tr('문 살펴보기') : zone.id === 'tower' ? tr`${run?.floor + 1}층으로` : zone.id === 'camp' ? toward(AREAS[nextArea()].name) : toward(AREAS[AREAS[zone.id].next].name), tower: tr('무한의 탑'), waystone: tr('지도석'), anvil: tr('장비 강화') }[best.type] || best.label : null); }
+  if (best !== promptT) { promptT = best; if (best?.type === 'adchest' && best !== asking) best.ask?.(); G.ui.prompt(best ? { npc: `${best.label || tr('이야기')}`, chest: tr('상자 열기'), bigchest: tr('큰 상자 열기'), adchest: tr('광고 보고 전설 얻기'), board: tr('랭킹 보기'), shrine: best.spent ? tr('꺼진 제단') : tr('시련 시작하기'), exit: best.type === 'exit' && !zone.exitOpen ? tr('문 살펴보기') : zone.id === 'tower' ? tr`${run?.floor + 1}층으로` : zone.id === 'camp' ? toward(AREAS[nextArea()].name) : toward(AREAS[AREAS[zone.id].next].name), tower: tr('무한의 탑'), waystone: tr('지도석'), anvil: tr('장비 강화') }[best.type] || best.label : null); }
   // 전투 분위기
   let near = 0; for (const f of G.foes) if (!f.dead && f.awake && Math.hypot(f.x - h.x, f.z - h.z) < 14) near++;
   zone.calm = near ? 0 : zone.calm + dt; if (zone.id !== 'camp' && zone.id !== 'tower' && !AREAS[zone.id].arena && zone.bossState !== 1 && zone.bossState !== 2 && !zone.settling) { if (near >= 3 && !battle) { battle = true; G.audio.music(AREAS[zone.id].music + 'fight', 1); } else if (battle && zone.calm > 4) { battle = false; G.audio.music(AREAS[zone.id].music, 3); } } else battle = false;

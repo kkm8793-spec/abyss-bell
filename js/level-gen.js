@@ -9,7 +9,7 @@ const PI = Math.PI, H2 = PI / 2, hex = h => { const n = parseInt(h.slice(1), 16)
 
 /** 소품 충돌 모양: [x0,z0,x1,z1,r] 목록(소품 좌표, 앞=+z). tall=시야를 가림. 원형 방의 낮은 벽과 문은 wall: 넘겨다보이지만 투사체는 막는다 */
 export const PROPS = {
-  urn: { col: [[0, 0, 0, 0, .34]] }, chest: { col: [[-.32, 0, .32, 0, .36]] }, bigchest: { col: [[-.55, 0, .55, 0, .52]] }, shrine: { col: [[0, 0, 0, 0, .62]] }, seal: { col: [[0, 0, 0, 0, .55]] }, waystone: { col: [[0, 0, 0, 0, .62]] }, anvil: { col: [[-.2, 0, .2, 0, .36]] }, npc: { col: [[0, 0, 0, 0, .42]] },
+  urn: { col: [[0, 0, 0, 0, .34]] }, chest: { col: [[-.32, 0, .32, 0, .36]] }, bigchest: { col: [[-.55, 0, .55, 0, .52]] }, shrine: { col: [[0, 0, 0, 0, .62]] }, board: { col: [[-.85, 0, .85, 0, .24]] }, seal: { col: [[0, 0, 0, 0, .55]] }, waystone: { col: [[0, 0, 0, 0, .62]] }, anvil: { col: [[-.2, 0, .2, 0, .36]] }, npc: { col: [[0, 0, 0, 0, .42]] },
   brazier: { col: [[0, 0, 0, 0, .38]] }, brazierBig: { col: [[0, 0, 0, 0, .7]] }, rack: { col: [[-.5, 0, .5, 0, .2]] }, statue: { col: [[0, 0, 0, 0, .55]], tall: 1 }, column: { col: [[0, 0, 0, 0, .58]], tall: 1 }, columnBroken: { col: [[0, 0, 0, 0, .58]] }, drum: { col: [[-.3, 0, .3, 0, .42]] },
   barrel: { col: [[0, 0, 0, 0, .4]] }, crate: { col: [[0, 0, 0, 0, .5]] }, coffin: { col: [[0, -.65, 0, .65, .36]] }, boulder: { col: [[0, 0, 0, 0, .75]] },
   tomb: { col: [[-.28, 0, .28, 0, .2]] }, tombCross: { col: [[-.18, 0, .18, 0, .2]] }, obelisk: { col: [[0, 0, 0, 0, .42]] }, tombBroken: { col: [[-.26, 0, .26, 0, .2]] }, crypt: { col: [[-1.05, -1.05, 1.05, -1.05, .8], [-1.05, 1.05, 1.05, 1.05, .8], [-1.05, 0, 1.05, 0, .9]], tall: 1 },
@@ -31,7 +31,7 @@ const ROOMS = {
   crypt: { path: ['sarcophagi', 'cages', 'ossuary', 'ritual', 'prison', 'embalm'], side: ['prison', 'ossuary', 'ritual', 'embalm', 'sarcophagi'], start: 'stairs', end: 'gateDown' },
   ...ROOMS2,
 };
-const NAMES = { chest: tr('낡은 상자'), bigchest: tr('봉인된 궤짝'), urn: tr('항아리'), shrine: tr('시련의 제단'), seal: tr('봉인의 촛대'), waystone: tr('이정표 돌'), anvil: tr('대장간 모루'), gate: tr('쇠창살 문'), bell: tr('군주의 심장'), tower: tr('무한의 탑') };
+const NAMES = { chest: tr('낡은 상자'), bigchest: tr('봉인된 궤짝'), urn: tr('항아리'), shrine: tr('시련의 제단'), board: tr('랭킹 게시판'), seal: tr('봉인의 촛대'), waystone: tr('이정표 돌'), anvil: tr('대장간 모루'), gate: tr('쇠창살 문'), bell: tr('군주의 심장'), tower: tr('무한의 탑') };
 const EXITN = { camp: tr('묘지로 가는 북문'), grave: tr('수도원 문'), abbey: tr('납골당 문'), crypt: tr('거꾸로 선 탑으로 내려가는 문'), belfry: tr('빛의 문'), ...EXITN2 };
 const NPCN = { nun: tr('엘리즈 수녀'), smith: tr('대장장이 브람'), boy: tr('눈먼 소년 이안') };
 
@@ -153,7 +153,7 @@ class Gen {
   decal(k, x, z, s, o = {}) { this.decals.push({ k, x, z, s, yaw: o.yaw ?? this.r(6.28), a: o.a ?? 1, sx: o.sx ?? 1 }); }
   thing(type, x, z, yaw, o = {}) {
     const d = PROPS[o.col || type]; let col = []; if (d && !o.nocol) { const c = this.caps(o.col || type, x, z, yaw); if (!o.force && !this.can(c, o.loose)) return null; col = c.map(q => this.nav.add(...q, false)); }
-    const t = { type, id: type + this.things.length, x, z, y: 0, yaw, r: o.r ?? { urn: .34, chest: .6, bigchest: .9, shrine: .62, seal: .55, exit: 1.2, gate: 1, waystone: .62, anvil: .5, npc: .42, bell: 1.6, tower: 1.35 }[type], used: false, label: o.label ?? (type === 'exit' ? EXITN[this.areaId] : NAMES[type] || ''), col, seed: this.r(), room: o.room ?? -1, v: o.v ?? this.i(0, 2) }; if (o.npc) { t.npc = o.npc; t.label = NPCN[o.npc]; } this.things.push(t); return t;
+    const t = { type, id: type + this.things.length, x, z, y: 0, yaw, r: o.r ?? { urn: .34, chest: .6, bigchest: .9, shrine: .62, board: .9, seal: .55, exit: 1.2, gate: 1, waystone: .62, anvil: .5, npc: .42, bell: 1.6, tower: 1.35 }[type], used: false, label: o.label ?? (type === 'exit' ? EXITN[this.areaId] : NAMES[type] || ''), col, seed: this.r(), room: o.room ?? -1, v: o.v ?? this.i(0, 2) }; if (o.npc) { t.npc = o.npc; t.label = NPCN[o.npc]; } this.things.push(t); return t;
   }
   brazier(x, z, kind = 'brazier', o = {}) { const p = this.put('brazier', x, z, this.r(6.28), o); if (p) this.lamp(kind, x, 1.18, z, o); return p; }
   candles(x, z, s = 1) { this.put('candles', x, z, this.r(6.28), { s: this.r(.85, 1.15) * s }); this.lamp('candles', x, .35, z); }
@@ -408,6 +408,7 @@ class Gen {
     this.put('bonfire', cx, cz, 0, { force: true }); this.lamp('bigfire', cx, .8, cz, { fl: 1.3 }); this.decal('soot', cx, cz, 5, { a: .8 }); this.put('pot', cx, cz, .3, { ghost: true });
     const N = (id, x, z, y) => this.thing('npc', cx + x, cz + z, y, { npc: id, force: true, room: 0 }); N('nun', -2.7, -3.5, .55); N('smith', 5.1, -3.7, -.9); N('boy', -2.8, 1.5, 2.1); // 수녀는 문 옆 기도석, 대장장이는 화덕, 소년은 모닥불 곁
     this.thing('anvil', cx + 4.2, cz - 2.7, -.7, { force: true, room: 0 }); this.put('forge', cx + 7.2, cz - 4.9, -.75, { force: true }); this.lamp('brazier', cx + 6.7, 1.05, cz - 4.4, { fl: .4, i: .75 }); this.thing('waystone', cx - 4.4, cz + 5.7, 1.4, { force: true, room: 0 }); this.lamp('wisp', cx - 4.1, 1.5, cz + 5.9, { c: '#6ec8ff', i: 1.8, r: 1.4 });
+    this.thing('board', cx - 1.7, cz + 6.6, .72, { force: true, room: 0 }); this.lamp('lantern', cx - 1.25, 2.3, cz + 7.1, { fl: 0, i: 1.1, r: 1.1 }); // 처음 서는 자리 바로 곁의 랭킹 게시판
     this.put('shrineSmall', cx - 4.9, cz - 5.2, .7, { ghost: true }); this.nav.add(cx - 4.9, cz - 5.2, cx - 4.9, cz - 5.2, .7); this.lamp('candles', cx - 4.6, .9, cz - 4.7, { i: 1.4, r: 1.3 }); this.put('rug', cx - 2.9, cz - 3.4, .7, { ghost: true, s: .62 });
     const P = (a, x, z, y, o) => o?.ghost ? this.put(a, cx + x, cz + z, y, o) : this.putNear(a, cx + x, cz + z, y, { wl: true, ...o }, 3);
     P('tent', -7.9, -1.4, 1.35); P('tent', -8.1, 3.4, 1.8, { tint: 1 }); P('tent', 4.3, -8.6, -.3, { tint: 1 }); P('tentSmall', 8.6, .9, -1.4, { tint: 1 }); P('tentSmall', 8, 5.4, -1.9); P('cart', -4.8, 9.2, 2.6); this.group(() => { if (P('table', 3.9, 4.4, .75, { wl: true })) { const q = this.props[this.props.length - 1]; this.put('bench', q.x + .52, q.z + .84, .55, { wl: true }); this.put('bench', q.x - .5, q.z - .82, .6, { wl: true }); this.put('candles', q.x, q.z, 0, { ghost: true, y: .8, s: .8 }); this.lamp('candles', q.x, 1.2, q.z, { i: 1.3 }); } });

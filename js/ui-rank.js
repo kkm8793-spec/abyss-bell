@@ -10,10 +10,20 @@ import { canNet, forget, lap, ranking, submit, sync, top, whoami } from './rank.
 /** 한 줄. name이 있으면 온라인(사람 이름), 없으면 직업 이름 */
 const line = (x, mine) => { const K = CLASSES[x.cls]; if (!K) return ''; const t = lap(x.towerT), n = x.nick || K.name; return el('li' + (x.rank ? '' : '.no') + (mine ? '.me' : ''), { style: { '--ac': K.color }, 'aria-label': x.rank ? tr`${x.rank}위, ${n}, ${x.tower}층${t ? `, ${t}` : ''}` : tr`${n}, 아직 기록 없음` }, el('b.rk-r' + (x.rank > 99 ? '.far' : ''), { text: x.rank || '' }), el('span.rk-i', { svg: svg('demon_' + x.cls) }), el('span.rk-t', null, el('b', { text: n }), el('small', { text: x.nick ? tr`${K.name}, 레벨 ${x.level}` : tr`레벨 ${x.level}` })), el('span.rk-f', null, el('b', { text: x.rank ? tr`${x.tower}층` : tr('아직') }), t && x.rank ? el('small', { text: t }) : '')); };
 
+// ── 첫 화면의 랭킹 ── 위에서 다섯까지(폰에서는 셋). 지난번에 본 것을 먼저 보이고 새로 받아 바꾼다
+const SEEN = 'abyss-top', seen = () => { try { const d = JSON.parse(localStorage.getItem(SEEN)); return Array.isArray(d?.rows) ? d : null; } catch { return null; } };
+/** open: 눌렀을 때. 전체 랭킹을 연다 */
+export function titleRank(slots, open) {
+  const more = el('span.tr-m', { text: tr('모두 보기') }), list = el('span.tr-l'), b = el('button.tr-box', { 'aria-label': tr('무한의 탑 랭킹, 모두 보기'), tap: open }, el('span.tr-h', null, el('span.tr-c', { svg: svg('tower') }), el('b', { text: tr('무한의 탑 랭킹') }), more), list);
+  const fill = rows => { const L = rows.filter(x => CLASSES[x.cls] && x.rank > 0).slice(0, 5); list.replaceChildren(...(L.length ? L.map(x => el('span.tr-r' + (x.me ? '.me' : '') + (x.rank < 4 ? '.r' + x.rank : ''), { style: { '--ac': CLASSES[x.cls].color } }, el('b', { text: x.rank }), el('span.tr-i', { svg: svg('demon_' + x.cls) }), el('span.tr-n', { text: x.nick || CLASSES[x.cls].name }), el('span.tr-t', { text: lap(x.towerT) }), el('span.tr-f', { text: tr`${x.tower}층` }))) : [el('span.tr-0', { text: tr('아직 기록이 없어요. 첫 1위에 도전해 보세요') })])); };
+  const mine = () => fill(ranking(slots)); if (!canNet()) { mine(); return b; } const old = seen(); old ? fill(old.rows) : list.append(el('span.tr-0', { text: tr('불러오는 중') }));
+  (async () => { await Promise.race([sync(slots), new Promise(ok => setTimeout(ok, 2500))]); const d = await top(); fill(d.rows); if (d.mine[0]) more.textContent = tr`내 순위 ${d.mine[0].rank}위`; try { localStorage.setItem(SEEN, JSON.stringify({ rows: d.rows.slice(0, 5) })); } catch { /* 저장 불가 */ } })().catch(() => { if (!old) mine(); }); return b;
+}
+
 export function createRank(sheets, nick) {
-  /** mine: 지금 하고 있는(또는 고른) 캐릭터의 칸 */
-  function rank(slots = [], mine) {
-    const o = sheets.find('rank'); if (o) return o.close(); snd('open'); const s = sheets.open('rank', { title: tr('탑 순위'), cls: 'rank' }), L = ranking(slots.filter(x => CLASSES[x.cls])), done = L.some(x => x.rank), box = el('div.rk-x'); let tab = 0, turn = 0; const nap = t => new Promise(r => setTimeout(r, t));
+  /** mine: 지금 하고 있는(또는 고른) 캐릭터의 칸. net: 온라인부터 보인다. done: 닫힌 뒤 */
+  function rank(slots = [], mine, { net, done: shut } = {}) {
+    const o = sheets.find('rank'); if (o) return o.close(); snd('open'); const s = sheets.open('rank', { title: tr('무한의 탑 랭킹'), cls: 'rank', onClose: shut }), L = ranking(slots.filter(x => CLASSES[x.cls])), done = L.some(x => x.rank), box = el('div.rk-x'); let tab = net && canNet() ? 1 : 0, turn = 0; const nap = t => new Promise(r => setTimeout(r, t));
     const note = t => el('p.note.rk-n', { text: t }), /** 맨 위 띠: 닉네임, 한 줄 글, 단추 */
       bar = (t, b, f) => el('div.rk-me', null, el('p', null, whoami().nick ? el('b', { text: whoami().nick }) : '', t), b ? el('button.plaque.iron.small', { tap: () => { snd('click'); f(); } }, b) : ''), rename = async () => { const at = turn; await nick({ slots }); if (!s.closed && at === turn) tab ? online() : local(); }, nickT = () => whoami().nick ? tr('닉네임 바꾸기') : tr('닉네임 정하기'),
       local = () => box.replaceChildren(bar(whoami().nick ? tr`내 캐릭터 ${L.length}명` : tr('아직 닉네임이 없어요'), nickT(), rename), note(done ? tr('같은 층이면 그 층을 더 빨리 깬 쪽이 위예요.') : tr('아직 탑에 오른 캐릭터가 없어요. 한 층을 넘으면 여기에 올라와요.')), el('ol.rk', null, L.map(x => line(x, x.slot === mine))));

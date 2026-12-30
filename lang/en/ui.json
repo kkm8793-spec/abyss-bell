@@ -312,7 +312,6 @@
 "나중에 정하기": "Later",
 "{0}위, {1}, {2}층{3}": "{0#}, {1}, floor {2}{3}",
 "{0}, 아직 기록 없음": "{0}, no record yet",
-"탑 순위": "Tower ranking",
 "내 캐릭터 {0}명": "{0} {0|character|characters}",
 "아직 닉네임이 없어요": "No nickname yet",
 "같은 층이면 그 층을 더 빨리 깬 쪽이 위예요.": "On the same floor, the faster clear ranks higher.",

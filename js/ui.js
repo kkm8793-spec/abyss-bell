@@ -15,7 +15,7 @@ import { createSouls } from './ui-souls.js';
 import { createStory } from './ui-story.js';
 import { createChars, lastOf, where } from './ui-chars.js';
 import { createTower } from './ui-tower.js';
-import { createRank } from './ui-rank.js';
+import { createRank, titleRank } from './ui-rank.js';
 import { createMove } from './ui-move.js';
 import { createNick } from './ui-nick.js';
 import { portal } from './box.js';
@@ -45,12 +45,12 @@ export function createUI(root) {
     title({ slots = [], last } = {}) {
       titleOn = true; clearTimeout(gone); const p = mountTitle(root), hot = lastOf(slots, last); restTitle(false); p.box.classList.remove('out'); told = true; emitSettings(); return new Promise(ok => {
         const end = r => { removeEventListener('keydown', key); if (!titleOn) return; snd('click'); hideTitle(r.go !== 'continue'); ok(r); }, main = () => end(hot ? { go: 'continue', slot: hot.slot } : { go: 'new' }), key = e => { if (e.code === 'Enter' && document.activeElement?.tagName !== 'BUTTON') main(); };
-        p.menu.replaceChildren(...(hot ? [el('button.plaque.wax', { tap: main }, tr('이어하기'), el('span.t-info', { text: tr`${whoami().nick ? whoami().nick + ', ' : ''}${CLASSES[hot.cls]?.name}, 레벨 ${hot.level}, ${whoami().nick || !KO ? where(hot).split(', ').pop() : where(hot)}${hot.diff ? `, ${DIFFS[hot.diff]?.name}` : ''}` })), el('div.t-row', null, el('button.plaque.iron', { tap: () => end({ go: 'chars' }) }, tr('캐릭터')), el('button.plaque.iron', { 'aria-label': tr('무한의 탑'), tap: () => end({ go: 'tower' }) }, KO ? tr('무한의 탑') : tr('탑')), el('button.plaque.iron', { 'aria-label': whoami().nick ? tr('닉네임 바꾸기') : tr('닉네임 정하기'), tap: () => end({ go: 'nick' }) }, tr('닉네임')))] : [el('button.plaque.wax', { tap: main }, tr('모험 시작하기')), portal ? '' : el('button.plaque.iron.small', { tap: () => end({ go: 'move' }) }, tr('캐릭터 가져오기'))])); addEventListener('keydown', key); p.box.classList.add('ready');
+        p.rank.replaceChildren(titleRank(slots, () => end({ go: 'rank' }))); p.menu.replaceChildren(...(hot ? [el('button.plaque.wax', { tap: main }, tr('이어하기'), el('span.t-info', { text: tr`${whoami().nick ? whoami().nick + ', ' : ''}${CLASSES[hot.cls]?.name}, 레벨 ${hot.level}, ${whoami().nick || !KO ? where(hot).split(', ').pop() : where(hot)}${hot.diff ? `, ${DIFFS[hot.diff]?.name}` : ''}` })), el('div.t-row', null, el('button.plaque.iron', { tap: () => end({ go: 'chars' }) }, tr('캐릭터')), el('button.plaque.iron', { 'aria-label': tr('무한의 탑'), tap: () => end({ go: 'tower' }) }, KO ? tr('무한의 탑') : tr('탑')), el('button.plaque.iron', { 'aria-label': whoami().nick ? tr('닉네임 바꾸기') : tr('닉네임 정하기'), tap: () => end({ go: 'nick' }) }, tr('닉네임')))] : [el('button.plaque.wax', { tap: main }, tr('모험 시작하기')), portal ? '' : el('button.plaque.iron.small', { tap: () => end({ go: 'move' }) }, tr('캐릭터 가져오기'))])); addEventListener('keydown', key); p.box.classList.add('ready');
       });
     },
     /** 캐릭터 화면. del(slot)은 지운 뒤의 새 slots를 돌려준다 */
     chars: (o = {}) => (cover(), picker.chars(o)).then(r => { if (r.act === 'play') freeTitle(); return r; }), classSelect: cb => (cover(), story.classSelect(cb)).then(c => { if (c) freeTitle(); return c; }),
-    towerHud: tower.towerHud, towerFloor: tower.towerFloor, boon: tower.boon, boonMany: tower.boonMany, /** 탑 순위표 rank(slots, 지금 칸) */ rank, /** 닉네임 정하기 nick({ slots, first }) → 닉네임이나 null */ nick: o => (cover(), nick(o)), /** 저장 옮기기 → 가져온 것이 있으면 true */ move: o => (cover(), move(o)), towerEnd: tower.towerEnd,
+    towerHud: tower.towerHud, towerFloor: tower.towerFloor, boon: tower.boon, boonMany: tower.boonMany, /** 랭킹 rank(slots, 지금 칸, { net }) */ rank, /** 첫 화면에서 연 랭킹. 닫으면 끝난다 */ rankPage: (slots, last) => (cover(), new Promise(ok => rank(slots, last, { net: true, done: ok }))), /** 닉네임 정하기 nick({ slots, first }) → 닉네임이나 null */ nick: o => (cover(), nick(o)), /** 저장 옮기기 → 가져온 것이 있으면 true */ move: o => (cover(), move(o)), towerEnd: tower.towerEnd,
     dialog: story.dialog, talents: story.talents, absorb: power.absorb, souls: power.souls, death: story.death, ending: story.ending,
     /** 몸속 악마의 속삭임. 싸움을 멈추지 않는다. 새 말이 오면 앞의 말을 밀어낸다 */
     whisper(text) { if (!text) return; const D = demonOf(), e = el('div.wh', { style: { '--ac': D.color } }, el('span.wh-ic', { svg: svg(D.icon) }), el('p', null, voice(text))); clearTimeout(wT); for (const o of [...wh.children]) { o.classList.add('out'); setTimeout(() => o.remove(), 260); } wh.append(e); wT = setTimeout(() => { e.classList.add('out'); setTimeout(() => e.remove(), 700); }, 3000 + Math.min(2400, text.length * 40)); },

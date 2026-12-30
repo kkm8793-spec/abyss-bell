@@ -6,7 +6,7 @@ import json, pathlib, re, shutil, subprocess, sys, zipfile
 R = pathlib.Path(__file__).resolve().parent.parent; ADS = '--ads' in sys.argv; OUT = R / 'dist/crazy'
 subprocess.run([sys.executable, 'tools/preload.py', '--check'], cwd=R, check=True)
 shutil.rmtree(OUT, ignore_errors=True); OUT.mkdir(parents=True)
-files = [f for f in subprocess.run(['git', 'ls-files', '-co', '--exclude-standard'], cwd=R, capture_output=True, text=True).stdout.split('\n') if re.match(r'(js|lib|mdl|snd|tex)/|style\.css$', f) and (R / f).is_file()]
+files = [f for f in subprocess.run(['git', 'ls-files', '-co', '--exclude-standard'], cwd=R, capture_output=True, text=True).stdout.split('\n') if re.match(r'(art|js|lib|mdl|snd|tex)/|style\.css$', f) and (R / f).is_file()]
 for f in files: (OUT / f).parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(R / f, OUT / f)
 s = (R / 'index.html').read_text('utf8'); text = json.dumps(dict(re.findall(r"(\w+): '(js/text-\w+\.js\?v=\w+)'", s))); mods = re.findall(r'<script type="module" src="([^"]+)"( data-main)?></script>', s); assert len(mods) == 2 and text != '{}'
 def cut(rx, new=''):
