@@ -318,11 +318,11 @@ function nextWave() {
 /** 정예 떼 층의 한 마리. 잡몹보다 경험치를 조금만 주어 한 층의 몫을 다른 층과 맞춘다 */
 function hordeFoe(q) {
   const h = G.hero, far = G.foes.filter(f => !f.dead && ['archer', 'cultist', 'lampman'].includes(f.type)).length, L = run.foes.filter(t => t !== 'bloater' && (far < 3 || !['archer', 'cultist', 'lampman'].includes(t))), affs = Object.keys(AFFIXES).sort(() => Math.random() - .5); let p = null; for (let i = 0; i < 14; i++) { p = G.level.near(0, 0, 3, 10.5); if (p && dist(p, h) > 5) break; } p ||= { x: 0, z: 0 };
-  const f = mods.foes.spawnFoe(q.type || pick(L.length ? L : run.foes), p.x, p.z, { level: lvOf('tower'), pack: 't' + run.wave, asleep: false, rise: true, elite: q.aff ? affs.slice(0, q.aff) : [] }); f.horde = true; f.xpBase = xpOf(f) * .4; if (q.aff) { const H = run.horde; f.hp = f.maxHp = Math.round(f.maxHp * H.hp); f.shield = f.shieldMax = Math.round((f.shieldMax || 0) * H.hp); f.dmg *= H.dmg; }
+  const f = mods.foes.spawnFoe(q.type || pick(L.length ? L : run.foes), p.x, p.z, { level: lvOf('tower'), pack: 't' + run.wave, asleep: false, rise: true, elite: q.aff ? affs.slice(0, q.aff) : [] }); f.horde = true; f.xpBase = xpOf(f) * .25; if (q.aff) { const H = run.horde; f.hp = f.maxHp = Math.round(f.maxHp * H.hp); f.shield = f.shieldMax = Math.round((f.shieldMax || 0) * H.hp); f.dmg *= H.dmg; }
 }
 /** 매 프레임: 다 잡았으면 다음 무리, 마지막이면 층 끝 */
 function towerTick(dt) { if (zone.done || !run?.wave) return; if ((zone.spawning = (zone.spawning || 0) - dt) > 0) return; zone.hudT = (zone.hudT || 0) - dt; if (zone.hudT <= 0) { zone.hudT = .25; hudTower(); }
-  if (run.horde) { const live = G.foes.filter(f => !f.dead).length; if (run.list.length) { if (live < run.horde.cap && (run.next -= dt) <= 0) { run.next = .28; hordeFoe(run.list.shift()); } return; } if (run.wave < run.waves && live <= 2 && !G.hero.dead) return nextWave(); }
+  if (run.horde) { const live = G.foes.filter(f => !f.dead).length; if (run.list.length) { if (live < run.horde.cap && (run.next -= dt) <= 0) { run.next = .16; hordeFoe(run.list.shift()); } return; } if (run.wave < run.waves && live <= 3 && !G.hero.dead) return nextWave(); }
   if (run.boss || zone.awaiting || G.foes.some(f => !f.dead)) return; if (run.wave < run.waves) { zone.awaiting = true; G.after(.9, () => { if (zone.id === 'tower' && run && !G.hero.dead) nextWave(); }); } else floorDone(); }
 async function floorDone() {
   if (zone.done || !run) return; const here = zone, h = G.hero, n = run.floor, best = n > (P.tower || 0), T = Math.round((zone.t - (zone.t0 ?? zone.t)) * 10) / 10, old = P.towerT || 0, quick = !best && n === P.tower && T > 0 && T < (P.towerT || Infinity); zone.done = true; if (best) P.tower = n; if (best || quick) P.towerT = T; G.audio.play('questDone'); hudTower();

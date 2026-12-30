@@ -270,7 +270,8 @@ export const CHAPTERS = [null, { name: tr('제1장'), title: tr('가라앉은 �
 export const TOWER = {
   lv: n => 2 + Math.min(n, 28) * .8 + Math.max(0, n - 28) * 1.6, themes: ['belfry', 'bed', 'mirror'], bosses: ['digger', 'prior', 'embalm', 'ringer', 'lamp', 'bather', 'sleep', 'warden', 'echo', 'self'], waves: n => n % 10 === 0 ? 1 : 2 + (n > 12 ? 1 : 0),
   /** 5, 15, 25 …층은 정예 떼가 몰려온다(잡몹 없음). cap: 한꺼번에 서 있는 수, hp·dmg: 그 층 정예보다 몇 배 질기고 아픈가, waves: 무리마다 { n: 정예 수, aff: 성질 수, brute: 도살꾼 수 } */
-  horde: n => { if (n % 10 !== 5) return null; const k = Math.floor(n / 10), a = Math.min(7, 3 + k), f = Math.min(3, 1 + Math.floor(n / 15)), W = (m, aff, brute = 0) => ({ n: m, aff, brute }); return { cap: Math.min(8, 4 + k), hp: k ? 1.2 : 1, dmg: k ? 1.4 : 1.15, waves: k ? [W(a, Math.max(1, f - 1)), W(a + 1, Math.max(1, f - 1)), W(a + 1, f, Math.min(2, Math.floor((n + 5) / 30)))] : [W(a, 1), W(a + 1, 1)] }; },
+  horde: n => { if (n % 10 !== 5) return null; const k = Math.min(4, Math.floor(n / 10)), f = Math.min(3, 1 + Math.floor(n / 15)), g = Math.max(1, f - 1), [cap, ...N] = [[7, 5, 7], [9, 7, 8, 9], [11, 9, 10, 11], [13, 11, 12, 13], [14, 12, 14, 16]][k];
+    return { cap, hp: n > 50 ? .85 : 1, dmg: n > 50 ? 1 : k ? 1.3 : 1.1 /* 높은 층은 층 자체가 세서 더 얹지 않는다 */, waves: N.map((m, i) => i === N.length - 1 ? { n: m, aff: f, brute: k > 1 ? k > 3 ? 2 : 1 : 0 } : { n: m, aff: g, brute: 0 }) }; },
   foes: [['zombie', 'skel', 'hound'], ['skel', 'archer', 'cultist', 'zombie'], ['wraith', 'bloater', 'hound', 'archer'], ['sleeper', 'lampman', 'hound', 'wraith'], ['sleeper', 'cultist', 'bloater', 'skel', 'lampman']],
 };
 /** 탑에서 5층마다 셋 중 하나를 고른다. 이번 도전 동안만. fx는 player/items가 읽는다. 하나를 네 번까지 겹칠 수 있다.
