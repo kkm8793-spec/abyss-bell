@@ -1,4 +1,4 @@
-// 조작 연습: 처음 하는 사람이 야영지 연습장의 허수아비에게 가서 공격, 스킬 넷(궁극기까지), 회피를 한 번씩 해 본다. 언제든 건너뛸 수 있다.
+// 조작 연습: 새 캐릭터를 만들 때마다 야영지 연습장의 허수아비에게 가서 공격, 스킬 넷(궁극기까지), 회피를 한 번씩 해 본다(직업마다 스킬이 다르다). 언제든 건너뛸 수 있다.
 // 그 뒤로는 물약, 더 강한 장비, 흡수한 힘이 처음 필요할 때 한 줄씩만 알려 준다(기기마다 한 번).
 import * as T from 'three';
 import { eul, tr } from './lang.js';
@@ -69,7 +69,7 @@ export function createTutorial({ ended, gate }) {
   function good() { if (R.ok) return; R.ok = .01; G.ui.coach.good(); G.audio.play('equip', { vol: .7 }); G.input.vibrate?.(20); }
   /** how 1: 끝까지 했다, 2: 건너뛰었다(뒤의 안내도 띄우지 않는다), 0: 지역을 떠났다 */
   function stop(how) {
-    const r = R; if (!r) return; R = null; r.warn?.d?.kill?.(); G.ui.coach.show(null); const h = G.hero; if (h && !h.dead) h.hp = h.stats.maxHp; if (!r.again || how === 1) setSetting('tut', how === 2 ? 2 : 1); if (how === 2) G.audio.play('click'); lead = how === 1; ended();
+    const r = R; if (!r) return; R = null; r.warn?.d?.kill?.(); G.ui.coach.show(null); const h = G.hero; if (h && !h.dead) h.hp = h.stats.maxHp; if (how === 1) setSetting('tut', 1); else if (!r.again && !settings.tut) setSetting('tut', how === 2 ? 2 : 1); /* 한 줄 안내를 띄울지는 처음 고른 대로 */ if (how === 2) G.audio.play('click'); lead = how === 1; ended();
   }
   /** 빨간 바닥: 뜨고, 터진다. 회피로 벗어났으면(또는 맞기 직전에 피했으면) 통과 */
   function danger(dt) {

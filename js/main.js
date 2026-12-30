@@ -93,7 +93,7 @@ async function titleFlow(to) {
 }
 /** 모델이 아직 안 왔으면 mode 'load'가 까만 화면 대신 기다림 표시를 띄운다 */
 async function begin(cls) {
-  const first = !settings.tut && (TEST ? !!self.TUT : !briefs().length); /* 이 기기의 첫 캐릭터만 조작을 연습한다 */
+  const first = !TEST || !!self.TUT; /* 직업마다 스킬이 다르니 새 캐릭터는 누구나 처음에 조작을 연습한다(건너뛸 수 있다) */
   G.mode = 'load'; await Promise.race([mods.model.preload([cls]), nap(20000)]); P = freshP(); if (first) P.flags.tut = true; makeHero(cls, { level: 1, xp: 0, gold: 30, gear: { weapon: makeItem(1, { slot: 'weapon', rar: 0, cls }), armor: makeItem(1, { slot: 'armor', rar: 0, cls }) }, bag: [], talents: {}, potions: 3, kills: 0 });
   await travel('camp'); G.ui.banner(CHAPTERS[1].name, CHAPTERS[1].title); await wait(1.6); await talk('intro'); P.flags.intro = true; objective(); save(); if (first) tutorial.start();
 }
@@ -138,7 +138,7 @@ function stopPreview() { G.gfx.setFloor(.6); G.demon.clear(); if (!preview) retu
 let zone = null, moving = false;
 const lvOf = id => id === 'tower' ? Math.max(1, Math.round(TOWER.lv(run.floor))) : Math.max(1, AREAS[id].lv + DIFFS[P.diff].lv);
 async function travel(id, seed = (Math.random() * 1e9) | 0) {
-  if (moving) return; moving = true; tutorial.left(); if (id !== 'camp' && P.flags.tut) { delete P.flags.tut; setSetting('tut', 1); } /* 연습을 마치지 않고 떠난 캐릭터 */ G.horde = false; const prev = G.mode; G.mode = 'load'; G.input.enabled = false; if (prev !== 'boot') G.audio.play('portal', { vol: .6 });
+  if (moving) return; moving = true; tutorial.left(); if (id !== 'camp' && P.flags.tut) { delete P.flags.tut; if (!settings.tut) setSetting('tut', 1); } /* 연습을 마치지 않고 떠난 캐릭터 */ G.horde = false; const prev = G.mode; G.mode = 'load'; G.input.enabled = false; if (prev !== 'boot') G.audio.play('portal', { vol: .6 });
   for (let i = G.level ? 0 : 8; i <= 8; i++) { G.gfx.fade(i / 8); await frame(); } /* 처음에는 보이던 지역이 없으니 바로 까맣게 */
   disposeNpcs(); G.ui.boss(null); G.ui.prompt(null); G.ui.loot([]); G.clearTimers(); clearLoot(); corpses.length = 0; mods.foes.clearFoes(); G.fx.clear(); G.demon.clear(); G.level?.dispose(); G.level = null; G.gfx.gray(0); G.slowT = G.stopT = 0;
   const lv = lvOf(id), A = AREAS[id]; G.area = id; G.diff = P.diff; promptT = null; if (G.input.queue) G.input.queue.length = 0;

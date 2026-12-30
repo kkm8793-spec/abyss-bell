@@ -41,6 +41,8 @@ with open_page('index.html', w=390, h=844, touch=True, query='?test&lang=ko') as
     ok('목표 줄이 돌아온다', '북쪽 문' in J("document.querySelector('.objective').textContent") and not J("document.querySelector('.hud').classList.contains('coaching')"))
     # 설정에서 다시 하기
     J("G.ui.closeAll?.()"); pg.locator('.hbtn').nth(1).tap(); pg.wait_for_selector('.sheet .practice'); OUT and pg.screenshot(path=f'{OUT}/t_set.png'); pg.locator('.practice').tap(); pg.wait_for_function("!G.ui.blocking"); S(3); ok('설정에서 다시 해 볼 수 있다', J("tutorial.on&&tutorial.step") == 'move'); pg.locator('.co-skip').tap(); S(2); ok('다시 하다 그만두어도 된다', not J("tutorial.on") and J("settings.tut") == 2)
+    # 새 캐릭터는 매번 연습한다. 해 본 사람이 다음 캐릭터에서 건너뛰어도 한 줄 안내는 그대로
+    J("G.ui.closeAll();setSlot(1)"); J("settings.tut=1"); fresh('witch', clear=False); S(3); ok('두 번째 캐릭터도 연습한다', J("tutorial.on&&tutorial.step") == 'move' and J("briefs().length") >= 1, J("[tutorial.on,briefs().length]")); J("step(.01,true)"); pg.wait_for_timeout(400); pg.locator('.co-skip').tap(); S(3); ok('두 번째에서 건너뛰어도 안내 설정은 그대로', J("settings.tut===1&&!tutorial.on&&!P.flags.tut"))
     # 연습하다 닫았다가 이어하기
     fresh('rogue'); walk(); J("save()"); had = J("P.flags.tut"); pg.reload(wait_until='commit'); boot(); W("document.querySelector('.title.ready .t-menu .wax')"); pg.locator('.t-menu .wax').tap(); W("G.mode==='play'&&G.area==='camp'"); pg.wait_for_timeout(1500); S(3); ok('연습하다 닫으면 이어할 때 다시 시작한다', had and J("tutorial.on&&tutorial.step") == 'move' and '끌어서' in said(), (had, said(), J("[tutorial.on,tutorial.step,P.flags,G.mode,G.area,document.querySelector('.coach').className]")))
     # 첫 대화 중에 닫아도 연습은 남는다. 탑으로 떠난 캐릭터에게는 뒤늦게 뜨지 않는다
