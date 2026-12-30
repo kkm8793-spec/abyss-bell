@@ -269,6 +269,8 @@ export const CHAPTERS = [null, { name: tr('제1장'), title: tr('가라앉은 �
 /** 층 n: 5층마다 정예, 10층마다 보스, 10층마다 무대가 바뀐다. 죽거나 나가면 끝나고 최고 층이 남는다. 5층 단위로 이어서 시작할 수 있다(startOf) */
 export const TOWER = {
   lv: n => 2 + Math.min(n, 28) * .8 + Math.max(0, n - 28) * 1.6, themes: ['belfry', 'bed', 'mirror'], bosses: ['digger', 'prior', 'embalm', 'ringer', 'lamp', 'bather', 'sleep', 'warden', 'echo', 'self'], waves: n => n % 10 === 0 ? 1 : 2 + (n > 12 ? 1 : 0),
+  /** 5, 15, 25 …층은 정예 떼가 몰려온다(잡몹 없음). cap: 한꺼번에 서 있는 수, hp·dmg: 그 층 정예보다 몇 배 질기고 아픈가, waves: 무리마다 { n: 정예 수, aff: 성질 수, brute: 도살꾼 수 } */
+  horde: n => { if (n % 10 !== 5) return null; const k = Math.floor(n / 10), a = Math.min(7, 3 + k), f = Math.min(3, 1 + Math.floor(n / 15)), W = (m, aff, brute = 0) => ({ n: m, aff, brute }); return { cap: Math.min(8, 4 + k), hp: k ? 1.2 : 1, dmg: k ? 1.4 : 1.15, waves: k ? [W(a, Math.max(1, f - 1)), W(a + 1, Math.max(1, f - 1)), W(a + 1, f, Math.min(2, Math.floor((n + 5) / 30)))] : [W(a, 1), W(a + 1, 1)] }; },
   foes: [['zombie', 'skel', 'hound'], ['skel', 'archer', 'cultist', 'zombie'], ['wraith', 'bloater', 'hound', 'archer'], ['sleeper', 'lampman', 'hound', 'wraith'], ['sleeper', 'cultist', 'bloater', 'skel', 'lampman']],
 };
 /** 탑에서 5층마다 셋 중 하나를 고른다. 이번 도전 동안만. fx는 player/items가 읽는다. 하나를 네 번까지 겹칠 수 있다.
